@@ -11,9 +11,18 @@ export type HudExpression =
 export type HudBodyLoop = 'idle' | 'vento' | 'tremor';
 
 /** Personagens que já têm loops de HUD em /assets/characters/<id>/hud/ */
-const HUD_CHARACTERS: Record<string, { cabeloSolto: boolean }> = {
-  mecanica: { cabeloSolto: true },
-  frentista: { cabeloSolto: false },
+const HUD_CHARACTERS: Record<string, { cabeloSolto: boolean; corpo: boolean }> = {
+  mecanica: { cabeloSolto: true, corpo: true },
+  frentista: { cabeloSolto: false, corpo: true },
+  muro: { cabeloSolto: false, corpo: true },
+  'prota-m': { cabeloSolto: false, corpo: false },
+};
+
+/** Arte do protagonista por apresentação escolhida na criação; cai no masculino enquanto faltar arte. */
+const PROTAGONISTA: Record<string, string> = {
+  Masculino: 'prota-m',
+  Feminino: 'prota-f',
+  'Não Binario': 'prota-nb',
 };
 
 /** Lugares abertos ganham vento mesmo sem o campo `vento` no nó. */
@@ -76,6 +85,12 @@ export class HudMoodService {
     this.timer = setTimeout(() => this.reacao.set(null), ms);
   }
 
+  /** id do protagonista para o HUD do jogador, conforme a criação de personagem. */
+  readonly playerId = computed(() => {
+    const id = PROTAGONISTA[this.game.playerProfile()?.gender ?? ''] ?? 'prota-m';
+    return id in HUD_CHARACTERS ? id : 'prota-m';
+  });
+
   hasHud(id: string): boolean {
     return id in HUD_CHARACTERS;
   }
@@ -88,6 +103,6 @@ export class HudMoodService {
   }
 
   bodySrc(id: string): string {
-    return HUD_CHARACTERS[id] ? `/assets/characters/${id}/hud/corpo-${this.bodyLoop()}.webp` : '';
+    return HUD_CHARACTERS[id]?.corpo ? `/assets/characters/${id}/hud/corpo-${this.bodyLoop()}.webp` : '';
   }
 }

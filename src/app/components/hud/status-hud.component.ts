@@ -20,8 +20,8 @@ const COMPANION_PORTRAITS: Record<string, string> = {
         [hpPercent]="hpPercent()"
         [staminaPercent]="staminaPercent()"
         [sanityPercent]="sanityPercent()"
-        [portraitSrc]="mood.faceSrc('mecanica')"
-        [bodySrc]="mood.bodySrc('mecanica')"
+        [portraitSrc]="mood.faceSrc(mood.playerId())"
+        [bodySrc]="mood.bodySrc(mood.playerId())"
       />
 
       <!-- Companion HUD -->
