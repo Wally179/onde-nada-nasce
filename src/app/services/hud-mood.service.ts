@@ -11,9 +11,10 @@ export type HudExpression =
 export type HudBodyLoop = 'idle' | 'vento' | 'tremor';
 
 /** Personagens que já têm loops de HUD em /assets/characters/<id>/hud/ */
-const HUD_CHARACTERS: Record<string, { cabeloSolto: boolean }> = {
-  mecanica: { cabeloSolto: true },
-  frentista: { cabeloSolto: false },
+const HUD_CHARACTERS: Record<string, { cabeloSolto: boolean; corpo: boolean }> = {
+  mecanica: { cabeloSolto: true, corpo: true },
+  frentista: { cabeloSolto: false, corpo: true },
+  muro: { cabeloSolto: false, corpo: false },
 };
 
 /** Lugares abertos ganham vento mesmo sem o campo `vento` no nó. */
@@ -88,6 +89,6 @@ export class HudMoodService {
   }
 
   bodySrc(id: string): string {
-    return HUD_CHARACTERS[id] ? `/assets/characters/${id}/hud/corpo-${this.bodyLoop()}.webp` : '';
+    return HUD_CHARACTERS[id]?.corpo ? `/assets/characters/${id}/hud/corpo-${this.bodyLoop()}.webp` : '';
   }
 }
