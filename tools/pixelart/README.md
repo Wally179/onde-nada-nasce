@@ -23,6 +23,7 @@ Gera as cenas animadas (pixel art em loop) e os sons ambiente do jogo, sempre no
 | `scenes/_interior.py` | peças de cômodo para cenas feitas do zero |
 | `scenes/_releitura.py` | anima uma imagem existente (janela, TV, luz, fumaça) e a tabela de climas `MOODS` |
 | `scenes/posto_gasolina.py` | cena feita do zero (exemplo) |
+| `scenes/rodoviaria_tiete.py` | saguão da rodoviária de dia, com multidão andando (normal) e esvaziado com gente parada te olhando (tenso) |
 | `scenes/republica_quarto.py`, `mecanica_quarto.py`, `sala_republica.py` | releituras das imagens originais (que ficam em `public/assets/locations/` como fonte) |
 | `audio/ambiente.py` | som ambiente + música procedural; presets `posto`, `quarto`, `mecanica`, `sala`, `estrada` |
 
