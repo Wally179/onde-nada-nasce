@@ -185,12 +185,17 @@ class Buf:
         return (AMB + (1 - AMB) * np.clip(d, 0, 1)).astype(np.float32)
 
     # ---------- saída ----------
-    def render(self, cena=None, dither=0.4):
-        """Devolve RGBA uint8 na grade 1x. cena: dict de luz (ver LUZES_CENA)."""
+    def render(self, cena=None, dither=0.4, niveis=None):
+        """Devolve RGBA uint8 na grade 1x. cena: dict de luz (ver LUZES_CENA).
+        niveis: posteriza a luz em poucos tons (ex.: 3) para um visual de luz dura."""
         h, w = self.h, self.w
         tem = self.mat >= 0
         b = np.tile(BAYER4, (-(-h // 4), -(-w // 4)))[:h, :w]
-        idx = np.clip(np.floor(self.sh * (K - 0.01) + b * dither), 0, K - 1).astype(int)
+        if niveis:
+            v = np.clip(np.floor(self.sh * niveis + b * dither), 0, niveis - 1) / (niveis - 1)
+            idx = np.round(v * (K - 1)).astype(int)
+        else:
+            idx = np.clip(np.floor(self.sh * (K - 0.01) + b * dither), 0, K - 1).astype(int)
         R = np.stack(self.rampas) if self.rampas else np.zeros((1, K, 3), np.float32)
         mat = np.where(tem, self.mat, 0)
         rgb = R[mat, idx]

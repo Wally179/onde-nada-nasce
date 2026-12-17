@@ -16,11 +16,13 @@ def roupa_de_cima(ficha):
 
 
 def desenha_retrato(ficha, e, t=0.0, quadro=0, vento=0.0, piscar=1.0, resp=0.0,
-                    tremor=(0, 0), olhar_extra=(0, 0)):
-    b = Buf(W, H)
-    S = 30.0 * ficha.get("retrato", {}).get("escala", 1.0)
-    cx = W / 2 + tremor[0]
-    cy = 49.0 + tremor[1]
+                    tremor=(0, 0), olhar_extra=(0, 0), grade=None):
+    grade = grade or ficha.get("estilo", {}).get("grade_retrato", W)
+    f = grade / W
+    b = Buf(grade, grade)
+    S = 30.0 * f * ficha.get("retrato", {}).get("escala", 1.0)
+    cx = grade / 2 + tremor[0]
+    cy = 49.0 * f + tremor[1]
     oy = -round(resp)  # ombros sobem ao inspirar
     hy = -round(resp * 0.6)
     c = Cabeca(b, ficha, S, cx, cy + hy)
@@ -32,7 +34,7 @@ def desenha_retrato(ficha, e, t=0.0, quadro=0, vento=0.0, piscar=1.0, resp=0.0,
     # 1. cabelo de trás
     c.cabelo("tras", vento, t)
     # 2. tronco
-    T = Cabeca(b, ficha, S, W / 2, cy + oy)  # só para coordenadas do tronco (sem tremor)
+    T = Cabeca(b, ficha, S, grade / 2, cy + oy)  # só para coordenadas do tronco (sem tremor)
     nx, ny = T.nx, T.ny
     larg = 2.35 * ficha["corpo"].get("ombros", 1.0)
     meia = 0.58 + (larg - 0.58) * np.sqrt(np.clip((ny - 1.55) / 0.6, 0, 1)) + 0.12 * np.clip(ny - 2.4, 0, None)
