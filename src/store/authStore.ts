@@ -19,6 +19,7 @@ interface AuthState {
   // Save interactions
   saveGame: (gameState: GameState) => Promise<boolean>;
   loadGame: () => Promise<GameState | null>;
+  deleteGame: () => Promise<boolean>;
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
