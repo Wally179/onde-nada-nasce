@@ -1,0 +1,31 @@
+{
+  "_formato": "retrato: coords nativas do PNG 200x200, formato RIGS de sc_retrato.py (olhos [x0,x1,yt,yb], sob ext/pico/int, boca esq/dir/centro, pele, cabelo, dentes); rosto = recorte do HUD. corpo: coords do PNG 308x308, formato CFG de sc_hud.py.",
+  "muro": {
+    "retrato": {
+      "arquivo": "muro-retrato.png",
+      "olhos": [[71, 88, 79, 87], [110, 129, 79, 87]],
+      "sob": [{"ext": [68.5, 74.5], "pico": [84.5, 70.75], "int": [94.75, 73]}, {"int": [106, 73], "pico": [116, 71], "ext": [133, 75.75]}],
+      "boca": {"esq": [82, 120.75], "dir": [116, 120.75], "centro": [99, 121]},
+      "pele": [78, 96], "cabelo": null, "dentes": false,
+      "rosto": [38, 28, 162, 152]
+    },
+    "corpo": {
+      "arquivo": "muro-corpo.png",
+      "olhos": [[153, 27], [166, 27]], "peito": 79, "cintura": 139, "cabelo": null,
+      "crop": [100, 0, 208, 308], "meia": 2
+    }
+  },
+  "prota-m": {
+    "retrato": {
+      "arquivo": "prota-m-retrato.png",
+      "olhos": [[71, 86, 79.5, 87], [111, 128.5, 79.5, 87]],
+      "sob": [{"ext": [67, 74.5], "pico": [78.5, 70.75], "int": [94.75, 72]}, {"int": [106, 72], "pico": [121, 70.75], "ext": [132, 74.5]}],
+      "boca": {"esq": [84.75, 120.75], "dir": [113.5, 120.75], "centro": [99, 122]},
+      "pele": [76, 99], "cabelo": null, "dentes": true,
+      "rosto": [38, 28, 162, 152]
+    },
+    "corpo": null
+  },
+  "prota-f": {"retrato": null, "corpo": null},
+  "prota-nb": {"retrato": null, "corpo": null}
+}
