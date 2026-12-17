@@ -29,11 +29,13 @@ from PIL import Image, ImageDraw  # noqa: E402
 from personagens.cabeca import expressao, EXPRESSOES  # noqa: E402
 from personagens.corpo import desenha_corpo, POSES  # noqa: E402
 from personagens.retrato import desenha_retrato  # noqa: E402
-from personagens.pbase import amplia, salva_loop, LUZES_CENA  # noqa: E402
+from personagens.pbase import amplia, salva_loop, LUZES_CENA, luz_cena  # noqa: E402
+from personagens import rigarte  # noqa: E402
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 FICHAS = os.path.join(RAIZ, "src", "data", "characters")
 ASSETS = os.path.join(RAIZ, "public", "assets", "characters")
+QUALIDADE_ORIG = 82  # WebP com perdas para a arte original 500x500 (sem perdas fica ~2 MB/arquivo)
 POSE_EXPR = {"parado": "neutro", "combate": "combate", "medo": "medo"}
 
 
@@ -74,6 +76,35 @@ def quadros(desenho, ficha, e, vento, luz, fps=8, loop=8.0, **kw):
     return out
 
 
+class _Orig:
+    """Quadros a partir da arte original (modo "original" da ficha)."""
+
+    def __init__(self, ficha):
+        art = ficha["arte"]
+        self.ret = rigarte.Retrato(rigarte.carrega_rgba(os.path.join(RAIZ, art["retrato"])),
+                                   art["rig_retrato"]) if art.get("retrato") else None
+        self.corpo = rigarte.Corpo(rigarte.carrega_rgba(os.path.join(RAIZ, art["corpo"])),
+                                   art["rig_corpo"]) if art.get("corpo") else None
+
+
+def original(ficha):
+    return ficha.get("arte", {}).get("modo") == "original"
+
+
+def quadros_orig(obj, e, vento, luz, fps=8, loop=8.0):
+    cena = LUZES_CENA.get(luz)
+    out = []
+    for fi in range(int(loop * fps)):
+        a = anima(e, fi, fps, loop)
+        q = obj.quadro(e, vento=vento, **a)
+        if cena:
+            tem = q[..., 3] > 0
+            rgb = luz_cena(q[..., :3].astype(np.float32), tem, np.zeros_like(tem), dict(cena, aro=None))
+            q = np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), q[..., 3]])
+        out.append(q)
+    return out
+
+
 def _retrato(ficha, e, **a):
     return desenha_retrato(ficha, e, **a)
 
@@ -104,6 +135,8 @@ def constroi(ficha, hsh, saida=None, exprs=None, poses=None, luz="neutra", log=p
     man = dict(id=ident, nome=ficha.get("nome", ident), hash=hsh, grade=125, fps=fps, loop=loop,
                luz=luz, poses={}, expressoes={})
     sufixo = "" if luz == "neutra" else "-" + luz
+    if original(ficha):
+        return constroi_orig(ficha, man, saida, exprs, luz, sufixo, fps, loop, log)
     for p in poses:
         e = expressao(POSE_EXPR.get(p, "neutro"))
         for v in ([0.0, 1.0] if vento_ok else [0.0]):
@@ -136,6 +169,33 @@ def constroi(ficha, hsh, saida=None, exprs=None, poses=None, luz="neutra", log=p
     return man
 
 
+def constroi_orig(ficha, man, saida, exprs, luz, sufixo, fps, loop, log):
+    O = _Orig(ficha)
+    man["modo"] = "original"
+    man["grade"] = 500
+    if O.corpo:
+        vento_ok = "cabelo" in ficha["arte"]["rig_corpo"]
+        for v in ([0.0, 1.0] if vento_ok else [0.0]):
+            nome = f"body-parado{'-vento' if v else ''}{sufixo}"
+            fr = quadros_orig(O.corpo, expressao("neutro"), v, luz, fps, loop)
+            salva_loop(fr, os.path.join(saida, nome + ".webp"), fps, QUALIDADE_ORIG)
+            log("  " + nome)
+        man["poses"]["parado"] = dict(vento=vento_ok, expr="neutro")
+    if O.ret:
+        vento_ok = "cabelo" in ficha["arte"]["rig_retrato"]
+        for x in exprs:
+            for v in ([0.0, 1.0] if vento_ok else [0.0]):
+                nome = f"portrait-{x}{'-vento' if v else ''}{sufixo}"
+                fr = quadros_orig(O.ret, expressao(x), v, luz, fps, loop)
+                salva_loop(fr, os.path.join(saida, nome + ".webp"), fps, QUALIDADE_ORIG)
+                Image.fromarray(fr[0]).save(os.path.join(saida, nome + ".png"))
+                log("  " + nome)
+            man["expressoes"][x] = dict(vento=vento_ok)
+    with open(os.path.join(saida, "manifest.json"), "w", encoding="utf-8") as fh:
+        json.dump(man, fh, ensure_ascii=False, indent=2)
+    return man
+
+
 def indice():
     """public/assets/characters/index.json: todos os personagens com manifest."""
     tudo = {}
@@ -152,6 +212,8 @@ def indice():
 # ------------------------------------------------------------------ prévias
 def folha(ficha, caminho, luz="neutra", vento=0.0):
     """Folha de referência: corpos (poses) + retratos (expressões), quadro 0."""
+    if original(ficha):
+        return folha_orig(ficha, caminho, luz)
     poses = ficha.get("poses", ["parado"])
     exprs = ficha.get("expressoes", list(EXPRESSOES))
     cena = LUZES_CENA.get(luz)
@@ -178,8 +240,61 @@ def folha(ficha, caminho, luz="neutra", vento=0.0):
     im.save(caminho)
 
 
+def folha_orig(ficha, caminho, luz="neutra"):
+    O = _Orig(ficha)
+    exprs = ficha.get("expressoes", list(EXPRESSOES))
+    cel, cols = 300, 5
+    linhas = -(-len(exprs) // cols)
+    im = Image.new("RGBA", (cols * cel, 30 + linhas * (cel + 22)), (34, 34, 44, 255))
+    d = ImageDraw.Draw(im)
+    d.text((10, 8), f"{ficha.get('nome', ficha['id'])}  ·  arte original animada  ·  luz {luz}",
+           fill=(220, 214, 200, 255))
+    for i, x in enumerate(exprs):
+        q = quadros_orig(O.ret, expressao(x), 0.0, luz, 8, 0.125)[0]
+        cx, cy = (i % cols) * cel, 30 + (i // cols) * (cel + 22)
+        im.alpha_composite(Image.fromarray(q).resize((cel, cel), Image.LANCZOS), (cx, cy))
+        d.text((cx + 10, cy + cel + 4), x, fill=(200, 194, 180, 255))
+    im.save(caminho)
+
+
+def previa_orig(ficha, caminho, fundo=None, luz="neutra"):
+    O = _Orig(ficha)
+    exprs = ficha.get("expressoes", list(EXPRESSOES))[:8]
+    an = ficha.get("animacao", {})
+    fps, loop = an.get("fps", 8), an.get("loop", 8)
+    corpo = quadros_orig(O.corpo, expressao("neutro"), 1.0, luz, fps, loop) if O.corpo else None
+    rets = [quadros_orig(O.ret, expressao(x), 1.0 if i == 0 else 0.0, luz, fps, loop)
+            for i, x in enumerate(exprs)]
+    c = 250
+    Wd = 4 * c + 500
+    Hd = 2 * c + 30
+    bg = None
+    if fundo:
+        bg = Image.open(fundo).convert("RGBA")
+        bg = bg.resize((int(bg.width * 500 / bg.height * 0.9), int(500 * 0.9)), Image.NEAREST)
+        bg = bg.crop(((bg.width - 500) // 2, 0, (bg.width - 500) // 2 + 500, bg.height))
+    tmp = tempfile.mkdtemp()
+    for fi in range(int(fps * loop)):
+        im = Image.new("RGBA", (Wd, Hd), (24, 24, 32, 255))
+        d = ImageDraw.Draw(im)
+        if bg is not None:
+            im.alpha_composite(bg, (0, Hd - bg.height))
+        if corpo:
+            im.alpha_composite(Image.fromarray(corpo[fi]), (0, Hd - 500))
+        for i, fr in enumerate(rets):
+            x, y = 500 + (i % 4) * c, (i // 4) * (c + 15)
+            im.alpha_composite(Image.fromarray(fr[fi]).resize((c, c), Image.LANCZOS), (x, y))
+            d.text((x + 6, y + c), exprs[i] + (" (vento)" if i == 0 else ""), fill=(200, 194, 180, 255))
+        im.convert("RGB").save(os.path.join(tmp, f"{fi:04d}.png"))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "2", "-framerate", str(fps),
+                    "-i", os.path.join(tmp, "%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-r", "24", "-crf", "18", caminho], check=True)
+
+
 def previa(ficha, caminho, fundo=None, luz="neutra"):
     """MP4 de 8 s: corpo no vento sobre um cenário + grade de retratos animados."""
+    if original(ficha):
+        return previa_orig(ficha, caminho, fundo, luz)
     exprs = ficha.get("expressoes", list(EXPRESSOES))[:8]
     poses = ficha.get("poses", ["parado"])
     an = ficha.get("animacao", {})

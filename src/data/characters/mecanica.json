@@ -2,18 +2,172 @@
   "id": "mecanica",
   "nome": "Mecânica",
   "versao": 1,
-  "corpo": { "sexo": "f", "build": "magro", "altura": 0.97, "pele": "#e2a888", "ombros": 0.92 },
-  "rosto": { "formato": "fino", "olhos": "#5a4a40", "sobrancelha": "media", "labios": "medios",
-             "labios_cor": "#c0504c", "barba": "nenhuma" },
-  "cabelo": { "estilo": "liso_longo", "cor": "#4a2a20", "fisica": 0.8, "volume": 1.0 },
+  "corpo": {
+    "sexo": "f",
+    "build": "magro",
+    "altura": 0.97,
+    "pele": "#e2a888",
+    "ombros": 0.92
+  },
+  "rosto": {
+    "formato": "fino",
+    "olhos": "#5a4a40",
+    "sobrancelha": "media",
+    "labios": "medios",
+    "labios_cor": "#c0504c",
+    "barba": "nenhuma"
+  },
+  "cabelo": {
+    "estilo": "liso_longo",
+    "cor": "#4a2a20",
+    "fisica": 0.8,
+    "volume": 1.0
+  },
   "roupa": {
-    "blusa": { "cor": "#5a2a34", "gola": "canoa", "mangas": "tres_quartos" },
-    "calca": { "cor": "#34364c", "tecido": "jeans", "joelheira": true },
-    "cinto": { "cor": "#2a2024", "fivela": "#8a8a86" },
-    "sapatos": { "cor": "#24222a", "estilo": "bota" }
+    "blusa": {
+      "cor": "#5a2a34",
+      "gola": "canoa",
+      "mangas": "tres_quartos"
+    },
+    "calca": {
+      "cor": "#34364c",
+      "tecido": "jeans",
+      "joelheira": true
+    },
+    "cinto": {
+      "cor": "#2a2024",
+      "fivela": "#8a8a86"
+    },
+    "sapatos": {
+      "cor": "#24222a",
+      "estilo": "bota"
+    }
   },
   "acessorios": [],
-  "expressoes": ["neutro", "feliz", "triste", "raiva", "medo", "surpreso", "dor", "combate", "desconfiado", "cansado"],
-  "poses": ["parado", "combate", "medo"],
-  "animacao": { "loop": 8, "fps": 8 }
+  "expressoes": [
+    "neutro",
+    "feliz",
+    "triste",
+    "raiva",
+    "medo",
+    "surpreso",
+    "dor",
+    "combate",
+    "desconfiado",
+    "cansado"
+  ],
+  "poses": [
+    "parado",
+    "combate",
+    "medo"
+  ],
+  "animacao": {
+    "loop": 8,
+    "fps": 8
+  },
+  "arte": {
+    "modo": "original",
+    "retrato": "public/assets/characters/mecanica/portrait.png",
+    "corpo": "public/assets/characters/mecanica/body.png",
+    "rig_retrato": {
+      "olhos": [
+        {
+          "x0": 165,
+          "x1": 213,
+          "yt": 203,
+          "yb": 226
+        },
+        {
+          "x0": 284,
+          "x1": 336,
+          "yt": 203,
+          "yb": 226
+        }
+      ],
+      "sobrancelhas": [
+        {
+          "ext": [
+            168,
+            190
+          ],
+          "pico": [
+            200,
+            186
+          ],
+          "int": [
+            233,
+            196
+          ]
+        },
+        {
+          "int": [
+            270,
+            196
+          ],
+          "pico": [
+            303,
+            186
+          ],
+          "ext": [
+            338,
+            190
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          212,
+          318
+        ],
+        "dir": [
+          293,
+          318
+        ],
+        "centro": [
+          252,
+          322
+        ]
+      },
+      "pele_amostra": [
+        250,
+        250
+      ],
+      "cabelo": {
+        "rosto_x": [
+          136,
+          364
+        ],
+        "solto_y": 225,
+        "ponta_y": 470,
+        "ombro_y": 395,
+        "limiar": 80,
+        "amplitude": 9
+      }
+    },
+    "rig_corpo": {
+      "olhos": [
+        [
+          240,
+          52
+        ],
+        [
+          259,
+          52
+        ]
+      ],
+      "peito_y": 120,
+      "cintura_y": 205,
+      "cabelo": {
+        "x": [
+          218,
+          282
+        ],
+        "y": [
+          55,
+          92
+        ],
+        "amplitude": 3
+      }
+    }
+  }
 }

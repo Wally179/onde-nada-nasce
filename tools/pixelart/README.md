@@ -58,3 +58,16 @@ Os `body.png`/`portrait.png` antigos ficam como estão até o jogo passar a usar
   (`resp` = período da respiração, `tremor`, `piscadas`, `olhar_vaga`).
 - **Pose nova**: uma função em `POSES` (`corpo.py`) com as posições das juntas.
 - **Personagem novo**: copie `src/data/characters/mecanica.json` e mude corpo, rosto, cabelo e roupa.
+
+### Modo "arte original" (`rigarte.py`) — o padrão para personagens
+
+Em vez de desenhar do zero, anima a arte original do personagem (`portrait.png`, `body.png`), no estilo Live2D.
+Na ficha, o bloco `arte` com `"modo": "original"` aponta para as imagens e marca alguns pontos
+(escala 500×500): caixas dos olhos, 3 pontos de cada sobrancelha, cantos e centro da boca, e a área do
+cabelo solto. As mesmas `EXPRESSOES` viram deformações da arte (sobrancelhas, cantos da boca, bochechas),
+pálpebras pintadas com a pele da própria imagem (piscar, olhos semicerrados), boca aberta com dentes,
+palidez, suor, lágrima e olheira; o cabelo solto balança no vento e o tronco sobe ao respirar.
+Saída 500×500 em WebP com perdas (q82), quadros repetidos fundidos.
+
+Personagem novo neste modo: gere o retrato e o corpo no mesmo estilo (500×500, fundo transparente,
+de frente), copie o bloco `arte` da Mecânica e ajuste os pontos (use `--folha` para conferir).

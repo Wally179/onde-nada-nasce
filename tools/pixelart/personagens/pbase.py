@@ -248,7 +248,18 @@ def amplia(rgba, s=4):
     return im.resize((im.width * s, im.height * s), Image.NEAREST)
 
 
-def salva_loop(frames, caminho, fps=8):
-    ims = [Image.fromarray(f, "RGBA") for f in frames]
-    ims[0].save(caminho, save_all=True, append_images=ims[1:], duration=int(1000 / fps),
-                loop=0, lossless=True, method=4)
+def salva_loop(frames, caminho, fps=8, qualidade=None):
+    """WebP animado em loop. Quadros iguais seguidos viram um só (duração somada).
+    qualidade=None: sem perdas (pixel art na grade); 0-100: com perdas (arte original grande)."""
+    uniq, dur = [], []
+    passo = int(round(1000 / fps))
+    for f in frames:
+        if uniq and np.array_equal(f, uniq[-1]):
+            dur[-1] += passo
+        else:
+            uniq.append(f)
+            dur.append(passo)
+    ims = [Image.fromarray(f, "RGBA") for f in uniq]
+    kw = dict(lossless=True) if qualidade is None else dict(quality=qualidade, alpha_quality=90)
+    ims[0].save(caminho, save_all=True, append_images=ims[1:], duration=dur if len(ims) > 1 else dur[0],
+                loop=0, method=4, **kw)

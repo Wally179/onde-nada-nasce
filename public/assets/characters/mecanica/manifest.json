@@ -1,8 +1,8 @@
 {
   "id": "mecanica",
   "nome": "Mecânica",
-  "hash": "8232debec699",
-  "grade": 125,
+  "hash": "f276ca315d97",
+  "grade": 500,
   "fps": 8,
   "loop": 8,
   "luz": "neutra",
@@ -10,14 +10,6 @@
     "parado": {
       "vento": true,
       "expr": "neutro"
-    },
-    "combate": {
-      "vento": true,
-      "expr": "combate"
-    },
-    "medo": {
-      "vento": true,
-      "expr": "medo"
     }
   },
   "expressoes": {
@@ -51,5 +43,6 @@
     "cansado": {
       "vento": true
     }
-  }
+  },
+  "modo": "original"
 }
