@@ -19,6 +19,10 @@ PRESETS = {
     "quarto": dict(wind=0.12, gust=0.3, whistle=0.0, hum=0.05, crickets=0.0, tv=0.35, murmur=0.25,
                    traffic=0.35, drone=("D2", "A2", "F3"), bells=("D5", "F5", "A4", "C5"), bell_every=6.5,
                    music=0.4, pulse=0.5, seed=7),
+    # posto quando o Vazio aperta: vento forte assobiando, tubo zumbindo alto, batida grave
+    "posto_vazio": dict(wind=1.0, gust=0.9, whistle=0.6, hum=0.3, crickets=0.0,
+                        drone=("F1", "C2", "Gb2"), bells=("F4", "Gb4", "C5", "Db5"), bell_every=4.5,
+                        music=0.45, pulse=0.6, seed=666),
     # quarto da Mecânica: ventilador de teto (whoosh a 2 por s), zumbido de TV, rádio-relógio
     "mecanica": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.2, crickets=0.0, tv=0.25, murmur=0.0,
                      fan=0.6, fan_hz=2.0, drone=("E2", "B2", "G3"), bells=("E5", "G5", "B4", "D5"),

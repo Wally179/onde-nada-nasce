@@ -16,6 +16,11 @@ python3 -I $T/scenes/republica_quarto.py $LOC/republica-no-butanta.png $TMP/repu
 python3 -I $T/scenes/mecanica_quarto.py  $LOC/mecanica.jpg $TMP/mecanica --clima normal
 python3 -I $T/scenes/sala_republica.py   $LOC/sala.jpg     $TMP/sala     --clima normal
 python3 -I $T/scenes/posto_gasolina.py   $LOC/posto-de-gasolina
+# versões tensas (o Vazio perturbando): o jogo troca para elas nesses momentos
+python3 -I $T/scenes/mecanica_quarto.py  $LOC/mecanica.jpg $TMP/mecanica-tenso --clima tenso
+python3 -I $T/scenes/sala_republica.py   $LOC/sala.jpg     $TMP/sala-tenso     --clima tenso
+python3 -I $T/scenes/posto_gasolina.py   $TMP/posto-de-gasolina-tenso --clima tenso
+cp $TMP/mecanica-tenso.webp $TMP/sala-tenso.webp $TMP/posto-de-gasolina-tenso.webp $LOC/
 # releituras: só o .webp vai para o jogo; o .png/.jpg original continua sendo a fonte
 cp $TMP/republica-no-butanta.webp $TMP/republica-no-butanta-tenso.webp $TMP/mecanica.webp $TMP/sala.webp $LOC/
 
@@ -25,5 +30,8 @@ python3 -I $T/audio/ambiente.py $TMP/republica-quarto-tenso --preset quarto   --
 python3 -I $T/audio/ambiente.py $TMP/mecanica               --preset mecanica --clima normal
 python3 -I $T/audio/ambiente.py $TMP/sala                   --preset sala     --clima normal
 python3 -I $T/audio/ambiente.py $TMP/posto-de-gasolina      --preset posto    --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/mecanica-tenso         --preset mecanica --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/sala-tenso             --preset sala     --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/posto-de-gasolina-tenso --preset posto_vazio --clima tenso
 cp $TMP/*.ogg $AMB/
 echo "pronto"

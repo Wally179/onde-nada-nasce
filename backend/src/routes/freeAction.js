@@ -58,7 +58,8 @@ Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM tex
   "staminaCost": inteiro (custo de energia para ações físicas),
   "itemFound": "nome do item ganho, se houver, senão null",
   "itemLost": "nome do item perdido, se houver, senão null",
-  "hiddenPathFound": "ID do nó se um caminho secreto for descoberto e a ação tiver sido aprovada, senão null"
+  "hiddenPathFound": "ID do nó se um caminho secreto for descoberto e a ação tiver sido aprovada, senão null",
+  "vazioPerturba": boolean (true SÓ quando a ação ou o resultado é perturbador o bastante para o Vazio invadir a mente do jogador: horror, desespero, algo muito tenso. A cena e o som ficam sombrios por alguns instantes. false em ações comuns)
 }`;
 
 /**
@@ -210,6 +211,7 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
         itemFound: null,
         itemLost: null,
         hiddenPathFound: null,
+        vazioPerturba: false,
       };
     }
 
@@ -222,6 +224,7 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
       itemFound: typeof result.itemFound === 'string' ? result.itemFound : null,
       itemLost: typeof result.itemLost === 'string' ? result.itemLost : null,
       hiddenPathFound: typeof result.hiddenPathFound === 'string' ? result.hiddenPathFound : null,
+      vazioPerturba: result.vazioPerturba === true,
     };
 
     res.json(sanitizedResult);
@@ -236,6 +239,7 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
       itemFound: null,
       itemLost: null,
       hiddenPathFound: null,
+      vazioPerturba: false,
     });
   }
 });

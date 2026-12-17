@@ -96,6 +96,8 @@ export type StoryNode = {
   location: string;
   image?: string; // e.g. "mecanica.webp" (cena animada em loop) ou .png/.jpg
   ambience?: string; // som ambiente em /assets/audio/ambience/, e.g. "mecanica.ogg"
+  imageTenso?: string; // versão sombria da cena, mostrada quando o Vazio perturba o jogador
+  ambienceTenso?: string; // som da versão sombria
   baseDescription: string;
   orelhaoVisivel: boolean;
   options: StoryOption[];

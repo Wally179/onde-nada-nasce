@@ -15,6 +15,12 @@ import AmbiencePlayer from '../audio/AmbiencePlayer';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 const MAX_FREE_ACTION_ATTEMPTS = 3;
+// Quando o Vazio perturba o jogador, a cena e o som viram a versão sombria por este tempo
+const VOID_DISTURB_MS = 30000;
+// Dano de sanidade de uma ação livre que, sozinho, já faz o Vazio perturbar
+const VOID_DISTURB_SANITY_COST = 5;
+// Abaixo desta sanidade o jogador vê as cenas sempre na versão sombria
+const VOID_LOW_SANITY = 30;
 
 interface GameScreenProps {
   onMenuClick: () => void;
@@ -29,6 +35,16 @@ export default function GameScreen({ onMenuClick }: GameScreenProps) {
   const [narrativeLog, setNarrativeLog] = useState<string[]>([]);
   const [freeActionAttempts, setFreeActionAttempts] = useState(0);
   const [isAIThinking, setIsAIThinking] = useState(false);
+  const [voidDisturbed, setVoidDisturbed] = useState(false);
+  const voidTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** O Vazio invade a mente: cena e som sombrios por VOID_DISTURB_MS (reinicia se acontecer de novo). */
+  const triggerVoidDisturbance = () => {
+    setVoidDisturbed(true);
+    if (voidTimerRef.current) clearTimeout(voidTimerRef.current);
+    voidTimerRef.current = setTimeout(() => setVoidDisturbed(false), VOID_DISTURB_MS);
+  };
+  useEffect(() => () => { if (voidTimerRef.current) clearTimeout(voidTimerRef.current); }, []);
   
   // Track previous node to know when to save and reset attempts
   const prevNodeRef = useRef(currentNodeId);
@@ -102,6 +118,10 @@ export default function GameScreen({ onMenuClick }: GameScreenProps) {
         result.narrative,
       ]);
 
+      if (result.vazioPerturba === true || result.sanityCost >= VOID_DISTURB_SANITY_COST) {
+        triggerVoidDisturbance();
+      }
+
       // Apply stat effects
       if (result.sanityCost > 0) {
         takeSanityDamage(result.sanityCost);
@@ -169,11 +189,15 @@ export default function GameScreen({ onMenuClick }: GameScreenProps) {
     .toLowerCase()
     .replace(/\s+/g, '-');
   const locationImageSrc = node.image ? `/assets/locations/${node.image}` : `/assets/locations/${locationSlug}.png`;
+  // Versão sombria da cena: quando o Vazio perturba ou quando a sanidade está baixa
+  const isTense = voidDisturbed || stats.sanity <= VOID_LOW_SANITY;
+  const tenseImageSrc = node.imageTenso ? `/assets/locations/${node.imageTenso}` : null;
+  const ambienceSrc = isTense && node.ambienceTenso ? node.ambienceTenso : node.ambience;
 
   return (
     <div className="w-full h-full relative font-mono text-gray-300 left-30">
       
-      <AmbiencePlayer src={node.ambience} />
+      <AmbiencePlayer src={ambienceSrc} />
 
       {/* AI Thinking Overlay — blocks all interaction */}
       {isAIThinking && <AIThinkingOverlay />}
@@ -230,6 +254,19 @@ export default function GameScreen({ onMenuClick }: GameScreenProps) {
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
             onLoad={(e) => { e.currentTarget.style.display = 'block'; }}
           />
+          {tenseImageSrc && (
+            <Image
+              key={tenseImageSrc}
+              src={tenseImageSrc}
+              alt=""
+              aria-hidden
+              fill
+              sizes="(max-width: 768px) 100vw, 45vw"
+              className="object-cover z-20 transition-opacity duration-[1500ms] ease-in-out"
+              style={{ imageRendering: 'pixelated', opacity: isTense ? 1 : 0 }}
+              unoptimized={tenseImageSrc.endsWith('.webp')}
+            />
+          )}
         </div>
 
         {/* Center Panel: Narrative and Actions */}

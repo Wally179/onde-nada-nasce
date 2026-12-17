@@ -2,7 +2,7 @@
 Fim de tarde abafado, poeira, fim da linha do ônibus, início da estrada de terra.
 Movimento: nuvens (2 camadas), poeira ao vento, mato balançando, tubo fluorescente falhando.
 
-uso: python posto_gasolina.py saida_sem_extensao   -> .png (quadro 0) e .webp (loop)
+uso: python posto_gasolina.py saida_sem_extensao [--clima normal|tenso]   -> .png (quadro 0) e .webp (loop)
 """
 import os, sys
 import numpy as np
@@ -37,6 +37,9 @@ while gx < W:
     GRASS.append((gx, 3 + int(rng0.integers(0, 9)), int(rng0.integers(-1, 2)), 2 + int(rng0.integers(0, 4)), rng0.uniform(0, 1)))
     gx += 2 + int(rng0.integers(0, 5))
 FLICKER_OFF = {13, 14, 61, 63, 64, 102}     # quadros em que o tubo falha
+# clima tenso (o Vazio perturbando): mais escuro e frio, tubo falhando muito, vinheta forte
+CLIMA = "normal"
+FLICKER_TENSO = FLICKER_OFF | {5, 6, 7, 30, 31, 44, 45, 46, 47, 80, 81, 95, 110, 111, 112, 120}
 
 
 def draw(fi):
@@ -150,8 +153,9 @@ def draw(fi):
     c.fill(grass, "#2e2422")
 
     # ================= LUZ =================
-    tube_on = fi not in FLICKER_OFF
-    c.lit_init("#6a6f90", 0.6)
+    tenso = CLIMA == "tenso"
+    tube_on = fi not in (FLICKER_TENSO if tenso else FLICKER_OFF)
+    c.lit_init("#4a5070" if tenso else "#6a6f90", 0.45 if tenso else 0.6)
     facades = np.clip(shop + c.mask_rect(96, 56, 176, 66) + c.mask_rect(104, 65, 108, 103) + c.mask_rect(166, 65, 170, 103) + drum + bus, 0, 1)
     c.key("#dc9374", 0.4, facades)                                    # pôr do sol rasante nas fachadas
     c.key("#c17960", 0.25, road)                                      # estrada clara reflete o céu
@@ -192,11 +196,18 @@ def draw(fi):
         if 0 <= y < H - 1:
             c.img[y:y + s, x:x + s] = np.maximum(c.img[y:y + s, x:x + s], [150, 140, 120])
 
-    c.vignette(0.7)
+    if tenso:   # frio e dessaturado
+        g = (c.img @ np.array([0.3, 0.59, 0.11], np.float32))[..., None]
+        c.img = (c.img * 0.65 + g * 0.35) * np.array([0.88, 0.95, 1.1], np.float32)
+    c.vignette(0.85 if tenso else 0.7)
     return c
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "posto"
-    render_loop(draw, out, LOOP, FPS, dither=12)
-    print("ok", out)
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument("out", nargs="?", default="posto")
+    ap.add_argument("--clima", default="normal", choices=["normal", "tenso"])
+    a = ap.parse_args()
+    CLIMA = a.clima
+    render_loop(draw, a.out, LOOP, FPS, dither=12)
+    print("ok", a.out)
