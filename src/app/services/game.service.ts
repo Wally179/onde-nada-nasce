@@ -1,9 +1,9 @@
 import { Injectable, signal, computed } from '@angular/core';
 import {
-  GameState, PlayerStats, DialogueMessage, PlayerProfile, PlayerCharacter, StoryNode, StoryOption, WorldState,
+  GameState, PlayerStats, DialogueMessage, PlayerProfile, PlayerCharacter, RelAxis, StoryNode, StoryOption, WorldState,
 } from '../types/game';
 import {
-  ChoiceResult, EngineState, chooseOption, createWorld, enterNode, normalizeWorld,
+  ChoiceResult, EngineState, applyEffects, chooseOption, createWorld, enterNode, normalizeWorld,
 } from '../engine/story-engine';
 import { canonicalItemName } from '../data/items';
 import { PARTY_HP_BONUS, getNode } from '../data/story';
@@ -11,6 +11,8 @@ import { PARTY_HP_BONUS, getNode } from '../data/story';
 const BASE_MAX_HP = 20;
 /** Quantas linhas da narrativa vão no save (o suficiente para lembrar onde você estava). */
 const SAVED_LOG_LINES = 60;
+/** Quantas falas cada NPC guarda na memória curta (o resto vira resumo). */
+const MAX_NPC_MESSAGES = 16;
 
 const initialStats: PlayerStats = {
   hp: 20,
@@ -103,8 +105,6 @@ export class GameService {
 
   goToNode(nodeId: string): void {
     this.currentNodeId.set(nodeId);
-    this.isInDialogueMode.set(false);
-    this.activeNpcDialogueId.set(null);
     const node = getNode(nodeId);
     if (node) this.commitEngineState(enterNode(this.engineState(), node));
   }
@@ -203,51 +203,43 @@ export class GameService {
     this.goToNode('cap1_delegacia');
   }
 
-  // --- Dialogue ---
+  // --- Conversas com NPCs ---
 
-  enterDialogue(npcId: string): void {
+  /**
+   * Guarda uma troca de falas na memória de cada NPC que participou: cada um lembra do que
+   * ouviu, inclusive o que os outros disseram numa conversa em grupo.
+   */
+  recordChat(npcIds: string[], playerMessage: string, replies: { npcId: string; reply: string }[]): void {
+    const exchange: DialogueMessage[] = [
+      { role: 'user', content: playerMessage },
+      ...replies.map(r => ({ role: 'npc' as const, content: r.reply, speaker: r.npcId })),
+    ];
     this.npcMemories.update(memories => {
       const updated = { ...memories };
-      if (!updated[npcId]) {
-        updated[npcId] = { npcId, summarizedContext: '', recentMessages: [] };
+      for (const id of npcIds) {
+        const memory = updated[id] ?? { npcId: id, summarizedContext: '', recentMessages: [] };
+        updated[id] = { ...memory, recentMessages: [...memory.recentMessages, ...exchange].slice(-MAX_NPC_MESSAGES) };
       }
       return updated;
     });
-    this.isInDialogueMode.set(true);
-    this.activeNpcDialogueId.set(npcId);
   }
 
-  exitDialogue(): void {
-    this.isInDialogueMode.set(false);
-    this.activeNpcDialogueId.set(null);
-  }
-
-  addDialogueMessage(npcId: string, message: DialogueMessage): void {
+  updateNpcSummaries(summaries: Record<string, string>): void {
     this.npcMemories.update(memories => {
-      const memory = memories[npcId] || { npcId, summarizedContext: '', recentMessages: [] };
-      return {
-        ...memories,
-        [npcId]: {
-          ...memory,
-          recentMessages: [...memory.recentMessages, message],
-        },
-      };
+      const updated = { ...memories };
+      for (const [id, summarizedContext] of Object.entries(summaries)) {
+        const memory = updated[id] ?? { npcId: id, summarizedContext: '', recentMessages: [] };
+        updated[id] = { ...memory, summarizedContext };
+      }
+      return updated;
     });
   }
 
-  updateNpcMemory(npcId: string, summarizedContext: string): void {
-    this.npcMemories.update(memories => {
-      const memory = memories[npcId];
-      if (!memory) return memories;
-      return {
-        ...memories,
-        [npcId]: {
-          ...memory,
-          summarizedContext,
-          recentMessages: memory.recentMessages.slice(-10),
-        },
-      };
-    });
+  /** Muda as relações por causa de uma conversa. Só vale para quem tem relação registrada. */
+  adjustRelations(changes: Record<string, Partial<Record<RelAxis, number>>>): void {
+    const known = this.world().relations;
+    const rel = Object.fromEntries(Object.entries(changes).filter(([id]) => id in known));
+    if (Object.keys(rel).length) this.commitEngineState(applyEffects(this.engineState(), { rel }));
   }
 
   setHasSeenIntroCutscene(hasSeen: boolean): void {
@@ -296,9 +288,9 @@ export class GameService {
     this.payphoneTokens.set(state.payphoneTokens);
     this.saveSummary.set(state.saveSummary);
     this.currentNodeId.set(nodeId);
-    this.isInDialogueMode.set(state.isInDialogueMode);
-    this.activeNpcDialogueId.set(state.activeNpcDialogueId);
-    this.npcMemories.set(state.npcMemories);
+    this.isInDialogueMode.set(false); // a conversa agora é uma janela; saves antigos não reabrem o modo antigo
+    this.activeNpcDialogueId.set(null);
+    this.npcMemories.set(state.npcMemories ?? {});
     this.hasSeenIntroCutscene.set(state.hasSeenIntroCutscene);
     this.hasCreatedCharacter.set(state.hasCreatedCharacter);
     this.playerProfile.set(state.playerProfile);

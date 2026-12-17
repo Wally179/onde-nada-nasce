@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { StatusBarsSVGComponent } from './status-bars-svg.component';
 
 @Component({
@@ -25,6 +25,21 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
           />
         }
       </div>
+
+      <!-- Retrato clicável (companheiros): abre a conversa -->
+      @if (clickable()) {
+        <button
+          type="button"
+          (click)="portraitClick.emit()"
+          [attr.aria-label]="clickLabel()"
+          [title]="clickLabel()"
+          class="absolute z-20 rounded-full cursor-pointer hover:ring-2 hover:ring-[#8b9c85] focus-visible:ring-2 focus-visible:ring-[#8b9c85] outline-none transition-shadow"
+          [style.top]="'19.67%'"
+          [style.left]="'6.33%'"
+          [style.width]="'19.53%'"
+          [style.height]="'60.66%'"
+        ></button>
+      }
 
       <!-- SVG overlay -->
       <div class="relative z-10 w-full drop-shadow-md">
@@ -53,4 +68,7 @@ export class StatusHUDItemComponent {
   readonly sanityPercent = input<number>(100);
   readonly portraitSrc = input<string>('');
   readonly bodySrc = input<string>('');
+  readonly clickable = input<boolean>(false);
+  readonly clickLabel = input<string>('');
+  readonly portraitClick = output<void>();
 }

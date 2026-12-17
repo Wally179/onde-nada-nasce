@@ -1,4 +1,4 @@
-import type { Condition, Effects, OptionOutcome, TextVariant, WorldState } from './world';
+import type { Condition, Effects, OptionOutcome, SettingVariant, TextVariant, WorldState } from './world';
 
 export * from './world';
 
@@ -50,12 +50,14 @@ export type PlayerCharacter = 'Protagonista' | 'Cacula';
 export type DialogueMessage = {
   role: 'user' | 'npc';
   content: string;
+  /** Quem falou (id do NPC), para conversas em grupo. */
+  speaker?: string;
 };
 
 export type NpcMemory = {
   npcId: string;
   summarizedContext: string; // Resumo do que já foi conversado
-  recentMessages: DialogueMessage[]; // Últimas mensagens (max 5 pares)
+  recentMessages: DialogueMessage[]; // Últimas falas que este NPC ouviu (inclui conversas em grupo)
 };
 
 export interface PlayerProfile {
@@ -103,6 +105,11 @@ export type StoryOption = {
   stay?: boolean;
   /** Some depois de escolhida uma vez. */
   once?: boolean;
+  /**
+   * Não vira botão: fica acessível pela ação livre. A IA reconhece quando o texto do jogador
+   * corresponde a esta ação e o jogo aplica os mesmos efeitos.
+   */
+  hidden?: boolean;
 };
 
 export type FreeActionContext = {
@@ -123,6 +130,8 @@ export type StoryNode = {
   baseDescription: string;
   /** Variações do texto conforme o estado do mundo (a primeira 'replace' que bater troca a base). */
   variants?: TextVariant[];
+  /** Variações de lugar (nome, imagem, som) conforme o estado do mundo. */
+  settings?: SettingVariant[];
   /** Efeitos aplicados ao entrar na cena (só na primeira visita). */
   onEnter?: Effects;
   orelhaoVisivel: boolean;

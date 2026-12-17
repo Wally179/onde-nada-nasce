@@ -119,3 +119,25 @@
   50% { width: 60%; margin-left: 20%; }
   100% { width: 0%; margin-left: 100%; }
 }
+
+/* Barras de rolagem discretas, no tom do terminal (Firefox e Chromium) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2d372b transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #2d372b;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #495845;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+}

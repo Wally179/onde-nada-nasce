@@ -63,7 +63,17 @@ export type Effects = {
 export type TextVariant = {
   when?: Condition;
   text: string;
-  mode?: 'replace' | 'append';
+  mode?: 'replace' | 'append' | 'prepend';
+};
+
+/** Troca onde a cena acontece (nome, imagem, som) conforme o estado. A primeira que bater vale. */
+export type SettingVariant = {
+  when?: Condition;
+  location?: string;
+  image?: string;
+  imageTenso?: string;
+  ambience?: string;
+  ambienceTenso?: string;
 };
 
 /** Resultado condicional de uma opção: o primeiro que bater é aplicado. */

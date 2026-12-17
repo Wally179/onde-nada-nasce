@@ -14,6 +14,21 @@ export class AuthService {
     return this.apiUrl;
   }
 
+  /** POST autenticado (quando houver sessão) para a API do jogo; lança erro se a resposta não for 2xx. */
+  async postApi<T = any>(path: string, body: unknown): Promise<T> {
+    const token = this.token();
+    const res = await fetch(this.apiUrl + path, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': 'Bearer ' + token } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error('Falha na resposta do servidor: ' + res.status);
+    return res.json();
+  }
+
   // --- Signals ---
   readonly token = signal<string | null>(
     typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null

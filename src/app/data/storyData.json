@@ -76,6 +76,29 @@
               }
             }
           },
+          "nextId": "cap1_sala_trio",
+          "hidden": true
+        },
+        {
+          "id": "F",
+          "text": "Chamar os dois para o seu quarto e contar tudo de uma vez.",
+          "hidden": true,
+          "effects": {
+            "set": [
+              "chamou_os_dois",
+              "muro_soube",
+              "mecanica_soube",
+              "trio_no_seu_quarto"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              },
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
           "nextId": "cap1_sala_trio"
         },
         {
@@ -89,7 +112,8 @@
               "ignorou_a_carta"
             ]
           },
-          "nextId": "cap1_republica_ignorar"
+          "nextId": "cap1_republica_ignorar",
+          "hidden": true
         }
       ],
       "allowFourthOption": true,
@@ -263,7 +287,7 @@
         },
         {
           "id": "C",
-          "text": "Chamar o Muro também e conversar com os dois na sala.",
+          "text": "Ir com a Mecânica até a sala e contar pro Muro também.",
           "effects": {
             "set": [
               "mecanica_soube_primeiro",
@@ -275,7 +299,8 @@
               }
             }
           },
-          "nextId": "cap1_sala_trio"
+          "nextId": "cap1_sala_trio",
+          "hidden": true
         },
         {
           "id": "D",
@@ -293,6 +318,24 @@
           },
           "result": "MECÂNICA: 'Tá. Vai lá bancar o herói.' Ela coloca os óculos de volta e não olha mais pra você.",
           "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "E",
+          "text": "Chamar o Muro para o quarto da Mecânica e conversar com os dois ali.",
+          "hidden": true,
+          "effects": {
+            "set": [
+              "mecanica_soube_primeiro",
+              "muro_soube",
+              "trio_no_quarto_mecanica"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_sala_trio"
         }
       ],
       "allowFourthOption": true,
@@ -380,7 +423,7 @@
         },
         {
           "id": "C",
-          "text": "Bater na porta da Mecânica e chamar ela pra sala também.",
+          "text": "Chamar a Mecânica para a sala e conversar com os dois.",
           "effects": {
             "set": [
               "muro_soube_primeiro",
@@ -392,7 +435,8 @@
               }
             }
           },
-          "nextId": "cap1_sala_trio"
+          "nextId": "cap1_sala_trio",
+          "hidden": true
         },
         {
           "id": "D",
@@ -410,6 +454,24 @@
           },
           "result": "O Muro fica parado no meio da sala, a jaqueta na mão. MURO: '...Tá. Liga quando chegar.' Ele não pergunta mais nada.",
           "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "E",
+          "text": "Ir com o Muro até o quarto da Mecânica e contar pra ela também.",
+          "hidden": true,
+          "effects": {
+            "set": [
+              "muro_soube_primeiro",
+              "mecanica_soube",
+              "trio_no_quarto_mecanica"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_sala_trio"
         }
       ],
       "allowFourthOption": true,
@@ -435,13 +497,37 @@
       "ambience": "sala.ogg",
       "imageTenso": "sala-tenso.webp",
       "ambienceTenso": "sala-tenso.ogg",
-      "baseDescription": "Os três na sala, como em tantas madrugadas. O Muro senta no braço do sofá; a Mecânica fica de pé, encostada no batente, de braços cruzados. A TV continua falando do sequestro, mas ninguém olha pra ela.\n\nVocê abre a carta sobre a mesa de centro. O Muro lê por cima do seu ombro; a Mecânica finge que não está lendo.\n\nMECÂNICA: 'Demência. A velha tá sozinha no mato e quer companhia.'\nMURO: 'E se não for? Ele tá com medo. Isso basta.'\nMECÂNICA: 'Basta pra quê? Pra largar a faculdade e ir pro meio do nada atrás de uma carta?'\n\nOs dois olham pra você.",
+      "baseDescription": "Os três juntos, como em tantas madrugadas. O Muro se encosta na parede; a Mecânica fica de braços cruzados.\n\nVocê abre a carta entre vocês. O Muro lê por cima do seu ombro; a Mecânica finge que não está lendo.\n\nMECÂNICA: 'Demência. A velha tá sozinha no mato e quer companhia.'\nMURO: 'E se não for? Ele tá com medo. Isso basta.'\nMECÂNICA: 'Basta pra quê? Pra largar a faculdade e ir pro meio do nada atrás de uma carta?'\n\nOs dois olham pra você.",
       "variants": [
+        {
+          "when": {
+            "flag": "trio_no_quarto_mecanica"
+          },
+          "text": "No quarto da Mecânica, entre ferramentas e cheiro de solda, não tem espaço pra três. Ninguém reclama.",
+          "mode": "prepend"
+        },
+        {
+          "when": {
+            "flag": "trio_no_seu_quarto"
+          },
+          "text": "Seu quarto é pequeno demais. Os três se espremem na cama de solteiro, como já fizeram tantas vezes.",
+          "mode": "prepend"
+        },
+        {
+          "when": {
+            "notFlag": [
+              "trio_no_quarto_mecanica",
+              "trio_no_seu_quarto"
+            ]
+          },
+          "text": "Na sala, a TV continua falando do sequestro, mas ninguém olha pra ela.",
+          "mode": "prepend"
+        },
         {
           "when": {
             "lacksItem": "Carta da Tia Maria"
           },
-          "text": "Os três na sala, como em tantas madrugadas. O Muro senta no braço do sofá; a Mecânica fica de pé, encostada no batente, de braços cruzados.\n\nVocê tenta contar o que estava escrito, mas sem o papel as palavras soam como delírio. 'Terá que temer nada.' Dito em voz alta, parece frase de filme ruim.\n\nMECÂNICA: 'Uma carta que ninguém viu. Ótimo.'\nMURO: 'Ele não ia inventar isso.'\nMECÂNICA: 'Não disse que inventou. Disse que ninguém viu.'\n\nOs dois olham pra você."
+          "text": "Os três juntos, como em tantas madrugadas. O Muro se encosta na parede; a Mecânica fica de braços cruzados.\n\nVocê tenta contar o que estava escrito, mas sem o papel as palavras soam como delírio. 'Terá que temer nada.' Dito em voz alta, parece frase de filme ruim.\n\nMECÂNICA: 'Uma carta que ninguém viu. Ótimo.'\nMURO: 'Ele não ia inventar isso.'\nMECÂNICA: 'Não disse que inventou. Disse que ninguém viu.'\n\nOs dois olham pra você."
         },
         {
           "when": {
@@ -523,91 +609,6 @@
           "result": "Você descreve a letra trêmula, o cheiro de rio e ferrugem, a última frase escrita com força. A Mecânica para de mascar o chiclete. Não é prova, mas é detalhe demais pra ser mentira."
         },
         {
-          "id": "C",
-          "text": "Conversar com o Muro.",
-          "dialogueTarget": "muro"
-        },
-        {
-          "id": "D",
-          "text": "Conversar com a Mecânica.",
-          "dialogueTarget": "mecanica"
-        },
-        {
-          "id": "E",
-          "text": "Apaziguar a discussão: 'Os dois têm razão.'",
-          "requires": {
-            "flag": "trio_discutiu",
-            "notFlag": "tomou_partido"
-          },
-          "stay": true,
-          "effects": {
-            "set": [
-              "trio_apaziguado"
-            ],
-            "rel": {
-              "muro": {
-                "confianca": 5,
-                "tensao": -10
-              },
-              "mecanica": {
-                "confianca": 5,
-                "tensao": -10
-              }
-            }
-          },
-          "result": "Você diz que pode ser loucura e pode não ser, e que é exatamente por isso que não quer ir sozinho. O silêncio que vem depois é menos pesado."
-        },
-        {
-          "id": "F",
-          "text": "Dar razão ao Muro: 'Não dá pra esperar. Vamos agora.'",
-          "requires": {
-            "flag": "trio_discutiu",
-            "notFlag": "tomou_partido"
-          },
-          "stay": true,
-          "effects": {
-            "set": [
-              "tomou_partido",
-              "ficou_do_lado_do_muro"
-            ],
-            "rel": {
-              "muro": {
-                "confianca": 10,
-                "afeto": 5
-              },
-              "mecanica": {
-                "tensao": 15
-              }
-            }
-          },
-          "result": "O Muro bate a mão no joelho, decidido. A Mecânica revira os olhos. MECÂNICA: 'Claro. Força bruta, zero plano.'"
-        },
-        {
-          "id": "G",
-          "text": "Dar razão à Mecânica: 'Ela tá certa. A gente precisa de um plano.'",
-          "requires": {
-            "flag": "trio_discutiu",
-            "notFlag": "tomou_partido"
-          },
-          "stay": true,
-          "effects": {
-            "set": [
-              "tomou_partido",
-              "ficou_do_lado_da_mecanica"
-            ],
-            "rel": {
-              "mecanica": {
-                "confianca": 10,
-                "afeto": 5
-              },
-              "muro": {
-                "tensao": 15
-              }
-            }
-          },
-          "result": "A Mecânica puxa um caderno e começa a listar o que levar. O Muro bufa. MURO: 'Lista de compras. Enquanto a tia dele some.'"
-        },
-        {
           "id": "H",
           "text": "\"Vamos os três.\"",
           "requires": {
@@ -622,7 +623,7 @@
               }
             }
           },
-          "lockedHint": "Eles ainda não confiam o bastante nessa história.",
+          "lockedHint": "Eles ainda não confiam o bastante nessa história. Converse com eles, acalme a discussão ou tome um lado.",
           "effects": {
             "party": [
               "muro",
@@ -682,6 +683,84 @@
           "nextId": "cap1_rodoviaria"
         },
         {
+          "id": "E",
+          "text": "Apaziguar a discussão: 'Os dois têm razão.'",
+          "requires": {
+            "flag": "trio_discutiu",
+            "notFlag": "tomou_partido"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "trio_apaziguado"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5,
+                "tensao": -10
+              },
+              "mecanica": {
+                "confianca": 5,
+                "tensao": -10
+              }
+            }
+          },
+          "result": "Você diz que pode ser loucura e pode não ser, e que é exatamente por isso que não quer ir sozinho. O silêncio que vem depois é menos pesado.",
+          "hidden": true
+        },
+        {
+          "id": "F",
+          "text": "Dar razão ao Muro: 'Não dá pra esperar. Vamos agora.'",
+          "requires": {
+            "flag": "trio_discutiu",
+            "notFlag": "tomou_partido"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "tomou_partido",
+              "ficou_do_lado_do_muro"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 10,
+                "afeto": 5
+              },
+              "mecanica": {
+                "tensao": 15
+              }
+            }
+          },
+          "result": "O Muro bate a mão no joelho, decidido. A Mecânica revira os olhos. MECÂNICA: 'Claro. Força bruta, zero plano.'",
+          "hidden": true
+        },
+        {
+          "id": "G",
+          "text": "Dar razão à Mecânica: 'Ela tá certa. A gente precisa de um plano.'",
+          "requires": {
+            "flag": "trio_discutiu",
+            "notFlag": "tomou_partido"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "tomou_partido",
+              "ficou_do_lado_da_mecanica"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 10,
+                "afeto": 5
+              },
+              "muro": {
+                "tensao": 15
+              }
+            }
+          },
+          "result": "A Mecânica puxa um caderno e começa a listar o que levar. O Muro bufa. MURO: 'Lista de compras. Enquanto a tia dele some.'",
+          "hidden": true
+        },
+        {
           "id": "K",
           "text": "Esperar os dois dormirem e sair escondido de madrugada.",
           "effects": {
@@ -701,11 +780,12 @@
               }
             }
           },
-          "nextId": "cap1_rodoviaria"
+          "nextId": "cap1_rodoviaria",
+          "hidden": true
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "Os dois estão na sala ao mesmo tempo e discordam: a Mecânica acha que é demência da tia, o Muro quer ir agora. A IA deve narrar a reação DOS DOIS a qualquer ação do jogador, um podendo reagir ao outro. Ciúme e cumplicidade entre os três são sutis, nunca rotulados. Se o jogador não tem a carta, ninguém pode lê-la.",
+      "fourthOptionConstraints": "Os dois estão juntos com o jogador e discordam: a Mecânica acha que é demência da tia, o Muro quer ir agora. A IA deve narrar a reação DOS DOIS a qualquer ação do jogador, um podendo reagir ao outro. Ciúme e cumplicidade entre os três são sutis, nunca rotulados. Se o jogador não tem a carta, ninguém pode lê-la.",
       "freeActionContext": {
         "hiddenItems": [],
         "possibleActions": [
@@ -713,16 +793,37 @@
           "segurar a mão de um deles",
           "fazer uma piada pra quebrar o clima",
           "pedir silêncio",
-          "mostrar o canivete",
-          "ligar a TV mais alto"
+          "mostrar o canivete"
         ],
         "forbiddenActions": [
           "usar magia",
           "usar celular",
           "agredir um dos dois"
         ],
-        "environmentDetails": "Sala da república de madrugada. Sofá velho, mesa de centro com cinzeiro, TV de tubo ligada no jornal. Os três têm uma intimidade antiga e implícita; a discussão é de quem se importa."
-      }
+        "environmentDetails": "Madrugada na república (na sala, no quarto da Mecânica ou no quarto do protagonista, conforme o estado). Os três têm uma intimidade antiga e implícita; a discussão é de quem se importa."
+      },
+      "settings": [
+        {
+          "when": {
+            "flag": "trio_no_quarto_mecanica"
+          },
+          "location": "Quarto da Mecânica",
+          "image": "mecanica.webp",
+          "imageTenso": "mecanica-tenso.webp",
+          "ambience": "mecanica.ogg",
+          "ambienceTenso": "mecanica-tenso.ogg"
+        },
+        {
+          "when": {
+            "flag": "trio_no_seu_quarto"
+          },
+          "location": "República no Butantã",
+          "image": "republica-no-butanta.webp",
+          "imageTenso": "republica-no-butanta-tenso.webp",
+          "ambience": "republica-quarto.ogg",
+          "ambienceTenso": "republica-quarto-tenso.ogg"
+        }
+      ]
     },
     "cap1_rodoviaria": {
       "id": "cap1_rodoviaria",

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { StoryNode } from '../types/game';
 import {
   applyEffects, checkCondition, chooseOption, compare, createWorld, enterNode, EngineState,
-  normalizeWorld, presentNpcs, resolveDescription, visibleOptions,
+  normalizeWorld, presentNpcs, resolveDescription, resolveSetting, visibleOptions,
 } from './story-engine';
 
 const CARTA = 'Carta da Tia Maria';
@@ -141,4 +141,16 @@ test('presentNpcs junta NPCs da cena com o grupo', () => {
 test('normalizeWorld converte o companion de saves antigos em grupo', () => {
   assert.deepEqual(normalizeWorld(undefined, 'Muro').party, ['muro']);
   assert.equal(normalizeWorld({ flags: { x: true } }).relations['mecanica']!.confianca, 35);
+});
+
+test('prepend vem antes do texto e resolveSetting troca o lugar', () => {
+  const node = makeNode({
+    image: 'sala.webp',
+    variants: [{ when: { flag: 'no_quarto' }, text: 'No quarto dela.', mode: 'prepend' }],
+    settings: [{ when: { flag: 'no_quarto' }, location: 'Quarto da Mecânica', image: 'mecanica.webp' }],
+  });
+  const s = applyEffects(makeState(), { set: ['no_quarto'] });
+  assert.equal(resolveDescription(node, s), 'No quarto dela.\n\nBase.');
+  assert.deepEqual(resolveSetting(node, s), { location: 'Quarto da Mecânica', image: 'mecanica.webp', imageTenso: undefined, ambience: undefined, ambienceTenso: undefined });
+  assert.equal(resolveSetting(node, makeState()).location, 'Sala');
 });

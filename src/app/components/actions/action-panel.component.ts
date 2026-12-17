@@ -9,7 +9,7 @@ import { FreeActionInputComponent } from './free-action-input.component';
   host: { class: 'w-full shrink-0' },
   template: `
     <div class="p-4 bg-[#121212] border-t-2 border-[#2d372b] flex flex-col gap-4">
-      <div class="grid grid-cols-1 gap-2 max-h-[32vh] overflow-y-auto pr-1">
+      <div class="grid grid-cols-1 gap-2">
         @for (opt of options(); track opt.id) {
           <app-option-button
             [option]="opt"
@@ -23,6 +23,7 @@ import { FreeActionInputComponent } from './free-action-input.component';
           [loading]="loading()"
           [attemptsRemaining]="freeActionAttemptsRemaining()"
           [maxAttempts]="freeActionMaxAttempts()"
+          [hint]="freeActionHint()"
           (submitAction)="freeAction.emit($event)"
         />
       }
@@ -35,6 +36,7 @@ export class ActionPanelComponent {
   readonly loading = input<boolean>(false);
   readonly freeActionAttemptsRemaining = input<number>(0);
   readonly freeActionMaxAttempts = input<number>(3);
+  readonly freeActionHint = input<string | null>(null);
 
   readonly optionClick = output<string>();
   readonly freeAction = output<string>();

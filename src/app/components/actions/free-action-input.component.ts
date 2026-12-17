@@ -15,7 +15,7 @@ import { NgClass } from '@angular/common';
           [(ngModel)]="text"
           name="freeAction"
           [disabled]="loading() || isExhausted()"
-          [placeholder]="isExhausted() ? 'Sem tentativas restantes nesta cena...' : 'Descreva uma ação livre...'"
+          [placeholder]="isExhausted() ? 'Sem tentativas restantes nesta cena...' : (hint() ? 'Descreva uma ação livre (' + hint() + ')' : 'Descreva uma ação livre...')"
           class="flex-grow bg-transparent border-b border-[#495845] focus:border-terminal-green outline-none px-2 py-2 text-sm text-white placeholder-gray-600 disabled:opacity-50"
         />
         <button
@@ -57,6 +57,8 @@ export class FreeActionInputComponent {
   readonly loading = input<boolean>(false);
   readonly attemptsRemaining = input.required<number>();
   readonly maxAttempts = input.required<number>();
+  /** Sugestão de ação da cena para mostrar no campo vazio. */
+  readonly hint = input<string | null>(null);
   readonly submitAction = output<string>();
 
   text = '';

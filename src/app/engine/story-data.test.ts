@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import type { StoryNode } from '../types/game';
 import type { Condition, Effects } from '../types/world';
 import { findItem } from '../data/items';
+import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, buttonOptions, createWorld } from './story-engine';
 
 const SPECIAL_TARGETS = new Set(['__menu__', 'death']);
 const KNOWN_NPCS = new Set(['muro', 'mecanica']);
@@ -85,4 +86,23 @@ test('opções de uma cena têm ids únicos', () => {
     const ids = node.options.map(o => o.id);
     assert.equal(new Set(ids).size, ids.length, node.id);
   }
+});
+
+test(`nenhuma cena mostra mais de ${MAX_BUTTON_OPTIONS} botões, em qualquer grupo, com ou sem a carta`, () => {
+  const parties = [[], ['muro'], ['mecanica'], ['muro', 'mecanica']];
+  const tooMany: string[] = [];
+  for (const party of parties) {
+    for (const inventory of [['Carta da Tia Maria'], []]) {
+      const base: EngineState = {
+        world: createWorld(), inventory, tokens: 3,
+        stats: { hp: 20, maxHp: 20, sanity: 100, stamina: 100, strength: 3, agility: 3, intelligence: 10, charisma: 3 },
+      };
+      const state = applyEffects(base, { party });
+      for (const node of Object.values(nodes)) {
+        const n = buttonOptions(node, state).length;
+        if (n > MAX_BUTTON_OPTIONS) tooMany.push(`${node.id} [${party.join('+') || 'sozinho'}${inventory.length ? '' : ', sem carta'}]: ${n}`);
+      }
+    }
+  }
+  assert.deepEqual(tooMany, []);
 });

@@ -18,6 +18,12 @@ export type EngineState = {
 
 export type VisibleOption = { option: StoryOption; locked: boolean };
 
+/** Ação da cena que não vira botão: o jogador chega nela escrevendo na ação livre. */
+export type SceneAction = { id: string; text: string; available: boolean; hint?: string };
+
+/** Máximo de botões de opção numa cena; o resto fica na ação livre. */
+export const MAX_BUTTON_OPTIONS = 4;
+
 export type ChoiceResult = {
   state: EngineState;
   /** Linhas para a narrativa (resultado da escolha). */
@@ -175,8 +181,23 @@ export function enterNode(state: EngineState, node: StoryNode): EngineState {
 export function resolveDescription(node: StoryNode, state: EngineState): string {
   const variants = (node.variants ?? []).filter(v => checkCondition(v.when, state));
   const replacement = variants.find(v => (v.mode ?? 'replace') === 'replace');
+  const prepended = variants.filter(v => v.mode === 'prepend').map(v => v.text);
   const appended = variants.filter(v => v.mode === 'append').map(v => v.text);
-  return [replacement?.text ?? node.baseDescription, ...appended].join('\n\n');
+  return [...prepended, replacement?.text ?? node.baseDescription, ...appended].join('\n\n');
+}
+
+export type SceneSetting = Pick<StoryNode, 'location' | 'image' | 'imageTenso' | 'ambience' | 'ambienceTenso'>;
+
+/** Onde a cena acontece agora: o lugar base da cena, trocado pela primeira variação de lugar que bater. */
+export function resolveSetting(node: StoryNode, state: EngineState): SceneSetting {
+  const base: SceneSetting = {
+    location: node.location, image: node.image, imageTenso: node.imageTenso,
+    ambience: node.ambience, ambienceTenso: node.ambienceTenso,
+  };
+  const match = (node.settings ?? []).find(v => checkCondition(v.when, state));
+  if (!match) return base;
+  const { when: _when, ...overrides } = match;
+  return { ...base, ...overrides };
 }
 
 const usedKey = (nodeId: string, optionId: string) => `${nodeId}:${optionId}`;
@@ -190,6 +211,18 @@ export function visibleOptions(node: StoryNode, state: EngineState): VisibleOpti
     else if (option.lockedHint) out.push({ option, locked: true });
   }
   return out;
+}
+
+/** Opções que aparecem como botão. */
+export function buttonOptions(node: StoryNode, state: EngineState): VisibleOption[] {
+  return visibleOptions(node, state).filter(v => !v.option.hidden);
+}
+
+/** Opções escondidas (só pela ação livre), para o Mestre reconhecer quando o jogador as descreve. */
+export function sceneActions(node: StoryNode, state: EngineState): SceneAction[] {
+  return visibleOptions(node, state)
+    .filter(v => v.option.hidden)
+    .map(({ option, locked }) => ({ id: option.id, text: option.text, available: !locked, hint: option.lockedHint }));
 }
 
 export function chooseOption(state: EngineState, node: StoryNode, option: StoryOption): ChoiceResult {

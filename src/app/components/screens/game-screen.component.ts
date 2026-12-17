@@ -9,13 +9,14 @@ import { DisplayOption } from '../actions/option-button.component';
 import { AIThinkingOverlayComponent } from '../actions/ai-thinking-overlay.component';
 import { SettingsDialogComponent } from './settings-dialog.component';
 import { InventoryDialogComponent } from '../inventory/inventory-dialog.component';
-import { StoryNode } from '../../types/game';
-import { npcProfiles } from '../../data/npcProfiles';
+import { NpcChatDialogComponent } from '../chat/npc-chat-dialog.component';
+import { StoryNode, StoryOption } from '../../types/game';
+import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
 import { MENU_NODE_ID, getNode } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import {
-  EngineState, describeWorldForAI, presentNpcs, resolveDescription, visibleOptions,
+  EngineState, buttonOptions, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
 } from '../../engine/story-engine';
 
 // Quando o Vazio perturba o jogador, a cena e o som viram a versão sombria por este tempo
@@ -31,11 +32,6 @@ const RECENT_LOG_WINDOW = 8;
 
 const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-/** Nomes que o Mestre (IA) usa para cada NPC. */
-const NPC_NAMES: Record<string, string> = Object.fromEntries(
-  Object.entries(npcProfiles).map(([id, p]) => [id, p.codinome]),
-);
-
 @Component({
   selector: 'app-game-screen',
   standalone: true,
@@ -46,7 +42,8 @@ const NPC_NAMES: Record<string, string> = Object.fromEntries(
     AIThinkingOverlayComponent,
     SettingsDialogComponent,
     AmbiencePlayerComponent,
-    InventoryDialogComponent
+    InventoryDialogComponent,
+    NpcChatDialogComponent,
   ],
   template: `
     <div class="w-full h-full relative font-mono text-gray-300">
@@ -85,7 +82,7 @@ const NPC_NAMES: Record<string, string> = Object.fromEntries(
 
       <!-- Top Left: HUDs -->
       <div class="absolute top-4 left-6 z-50 pointer-events-none">
-        <app-status-hud />
+        <app-status-hud (companionClick)="openChat([$event])" />
       </div>
 
       <!-- Main Content Area: Scene + Text -->
@@ -95,12 +92,12 @@ const NPC_NAMES: Record<string, string> = Object.fromEntries(
         <div class="hidden md:block w-[45%] border-[4px] border-[#2b3028] border-r-0 bg-[#0d0f0c] shadow-2xl relative overflow-hidden shrink-0">
           <div class="absolute inset-0 bg-[#2d372b]/20 flex flex-col items-center justify-center text-[#495845] font-bold text-xl uppercase tracking-widest text-center px-4">
             <span>[Cena do Local]</span>
-            <span class="text-sm mt-2 opacity-50">{{ currentNode()?.location || 'Desconhecido' }}</span>
+            <span class="text-sm mt-2 opacity-50">{{ setting()?.location || 'Desconhecido' }}</span>
           </div>
 
           <img 
             [src]="locationImageSrc()" 
-            [alt]="currentNode()?.location" 
+            [alt]="setting()?.location" 
             class="absolute inset-0 w-full h-full object-cover z-10"
             style="image-rendering: pixelated;"
             (error)="handleImageError($event)"
@@ -121,9 +118,26 @@ const NPC_NAMES: Record<string, string> = Object.fromEntries(
         <!-- Center Panel: Narrative and Actions -->
         <div class="flex-1 flex flex-col bg-[#161815]/95 border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-[500px]">
           <app-narrative-panel
-            [location]="currentNode()?.location || 'Desconhecido'"
+            [location]="setting()?.location || 'Desconhecido'"
             [narrativeLog]="game.narrativeLog()"
           />
+
+          <!-- Conversar com quem está na cena: sempre disponível -->
+          @if (talkTargets().length) {
+            <div class="flex flex-wrap items-center gap-2 px-6 pt-3 text-[11px] uppercase tracking-widest">
+              <span class="text-[#495845]">Conversar:</span>
+              @for (t of talkTargets(); track t.key) {
+                <button
+                  type="button"
+                  (click)="openChat(t.ids)"
+                  [disabled]="isProcessingFreeAction()"
+                  class="px-2 py-1 border border-[#2b3028] text-gray-400 hover:border-[#495845] hover:text-white transition-colors disabled:opacity-40"
+                >
+                  {{ t.label }}
+                </button>
+              }
+            </div>
+          }
 
           <app-action-panel
             [options]="currentOptions()"
@@ -131,35 +145,33 @@ const NPC_NAMES: Record<string, string> = Object.fromEntries(
             [loading]="isProcessingFreeAction()"
             [freeActionAttemptsRemaining]="freeActionAttemptsRemaining()"
             [freeActionMaxAttempts]="maxFreeActions"
+            [freeActionHint]="freeActionHint()"
             (optionClick)="handleOptionClick($event)"
             (freeAction)="handleFreeAction($event)"
           />
         </div>
       </div>
 
-      <!-- Bottom Right: Character Full Body Sprites -->
-      <div class="absolute bottom-0 right-[5%] z-20 pointer-events-none h-[50vh] flex gap-4 items-end">
-        @if (npcsInScene().includes('mecanica')) {
-          <div class="relative h-full w-[30vh]">
-            <img 
-              [src]="mood.bodySrc('mecanica')" 
-              alt="Mecânica" 
-              class="absolute bottom-0 w-full h-full object-contain object-bottom drop-shadow-2xl opacity-90"
-              style="image-rendering: pixelated;"
-            />
-          </div>
-        }
-        @if (npcsInScene().includes('muro') || npcsInScene().includes('ed_fisica')) {
-          <div class="relative h-full w-[30vh]">
-            <img 
-              [src]="mood.bodySrc('muro')" 
-              alt="Muro" 
-              class="absolute bottom-0 w-full h-full object-contain object-bottom drop-shadow-2xl opacity-90"
-              style="image-rendering: pixelated;"
-            />
-          </div>
-        }
-      </div>
+      <!-- Bottom Right: corpos dos personagens, lado a lado, no espaço à direita do painel (sem invadir) -->
+      @if (sceneBodies().length) {
+        <div class="absolute bottom-0 right-4 left-[calc(min(75vw,1400px)+2.5rem)] h-[55vh] z-20 pointer-events-none flex justify-center items-end gap-3">
+          @for (body of sceneBodies(); track body.id) {
+            <div class="relative h-full flex-1 min-w-0 max-w-[26vh]">
+              <img
+                [src]="mood.bodySrc(body.id)"
+                [alt]="body.name"
+                class="absolute bottom-0 inset-x-0 w-full h-full object-contain object-bottom drop-shadow-2xl opacity-90"
+                style="image-rendering: pixelated;"
+              />
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Conversa com NPCs -->
+      @if (chatWith(); as ids) {
+        <app-npc-chat-dialog [npcIds]="ids" (closed)="chatWith.set(null)" />
+      }
 
       <!-- Inventory Modal -->
       @if (isInventoryOpen()) {
@@ -188,6 +200,8 @@ export class GameScreenComponent {
   readonly freeActionAttemptsRemaining = signal(FREE_ACTION_ATTEMPTS);
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
+  /** NPCs da conversa aberta (null = nenhuma). */
+  readonly chatWith = signal<string[] | null>(null);
   readonly voidDisturbed = signal(false);
   private voidTimer: ReturnType<typeof setTimeout> | null = null;
   /** Última cena cuja descrição já foi narrada (evita repetir ao sair de um diálogo). */
@@ -203,13 +217,18 @@ export class GameScreenComponent {
     return node ? presentNpcs(node, this.game.world()) : [];
   });
 
+  /** Corpos para desenhar à direita: só NPCs que têm arte de corpo. */
+  readonly sceneBodies = computed(() =>
+    this.npcsInScene()
+      .map(canonicalNpcId)
+      .filter((id, i, all) => all.indexOf(id) === i && !!this.mood.bodySrc(id) && (id === 'muro' || id === 'mecanica'))
+      .map(id => ({ id, name: NPC_NAMES[id] ?? id })),
+  );
+
   readonly currentOptions = computed<DisplayOption[]>(() => {
-    if (this.game.isInDialogueMode() && this.game.activeNpcDialogueId()) {
-      return [{ id: 'Sair', label: 'X', text: 'Encerrar conversa', locked: false }];
-    }
     const node = this.currentNode();
     if (!node) return [];
-    return visibleOptions(node, this.game.engineState()).map(({ option, locked }, i) => ({
+    return buttonOptions(node, this.game.engineState()).map(({ option, locked }, i) => ({
       id: option.id,
       label: OPTION_LABELS[i] ?? String(i + 1),
       text: option.text,
@@ -218,13 +237,35 @@ export class GameScreenComponent {
     }));
   });
 
-  readonly locationImageSrc = computed(() => {
+  /** Sugestão no campo de ação livre: uma das ações da cena que não viraram botão. */
+  readonly freeActionHint = computed(() => {
     const node = this.currentNode();
-    if (!node) return '';
-    if (node.image) return '/assets/locations/' + node.image;
+    if (!node) return null;
+    const action = sceneActions(node, this.game.engineState()).find(a => a.available);
+    return action ? 'Ex.: ' + action.text.replace(/[."]+$/g, '').replace(/^"/, '').toLowerCase() : null;
+  });
+
+  /** Onde a cena acontece agora (a mesma cena pode mudar de lugar conforme o estado, ex.: o trio no quarto dela). */
+  readonly setting = computed(() => {
+    const node = this.currentNode();
+    return node ? resolveSetting(node, this.game.engineState()) : null;
+  });
+
+  /** Botões de conversa: cada NPC presente e, se houver mais de um, todos juntos. */
+  readonly talkTargets = computed(() => {
+    const ids = this.npcsInScene().map(canonicalNpcId).filter((id, i, all) => all.indexOf(id) === i);
+    const targets = ids.map(id => ({ key: id, ids: [id], label: npcName(id) }));
+    if (ids.length > 1) targets.push({ key: 'todos', ids, label: ids.length === 2 ? 'Os dois' : 'Todos' });
+    return targets;
+  });
+
+  readonly locationImageSrc = computed(() => {
+    const setting = this.setting();
+    if (!setting) return '';
+    if (setting.image) return '/assets/locations/' + setting.image;
 
     // Fallback based on slug
-    const locationSlug = node.location
+    const locationSlug = setting.location
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "")
       .toLowerCase()
@@ -236,14 +277,14 @@ export class GameScreenComponent {
   readonly isTense = computed(() => this.voidDisturbed() || this.game.stats().sanity <= VOID_LOW_SANITY);
 
   readonly tenseImageSrc = computed(() => {
-    const tense = this.currentNode()?.imageTenso;
+    const tense = this.setting()?.imageTenso;
     return tense ? '/assets/locations/' + tense : null;
   });
 
   readonly ambienceSrc = computed(() => {
-    const node = this.currentNode();
-    if (!node) return undefined;
-    return this.isTense() && node.ambienceTenso ? node.ambienceTenso : node.ambience;
+    const setting = this.setting();
+    if (!setting) return undefined;
+    return this.isTense() && setting.ambienceTenso ? setting.ambienceTenso : setting.ambience;
   });
 
   constructor() {
@@ -268,6 +309,7 @@ export class GameScreenComponent {
   handleKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+    if (this.chatWith()) return;
     if (event.key === 'i' || event.key === 'I') this.isInventoryOpen.update(v => !v);
   }
 
@@ -299,7 +341,7 @@ export class GameScreenComponent {
       return;
     }
 
-    const currentLoc = this.currentNode()?.location || 'Desconhecido';
+    const currentLoc = this.setting()?.location || 'Desconhecido';
     const char = this.game.activeCharacter();
     const sum = '[' + new Date().toLocaleTimeString() + '] ' + char + ' em ' + currentLoc;
 
@@ -314,28 +356,33 @@ export class GameScreenComponent {
     }
   }
 
-  handleOptionClick(optionId: string) {
-    if (this.game.isInDialogueMode()) {
-      this.game.exitDialogue();
-      this.game.appendLog('[ Conversa encerrada. ]');
-      return;
-    }
+  /** Abre a conversa com quem está na cena (sem ações: só diálogo). */
+  openChat(npcIds: string[]) {
+    const present = this.npcsInScene().map(canonicalNpcId);
+    const ids = npcIds.map(canonicalNpcId).filter((id, i, all) => present.includes(id) && all.indexOf(id) === i);
+    if (ids.length) this.chatWith.set(ids);
+  }
 
+  handleOptionClick(optionId: string) {
     const node = this.currentNode();
     const option = node?.options.find(o => o.id === optionId);
     if (!node || !option) return;
     if (this.currentOptions().find(o => o.id === optionId)?.locked) return;
 
     if (option.dialogueTarget) {
-      this.game.enterDialogue(option.dialogueTarget);
-      const name = NPC_NAMES[option.dialogueTarget] ?? option.dialogueTarget;
-      this.game.appendLog('[ Você se aproxima de ' + name + ' ]');
+      this.openChat([option.dialogueTarget]);
       return;
     }
 
+    this.game.appendLog('> ' + option.text);
+    this.runOption(node, option);
+  }
+
+  /** Aplica a escolha (vinda de um botão ou de uma ação livre reconhecida) e segue para a próxima cena. */
+  private runOption(node: StoryNode, option: StoryOption) {
     const before = this.game.engineState();
     const choice = this.game.choose(node, option);
-    this.game.appendLog('> ' + option.text, ...choice.log, ...this.describeChanges(before, choice.state));
+    this.game.appendLog(...choice.log, ...this.describeChanges(before, choice.state));
 
     if (choice.nextId === MENU_NODE_ID) {
       this.returnToMenu.emit();
@@ -368,6 +415,7 @@ export class GameScreenComponent {
     const ctx = node.freeActionContext;
     return {
       ...node,
+      location: this.setting()?.location ?? node.location,
       baseDescription: resolveDescription(node, this.game.engineState()),
       npcsPresentes: this.npcsInScene(),
       freeActionContext: ctx && {
@@ -382,11 +430,6 @@ export class GameScreenComponent {
   }
 
   async handleFreeAction(action: string) {
-    if (this.game.isInDialogueMode()) {
-      await this.handleDialogueChat(action);
-      return;
-    }
-
     const node = this.currentNode();
     if (!node || this.freeActionAttemptsRemaining() <= 0) return;
     this.freeActionAttemptsRemaining.update(v => v - 1);
@@ -402,11 +445,12 @@ export class GameScreenComponent {
         inventory: this.game.inventory(),
         companion: this.game.party().map(id => NPC_NAMES[id] ?? id).join(' e ') || null,
         worldSummary: this.worldSummary(),
+        sceneActions: sceneActions(node, this.game.engineState()),
         playerProfile: this.game.playerProfile(),
       };
       if (apiKey) reqBody['customKey'] = apiKey;
 
-      const data = await this.postToApi('/free-action', reqBody);
+      const data = await this.auth.postApi('/free-action', reqBody);
       this.applyFreeActionResult(node, data);
     } catch (e) {
       this.game.appendLog('[- O universo não respondeu à sua ação. (Erro de API)]');
@@ -416,6 +460,27 @@ export class GameScreenComponent {
   }
 
   private applyFreeActionResult(node: StoryNode, data: any) {
+    const sceneOption = this.matchedSceneOption(node, data.sceneActionId);
+    if (sceneOption) {
+      // A ação livre era uma das ações da cena: aplica as consequências escritas e não gasta tentativa.
+      this.freeActionAttemptsRemaining.update(v => Math.min(FREE_ACTION_ATTEMPTS, v + 1));
+      if (data.narrative) this.game.appendLog(data.narrative);
+      if (sceneOption.dialogueTarget) {
+        this.openChat([sceneOption.dialogueTarget]);
+      } else {
+        this.runOption(node, sceneOption);
+      }
+      return;
+    }
+
+    // O jogador só quis puxar conversa: abre o chat e não gasta tentativa.
+    if (Array.isArray(data.talkTo) && data.talkTo.length) {
+      this.freeActionAttemptsRemaining.update(v => Math.min(FREE_ACTION_ATTEMPTS, v + 1));
+      if (data.narrative) this.game.appendLog(data.narrative);
+      this.openChat(data.talkTo);
+      return;
+    }
+
     const logs: string[] = [data.narrative || 'Nada acontece.'];
 
     if (data.vazioPerturba === true || data.sanityCost >= VOID_DISTURB_SANITY_COST) {
@@ -454,64 +519,9 @@ export class GameScreenComponent {
     }
   }
 
-  async handleDialogueChat(message: string) {
-    const npcId = this.game.activeNpcDialogueId();
-    if (!npcId) return;
-
-    this.game.appendLog('> ' + message);
-    this.isProcessingFreeAction.set(true);
-
-    const memory = this.game.npcMemories()[npcId];
-    this.game.addDialogueMessage(npcId, { role: 'user', content: message });
-
-    try {
-      const apiKey = this.auth.customGeminiKey();
-      const node = this.currentNode();
-      const reqBody: Record<string, unknown> = {
-        npcId,
-        npcProfile: npcProfiles[npcId] ?? null,
-        message,
-        gameContext: {
-          currentNode: node?.location,
-          sceneDescription: node ? resolveDescription(node, this.game.engineState()) : '',
-          othersPresent: this.npcsInScene().filter(id => id !== npcId).map(id => NPC_NAMES[id] ?? id),
-          playerStats: this.game.stats(),
-          playerProfile: this.game.playerProfile(),
-          worldSummary: this.worldSummary(),
-        },
-        memoryContext: memory ? {
-          summarizedContext: memory.summarizedContext,
-          recentMessages: memory.recentMessages,
-        } : null,
-      };
-      if (apiKey) reqBody['customApiKey'] = apiKey;
-
-      const data = await this.postToApi('/dialogue', reqBody);
-      const npcName = NPC_NAMES[npcId] ?? npcId;
-      this.game.appendLog(npcName + ': ' + data.reply);
-      this.game.addDialogueMessage(npcId, { role: 'npc', content: data.reply });
-
-      if (data.newSummarizedContext) {
-        this.game.updateNpcMemory(npcId, data.newSummarizedContext);
-      }
-    } catch (e) {
-      this.game.appendLog('[- O NPC te ignora confusamente. (Erro de API)]');
-    } finally {
-      this.isProcessingFreeAction.set(false);
-    }
-  }
-
-  private async postToApi(path: string, body: unknown): Promise<any> {
-    const token = this.auth.token();
-    const res = await fetch(this.auth.apiBaseUrl + path, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': 'Bearer ' + token } : {})
-      },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error('Falha na resposta do servidor: ' + res.status);
-    return res.json();
+  private matchedSceneOption(node: StoryNode, id: unknown): StoryOption | null {
+    if (typeof id !== 'string') return null;
+    const action = sceneActions(node, this.game.engineState()).find(a => a.id === id && a.available);
+    return action ? node.options.find(o => o.id === action.id) ?? null : null;
   }
 }

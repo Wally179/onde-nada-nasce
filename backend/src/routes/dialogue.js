@@ -4,31 +4,40 @@ const { callGemini } = require('./freeAction');
 const router = express.Router();
 
 const MAX_MESSAGE_CHARS = 600;
-const MAX_RECENT_MESSAGES = 10;
+const MAX_RECENT_MESSAGES = 12;
+const MAX_PARTICIPANTS = 4;
+// Quanto uma única fala pode mudar cada eixo da relação (confiança, afeto, tensão)
+const MAX_REL_DELTA = 3;
+const REL_AXES = ['confianca', 'afeto', 'tensao'];
 
-const SYSTEM_PROMPT = `Você interpreta UM personagem (NPC) de "Onde Nada Nasce", um RPG de texto de horror psicológico cósmico que se passa no Brasil em maio de 1994 (sem celular, sem internet; comunicação à distância só por orelhão com fichas).
+const SYSTEM_PROMPT = `Você interpreta os personagens (NPCs) de uma conversa em "Onde Nada Nasce", um RPG de texto de horror psicológico cósmico que se passa no Brasil em maio de 1994 (sem celular, sem internet; comunicação à distância só por orelhão com fichas).
+
+É SÓ CONVERSA: ninguém sai do lugar, ninguém pega ou entrega itens, nada de ação que mude a história. Gestos pequenos entre asteriscos são permitidos (ex.: *cruza os braços*).
 
 REGRAS:
-1. Fale SEMPRE como o personagem descrito no perfil: personalidade, medos, estilo de fala, o que ele sabe e o que nunca faria. Fale em primeira pessoa, em português do Brasil, com gírias dos anos 90 quando couber.
-2. Respostas curtas: de 1 a 4 frases. Pode incluir uma ação breve entre asteriscos (ex.: *cruza os braços*).
-3. Respeite o ESTADO DO MUNDO: grupo atual, relações e inventário. O jogador não tem itens fora do inventário. Use as relações para dosar o tom: confiança baixa = desconfiado; afeto alto = mais próximo; tensão alta = ríspido ou magoado.
-4. Se houver outros personagens presentes na cena, o NPC pode citá-los ou reagir a eles, mas você só fala pelo seu personagem.
+1. Cada personagem fala SEMPRE como o seu perfil: personalidade, medos, estilo de fala, o que sabe e o que nunca faria. Primeira pessoa, português do Brasil, gírias dos anos 90 quando couber.
+2. Respostas curtas: de 1 a 3 frases por personagem. Numa conversa em grupo, responda com quem faria sentido falar (pelo menos um); os personagens podem reagir uns aos outros, discordar ou se provocar.
+3. Respeite o ESTADO DO MUNDO: grupo atual, relações e inventário. Use as relações para dosar o tom: confiança baixa = desconfiado; afeto alto = mais próximo; tensão alta = ríspido ou magoado.
+4. LEMBRE da conversa: use o resumo e as últimas falas. Não repita perguntas já respondidas; cobre promessas e mentiras do jogador.
 5. Espelhe o tom do jogador. Intimidade e romance são sutis ("show, don't tell") e nunca rotulados.
-6. O NPC não sabe nada do sobrenatural além do que o jogador contou.
+6. Os NPCs não sabem nada do sobrenatural além do que o jogador contou ou do que viveram juntos.
+7. RELAÇÃO: avalie como ESTA fala do jogador afeta cada personagem e devolva em "relChanges" números inteiros de -${MAX_REL_DELTA} a ${MAX_REL_DELTA} para cada eixo:
+   - confianca: sobe com honestidade, coerência e cumprir o que disse; cai com mentiras, contradições e segredos descobertos.
+   - afeto: sobe com cuidado, apoio, humor que o personagem curte e lembrar de coisas dele; cai com desprezo, grosseria e indiferença.
+   - tensao: sobe com provocação, pressão, tomar partido contra ele; cai com pedido de desculpas e acalmar os ânimos.
+   Papo comum muda pouco ou nada (0). Reserve ±3 para falas marcantes. Um personagem pode gostar do que outro detestou.
 
 Responda EXCLUSIVAMENTE com um objeto JSON válido:
 {
-  "reply": "a fala do personagem",
-  "newSummarizedContext": "resumo atualizado, em até 3 frases, de tudo o que já foi conversado entre o jogador e este personagem (inclua o resumo anterior)"
+  "replies": [ { "npcId": "id do personagem", "reply": "a fala dele" } ],
+  "relChanges": { "id do personagem": { "confianca": 0, "afeto": 0, "tensao": 0 } },
+  "summaries": { "id do personagem": "resumo atualizado, em até 3 frases, em terceira pessoa (ex.: 'O jogador agradeceu ao Muro por ir junto; o Muro desconversou, mas ficou tocado.'), de tudo o que este personagem já conversou com o jogador; inclua o resumo anterior e o que o jogador prometeu ou revelou" }
 }`;
 
-const FALLBACK = {
-  reply: '*olha pra você por um segundo longo demais, como se não tivesse escutado* ...Fala de novo?',
-  newSummarizedContext: null,
-};
+const FALLBACK_REPLY = '*olha pra você por um segundo longo demais, como se não tivesse escutado* ...Fala de novo?';
 
 function profileText(profile, npcId) {
-  if (!profile) return `Personagem: ${npcId}`;
+  if (!profile || typeof profile !== 'object') return `Personagem: ${npcId} (sem ficha; improvise alguém comum do lugar, coerente com a cena).`;
   return [
     `Nome: ${profile.nomeReal} ("${profile.codinome}"), ${profile.idade} anos.`,
     `Aparência: ${profile.aparencia}`,
@@ -43,68 +52,121 @@ function profileText(profile, npcId) {
   ].join('\n');
 }
 
-function historyText(memoryContext) {
-  const recent = Array.isArray(memoryContext?.recentMessages) ? memoryContext.recentMessages.slice(-MAX_RECENT_MESSAGES) : [];
+function historyText(memory, names) {
+  const recent = Array.isArray(memory?.recentMessages) ? memory.recentMessages.slice(-MAX_RECENT_MESSAGES) : [];
   const lines = recent
     .filter(m => m && typeof m.content === 'string')
-    .map(m => `${m.role === 'npc' ? 'NPC' : 'JOGADOR'}: ${m.content}`);
+    .map(m => `${m.role === 'npc' ? (names[m.speaker] || m.speaker || 'NPC') : 'JOGADOR'}: ${m.content}`);
   return lines.length ? lines.join('\n') : '(nenhuma ainda)';
 }
 
-router.post('/', async (req, res) => {
-  const { npcId, npcProfile, message, gameContext, memoryContext } = req.body ?? {};
-  const customKey = req.body?.customApiKey || req.body?.customKey;
+/** Aceita o formato antigo (npcId, npcProfile, memoryContext) e o novo (npcIds, npcProfiles, memoryContexts). */
+function normalizeRequest(body) {
+  const ids = Array.isArray(body.npcIds) ? body.npcIds : [body.npcId];
+  const npcIds = ids.filter((id, i, all) => typeof id === 'string' && id && all.indexOf(id) === i).slice(0, MAX_PARTICIPANTS);
+  const profiles = body.npcProfiles && typeof body.npcProfiles === 'object'
+    ? body.npcProfiles
+    : { [body.npcId]: body.npcProfile };
+  const memories = body.memoryContexts && typeof body.memoryContexts === 'object'
+    ? body.memoryContexts
+    : { [body.npcId]: body.memoryContext };
+  const names = body.npcNames && typeof body.npcNames === 'object' ? body.npcNames : {};
+  return { npcIds, profiles, memories, names };
+}
 
-  if (typeof npcId !== 'string' || typeof message !== 'string' || !message.trim()) {
-    return res.status(400).json({ error: 'npcId e message são obrigatórios.' });
+function clampDelta(value) {
+  const n = Math.round(Number(value) || 0);
+  return Math.max(-MAX_REL_DELTA, Math.min(MAX_REL_DELTA, n));
+}
+
+function sanitize(parsed, npcIds) {
+  const replies = (Array.isArray(parsed?.replies) ? parsed.replies : [])
+    .filter(r => r && npcIds.includes(r.npcId) && typeof r.reply === 'string' && r.reply.trim())
+    .map(r => ({ npcId: r.npcId, reply: r.reply.trim() }));
+  if (!replies.length) replies.push({ npcId: npcIds[0], reply: FALLBACK_REPLY });
+
+  const relChanges = {};
+  for (const id of npcIds) {
+    const raw = parsed?.relChanges?.[id];
+    if (!raw || typeof raw !== 'object') continue;
+    const deltas = {};
+    for (const axis of REL_AXES) {
+      const d = clampDelta(raw[axis]);
+      if (d) deltas[axis] = d;
+    }
+    if (Object.keys(deltas).length) relChanges[id] = deltas;
   }
 
-  const profile = npcProfile && typeof npcProfile === 'object' ? npcProfile : null;
+  const summaries = {};
+  for (const id of npcIds) {
+    const s = parsed?.summaries?.[id];
+    if (typeof s === 'string' && s.trim()) summaries[id] = s.trim();
+  }
+  return { replies, relChanges, summaries };
+}
+
+router.post('/', async (req, res) => {
+  const body = req.body ?? {};
+  const { message, gameContext } = body;
+  const customKey = body.customApiKey || body.customKey;
+  const { npcIds, profiles, memories, names } = normalizeRequest(body);
+
+  if (!npcIds.length || typeof message !== 'string' || !message.trim()) {
+    return res.status(400).json({ error: 'npcIds e message são obrigatórios.' });
+  }
+
   const others = Array.isArray(gameContext?.othersPresent) ? gameContext.othersPresent.join(', ') : '';
   const pronouns = gameContext?.playerProfile?.pronouns || 'Ele/Dele';
+  const participants = npcIds.map(id => `### ${names[id] || id} (id: ${id})
+${profileText(profiles[id], id)}
 
-  const userPrompt = `PERFIL DO PERSONAGEM QUE VOCÊ INTERPRETA:
-${profileText(profile, npcId)}
+Resumo das conversas anteriores com ${names[id] || id}:
+${memories[id]?.summarizedContext || '(nenhum)'}
+
+Últimas falas que ${names[id] || id} ouviu:
+${historyText(memories[id], names)}`).join('\n\n');
+
+  const userPrompt = `PERSONAGENS NA CONVERSA (${npcIds.length > 1 ? 'conversa em grupo' : 'conversa a sós'}):
+${participants}
 
 CENA ATUAL:
 - Local: ${gameContext?.currentNode || 'Desconhecido'}
 - O que está acontecendo: ${gameContext?.sceneDescription || 'Não especificado'}
-- Outros presentes: ${others || 'ninguém além de vocês dois'}
+- Outros por perto (não participam da conversa): ${others || 'ninguém'}
 
 O JOGADOR:
 - Nome: ${gameContext?.playerProfile?.name || 'Desconhecido'}
-- Pronomes que você DEVE usar para o jogador: ${pronouns}
+- Pronomes que vocês DEVEM usar para o jogador: ${pronouns}
 
 ESTADO DO MUNDO (fatos já estabelecidos; NUNCA contradiga):
 ${gameContext?.worldSummary || 'Sem registros.'}
 
-RESUMO DAS CONVERSAS ANTERIORES COM ESTE PERSONAGEM:
-${memoryContext?.summarizedContext || '(nenhum)'}
-
-ÚLTIMAS FALAS:
-${historyText(memoryContext)}
-
 O JOGADOR DIZ AGORA: "${message.slice(0, MAX_MESSAGE_CHARS)}"
 
-Responda APENAS com o JSON especificado.`;
+Responda APENAS com o JSON especificado. Use só estes ids: ${npcIds.join(', ')}.`;
 
+  let result;
   try {
     const text = await callGemini(userPrompt, customKey, SYSTEM_PROMPT);
-    let parsed;
+    let parsed = null;
     try {
       parsed = JSON.parse(text);
     } catch (parseErr) {
       console.error('[dialogue] Resposta não é JSON:', text);
-      return res.json(FALLBACK);
     }
-    res.json({
-      reply: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply : FALLBACK.reply,
-      newSummarizedContext: typeof parsed.newSummarizedContext === 'string' ? parsed.newSummarizedContext : null,
-    });
+    result = sanitize(parsed, npcIds);
   } catch (err) {
     console.error('[dialogue] Erro:', err);
-    res.json(FALLBACK);
+    result = sanitize(null, npcIds);
   }
+
+  // Campos antigos mantidos para clientes que ainda falam com um NPC só.
+  res.json({
+    ...result,
+    reply: result.replies[0].reply,
+    newSummarizedContext: result.summaries[npcIds[0]] ?? null,
+  });
 });
 
 module.exports = router;
+module.exports.sanitize = sanitize;

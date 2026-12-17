@@ -49,8 +49,10 @@ Sempre julgue a intenção do jogador cruzando com quem o está acompanhando.
 4. NUNCA permita que o jogador mate NPCs aliados sem consequências irreversíveis.
 5. DESSENSIBILIZAÇÃO E SANIDADE: Avalie a Sanidade atual do jogador. Quanto MENOR a sanidade, mais ele alucina e mais influenciado pela anomalia ele é nas descrições. PORÉM, ele sofre CADA VEZ MENOS dano de sanidade em eventos assustadores comuns (ele já se machucou tanto que está dormente). Só aplique danos altos (5+) em situações de horror extremo.
 6. COERÊNCIA COM O ESTADO DO MUNDO: Respeite o grupo atual, as relações e o inventário informados. O jogador NÃO tem itens fora do inventário (se ele destruiu a carta, ela não existe mais). Companheiros fora do grupo NÃO estão na cena. Use as relações (confiança, afeto, tensão) para dosar como cada NPC reage.
-7. NOMES DE ITENS: em "itemFound" use só o nome do item antes dos parênteses da lista de itens escondidos (ex.: "Canivete suíço"). Em "itemLost" use o nome exato como aparece no inventário.
-8. RIGOR MECÂNICO (IMPORTANTE): Se a sua narrativa revela que o jogador percebeu, pegou ou ganhou um item da lista de itens escondidos, VOCÊ DEVE OBRIGATORIAMENTE preencher o campo "itemFound" com o nome do item. Não deixe null. Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
+7. AÇÕES DA CENA: o contexto pode listar ações da cena com id. Se o que o jogador escreveu corresponde claramente a uma delas (mesmo com outras palavras), preencha "sceneActionId" com o id e narre brevemente o gesto do jogador; o jogo aplicará as consequências. Se a ação estiver marcada como indisponível, NÃO preencha sceneActionId; narre por que não funciona agora.
+8. NOMES DE ITENS: em "itemFound" use só o nome do item antes dos parênteses da lista de itens escondidos (ex.: "Canivete suíço"). Em "itemLost" use o nome exato como aparece no inventário.
+9. RIGOR MECÂNICO (IMPORTANTE): Se a sua narrativa revela que o jogador percebeu, pegou ou ganhou um item da lista de itens escondidos, VOCÊ DEVE OBRIGATORIAMENTE preencher o campo "itemFound" com o nome do item. Não deixe null. Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
+10. CONVERSA: se o jogador só quer puxar conversa com quem já está na cena (ex.: "conversar com o Muro", "falar com os dois", "perguntar à Mecânica como ela está"), preencha "talkTo" com os ids desses NPCs (da lista de NPCs presentes) e narre em uma frase o jogador se aproximando; o jogo abre a conversa. Chamar alguém para OUTRO lugar ou fazer algo físico NÃO é conversa: use a ação da cena correspondente, se houver.
 
 [FORMATO DE SAÍDA OBRIGATÓRIO]
 Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM texto fora do JSON é permitido. Use este schema exato:
@@ -62,6 +64,8 @@ Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM tex
   "itemFound": "nome do item ganho/encontrado, se houver, senão null",
   "itemLost": "nome do item perdido, se houver, senão null",
   "hiddenPathFound": "ID do nó se um caminho secreto for descoberto e a ação tiver sido aprovada, senão null",
+  "sceneActionId": "id de uma AÇÃO DA CENA (lista no contexto) se a ação do jogador corresponder claramente a ela, senão null",
+  "talkTo": ["ids dos NPCs presentes com quem o jogador quer conversar (regra 10), senão []"],
   "vazioPerturba": boolean (true SÓ quando a ação ou o resultado é perturbador o bastante para o Vazio invadir a mente do jogador: horror, desespero, algo muito tenso. A cena e o som ficam sombrios por alguns instantes. false em ações comuns)
 }`;
 
@@ -167,7 +171,8 @@ async function callGemini(userPrompt, customKey, systemInstruction = SYSTEM_PROM
 
 router.post('/', async (req, res) => {
   try {
-    const { action, nodeContext, playerStats, inventory, companion, customKey, playerProfile, worldSummary } = req.body;
+    const { action, nodeContext, playerStats, inventory, companion, customKey, playerProfile, worldSummary, sceneActions } = req.body;
+    const actions = Array.isArray(sceneActions) ? sceneActions.filter(a => a && typeof a.id === 'string') : [];
 
     if (!action || !nodeContext) {
       return res.status(400).json({ error: 'action e nodeContext são obrigatórios.' });
@@ -184,6 +189,7 @@ router.post('/', async (req, res) => {
 - Caminhos ocultos: ${JSON.stringify(nodeContext.freeActionContext?.hiddenPaths || [])}
 - NPCs presentes: ${JSON.stringify(nodeContext.npcsPresentes || [])}
 - Restrições do nó: ${nodeContext.fourthOptionConstraints || 'Nenhuma'}
+- Ações da cena: ${actions.length ? actions.map(a => `[${a.id}] ${a.text}${a.available ? '' : ' (INDISPONÍVEL: ' + (a.hint || 'ainda não') + ')'}`).join('; ') : 'nenhuma'}
 
 ESTADO DO JOGADOR:
 - Nome: ${playerProfile?.name || 'Desconhecido'}
@@ -231,6 +237,10 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
       itemLost: typeof result.itemLost === 'string' ? result.itemLost : null,
       hiddenPathFound: typeof result.hiddenPathFound === 'string' ? result.hiddenPathFound : null,
       vazioPerturba: result.vazioPerturba === true,
+      talkTo: Array.isArray(result.talkTo)
+        ? result.talkTo.filter((id, i, all) => typeof id === 'string' && (nodeContext.npcsPresentes || []).includes(id) && all.indexOf(id) === i).slice(0, 4)
+        : [],
+      sceneActionId: actions.some(a => a.available && a.id === result.sceneActionId) ? result.sceneActionId : null,
     };
 
     res.json(sanitizedResult);
