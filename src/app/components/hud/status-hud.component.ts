@@ -2,6 +2,7 @@ import { Component, inject, computed } from '@angular/core';
 import { GameService } from '../../services/game.service';
 import { StatusHUDItemComponent } from './status-hud-item.component';
 import { npcProfiles } from '../../data/npcProfiles';
+import { HudMoodService } from '../../services/hud-mood.service';
 
 const COMPANION_PORTRAITS: Record<string, string> = {
   Mecanica: '/assets/characters/mecanica/portrait.png',
@@ -19,7 +20,8 @@ const COMPANION_PORTRAITS: Record<string, string> = {
         [hpPercent]="hpPercent()"
         [staminaPercent]="staminaPercent()"
         [sanityPercent]="sanityPercent()"
-        portraitSrc="/assets/characters/mecanica/portrait.png"
+        [portraitSrc]="mood.faceSrc('mecanica')"
+        [bodySrc]="mood.bodySrc('mecanica')"
       />
 
       <!-- Companion HUD -->
@@ -29,6 +31,7 @@ const COMPANION_PORTRAITS: Record<string, string> = {
           [staminaPercent]="companionStaminaPercent()"
           [sanityPercent]="companionSanityPercent()"
           [portraitSrc]="companionPortrait()"
+          [bodySrc]="companionBody()"
         />
       }
     </div>
@@ -36,6 +39,7 @@ const COMPANION_PORTRAITS: Record<string, string> = {
 })
 export class StatusHUDComponent {
   readonly game = inject(GameService);
+  readonly mood = inject(HudMoodService);
 
   readonly hpPercent = computed(() => (this.game.stats().hp / this.game.stats().maxHp) * 100);
   readonly sanityPercent = computed(() => this.game.stats().sanity);
@@ -43,7 +47,14 @@ export class StatusHUDComponent {
 
   readonly companionPortrait = computed(() => {
     const c = this.game.companion();
-    return c ? (COMPANION_PORTRAITS[c] || '') : '';
+    if (!c) return '';
+    const id = c.toLowerCase();
+    return this.mood.hasHud(id) ? this.mood.faceSrc(id) : (COMPANION_PORTRAITS[c] || '');
+  });
+
+  readonly companionBody = computed(() => {
+    const c = this.game.companion();
+    return c ? this.mood.bodySrc(c.toLowerCase()) : '';
   });
 
   readonly companionHpPercent = computed(() => {
