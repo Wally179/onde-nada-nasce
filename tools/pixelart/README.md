@@ -27,3 +27,10 @@ Gera as cenas animadas (pixel art em loop) e os sons ambiente do jogo, sempre no
 | `audio/ambiente.py` | som ambiente + música procedural; presets `posto`, `quarto`, `mecanica`, `sala`, `estrada` |
 
 No `storyData.json`, cada nó aponta para a cena em `image` e para o som em `ambience`.
+
+## Versão tensa de toda cena (o Vazio perturbando)
+
+Todo cenário deve ter também uma versão `tenso`, em `imageTenso` e `ambienceTenso`. O jogo troca para ela,
+com transição de 1,5 s na imagem e no som:
+- por 30 s, quando uma ação livre volta com `vazioPerturba: true` (a IA decide) ou custa 5 ou mais de sanidade;
+- o tempo todo, enquanto a sanidade estiver em 30 ou menos.
