@@ -65,7 +65,8 @@ def _carrega_rigs_antigravity():
         c = d.get('corpo')
         CFG[nome] = dict(rosto=tuple(r['rosto']), corpo=None if not c else dict(
             olhos=c['olhos'], peito=c['peito'], cintura=c['cintura'], cabelo=c['cabelo'],
-            crop=c['crop'], meia=c.get('meia', 2)))
+            crop=c['crop'], meia=c.get('meia', 2),
+            pele_dy=c.get('pele_dy', 4), pele_escurece=c.get('pele_escurece', 1.0)))
 
 
 _carrega_rigs_antigravity()
@@ -123,7 +124,9 @@ def corpo(nome, saida):
             m = P['meia']
             for ex, ey in P['olhos']:
                 ey = int(round(ey - resp * 0.616))
-                pele = fr[ey + 4, ex].copy()
+                # pele da pálpebra: pixel abaixo do olho, opcionalmente escurecido (bochecha clara demais vira olho branco)
+                pele = fr[ey + P.get('pele_dy', 4), ex].copy()
+                pele[:3] = (pele[:3] * P.get('pele_escurece', 1.0)).astype(np.uint8)
                 fr[(ey - 1 if pis == 0.0 else ey - 2):ey + 1, ex - m:ex + m] = pele
                 fr[ey + 1 if pis == 0.0 else ey, ex - m:ex + m, :3] = (pele[:3] * 0.45).astype(np.uint8)
         im = Image.fromarray(fr, 'RGBA').crop(tuple(P['crop']))
