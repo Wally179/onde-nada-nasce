@@ -12,5 +12,9 @@
     "cansado": "rosto-cansado.webp",
     "combate": "rosto-combate.webp"
   },
-  "corpo": {}
+  "corpo": {
+    "idle": "corpo-idle.webp",
+    "vento": "corpo-vento.webp",
+    "tremor": "corpo-tremor.webp"
+  }
 }

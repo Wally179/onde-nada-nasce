@@ -49,6 +49,28 @@ CFG = {
 }
 
 
+def _carrega_rigs_antigravity():
+    """Personagens do Antigravity: rig do retrato e do corpo vêm de art/personagens/antigravity/rigs.json."""
+    p = os.path.join(ARTE_ANTIGRAVITY, 'rigs.json')
+    if not os.path.exists(p):
+        return
+    for nome, d in json.load(open(p)).items():
+        if nome.startswith('_') or not d.get('retrato'):
+            continue
+        r = d['retrato']
+        RIGS[nome] = dict(olhos=[tuple(o) for o in r['olhos']],
+                          sob=[{k: tuple(v) for k, v in sb.items()} for sb in r['sob']],
+                          boca={k: tuple(v) for k, v in r['boca'].items()}, pele=tuple(r['pele']),
+                          cabelo=r['cabelo'], dentes=r.get('dentes', True))
+        c = d.get('corpo')
+        CFG[nome] = dict(rosto=tuple(r['rosto']), corpo=None if not c else dict(
+            olhos=c['olhos'], peito=c['peito'], cintura=c['cintura'], cabelo=c['cabelo'],
+            crop=c['crop'], meia=c.get('meia', 2)))
+
+
+_carrega_rigs_antigravity()
+
+
 def salva_webp(quadros, caminho):
     ims = [Image.fromarray(np.asarray(q).astype(np.uint8), 'RGBA') for q in quadros]
     ims[0].save(caminho, save_all=True, append_images=ims[1:], duration=1000 // FPS,

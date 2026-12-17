@@ -9,6 +9,7 @@ import { SettingsDialogComponent } from './settings-dialog.component';
 import storyDataRaw from '../../data/storyData.json';
 import { StoryNode, StoryOption, DialogueMessage } from '../../types/game';
 import { npcProfiles } from '../../data/npcProfiles';
+import { HudMoodService } from '../../services/hud-mood.service';
 
 const storyData = storyDataRaw.nodes as Record<string, StoryNode>;
 
@@ -106,7 +107,7 @@ const storyData = storyDataRaw.nodes as Record<string, StoryNode>;
         @if (currentNode()?.npcsPresentes?.includes('muro') || currentNode()?.npcsPresentes?.includes('ed_fisica')) {
           <div class="relative h-full w-[30vh]">
             <img 
-              src="/assets/characters/muro/body.png" 
+              [src]="mood.bodySrc('muro')" 
               alt="Muro" 
               class="absolute bottom-0 w-full h-full object-contain object-bottom drop-shadow-2xl opacity-90"
               style="image-rendering: pixelated;"
@@ -129,6 +130,7 @@ const storyData = storyDataRaw.nodes as Record<string, StoryNode>;
 export class GameScreenComponent implements OnInit {
   readonly game = inject(GameService);
   readonly auth = inject(AuthService);
+  readonly mood = inject(HudMoodService);
 
   readonly narrativeLog = signal<string[]>([]);
   readonly isProcessingFreeAction = signal(false);
