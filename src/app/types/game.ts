@@ -102,4 +102,6 @@ export type StoryNode = {
   fourthOptionConstraints: string;
   npcsPresentes: string[]; // IDs dos NPCs presentes fisicamente nesta cena
   freeActionContext?: FreeActionContext;
+  vento?: boolean; // cena com vento: cabelo e roupa dos personagens do HUD balançam
+  combate?: boolean; // cena de confronto: rosto do HUD fica em expressão de combate
 };
