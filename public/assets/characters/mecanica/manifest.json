@@ -1,0 +1,55 @@
+{
+  "id": "mecanica",
+  "nome": "Mecânica",
+  "hash": "8232debec699",
+  "grade": 125,
+  "fps": 8,
+  "loop": 8,
+  "luz": "neutra",
+  "poses": {
+    "parado": {
+      "vento": true,
+      "expr": "neutro"
+    },
+    "combate": {
+      "vento": true,
+      "expr": "combate"
+    },
+    "medo": {
+      "vento": true,
+      "expr": "medo"
+    }
+  },
+  "expressoes": {
+    "neutro": {
+      "vento": true
+    },
+    "feliz": {
+      "vento": true
+    },
+    "triste": {
+      "vento": true
+    },
+    "raiva": {
+      "vento": true
+    },
+    "medo": {
+      "vento": true
+    },
+    "surpreso": {
+      "vento": true
+    },
+    "dor": {
+      "vento": true
+    },
+    "combate": {
+      "vento": true
+    },
+    "desconfiado": {
+      "vento": true
+    },
+    "cansado": {
+      "vento": true
+    }
+  }
+}

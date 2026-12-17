@@ -27,3 +27,34 @@ Gera as cenas animadas (pixel art em loop) e os sons ambiente do jogo, sempre no
 | `audio/ambiente.py` | som ambiente + música procedural; presets `posto`, `quarto`, `mecanica`, `sala`, `estrada` |
 
 No `storyData.json`, cada nó aponta para a cena em `image` e para o som em `ambience`.
+
+## Personagens (`personagens/`)
+
+Construtor de personagens no mesmo estilo, a partir de uma ficha JSON em `src/data/characters/<id>.json`
+(a mesma ficha que o jogo vai ler).
+
+```
+python3 -I tools/pixelart/personagens/construir.py mecanica            # gera tudo
+python3 -I tools/pixelart/personagens/construir.py mecanica --expr medo --pose combate
+python3 -I tools/pixelart/personagens/construir.py mecanica --folha /tmp/folha.png    # referência
+python3 -I tools/pixelart/personagens/construir.py mecanica --previa /tmp/p.mp4 --fundo public/assets/locations/posto-de-gasolina.png --luz noite
+python3 -I tools/pixelart/personagens/construir.py --todos
+```
+
+Saída em `public/assets/characters/<id>/`: `body-<pose>[-vento].webp`, `portrait-<expr>[-vento].webp`
+(loops de 8 s, 8 fps, grade 125×125 RGBA, o jogo amplia ×4 com `image-rendering: pixelated`),
+`.png` do quadro 0 em 500×500, `manifest.json`; e `public/assets/characters/index.json` com todos.
+Os `body.png`/`portrait.png` antigos ficam como estão até o jogo passar a usar os novos.
+
+| arquivo | o que faz |
+|---|---|
+| `pbase.py` | camadas (material + luz + grupo), formas com normal (cápsula, elipse, cilindro), rampas de cor, contorno, luz da cena (`neutra`, `dia`, `noite`, `tenso`, `fogo`) |
+| `cabeca.py` | rosto em coordenadas normalizadas (serve para corpo e retrato), olhos, sobrancelhas, boca, barba, cabelos (`curto`, `raspado`, `liso_longo`, `chanel`, `preso`, `cacheado`, `careca`) com vento, e a tabela `EXPRESSOES` |
+| `corpo.py` | corpo inteiro num esqueleto 2D; portes por sexo (`magro`, `medio`, `largo`); `POSES` (`parado`, `combate`, `medo`); roupas (blusa/camiseta, jaqueta, calça, cinto, sapatos) |
+| `retrato.py` | busto com gola (`redonda`, `canoa`, `v`, `alta`, `colarinho`) e jaqueta |
+| `construir.py` | animação (respira, pisca, tremor, olhar, vento), arquivos, manifest, folha e prévia |
+
+- **Expressão nova**: uma linha em `EXPRESSOES` (`cabeca.py`) com os parâmetros do rosto e da animação
+  (`resp` = período da respiração, `tremor`, `piscadas`, `olhar_vaga`).
+- **Pose nova**: uma função em `POSES` (`corpo.py`) com as posições das juntas.
+- **Personagem novo**: copie `src/data/characters/mecanica.json` e mude corpo, rosto, cabelo e roupa.

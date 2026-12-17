@@ -1,0 +1,19 @@
+{
+  "id": "mecanica",
+  "nome": "Mecânica",
+  "versao": 1,
+  "corpo": { "sexo": "f", "build": "magro", "altura": 0.97, "pele": "#e2a888", "ombros": 0.92 },
+  "rosto": { "formato": "fino", "olhos": "#5a4a40", "sobrancelha": "media", "labios": "medios",
+             "labios_cor": "#c0504c", "barba": "nenhuma" },
+  "cabelo": { "estilo": "liso_longo", "cor": "#4a2a20", "fisica": 0.8, "volume": 1.0 },
+  "roupa": {
+    "blusa": { "cor": "#5a2a34", "gola": "canoa", "mangas": "tres_quartos" },
+    "calca": { "cor": "#34364c", "tecido": "jeans", "joelheira": true },
+    "cinto": { "cor": "#2a2024", "fivela": "#8a8a86" },
+    "sapatos": { "cor": "#24222a", "estilo": "bota" }
+  },
+  "acessorios": [],
+  "expressoes": ["neutro", "feliz", "triste", "raiva", "medo", "surpreso", "dor", "combate", "desconfiado", "cansado"],
+  "poses": ["parado", "combate", "medo"],
+  "animacao": { "loop": 8, "fps": 8 }
+}
