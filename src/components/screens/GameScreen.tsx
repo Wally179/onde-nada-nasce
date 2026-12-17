@@ -11,6 +11,7 @@ import Image from 'next/image';
 import { StoryNode } from '../../types/game';
 import { useAuthStore } from '../../store/authStore';
 import OptionsScreen from './OptionsScreen';
+import AmbiencePlayer from '../audio/AmbiencePlayer';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 const MAX_FREE_ACTION_ATTEMPTS = 3;
@@ -172,6 +173,8 @@ export default function GameScreen({ onMenuClick }: GameScreenProps) {
   return (
     <div className="w-full h-full relative font-mono text-gray-300 left-30">
       
+      <AmbiencePlayer src={node.ambience} />
+
       {/* AI Thinking Overlay — blocks all interaction */}
       {isAIThinking && <AIThinkingOverlay />}
       
@@ -223,6 +226,7 @@ export default function GameScreen({ onMenuClick }: GameScreenProps) {
             sizes="(max-width: 768px) 100vw, 45vw"
             className="object-cover z-10"
             style={{ imageRendering: 'pixelated' }}
+            unoptimized={locationImageSrc.endsWith('.webp')}
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
             onLoad={(e) => { e.currentTarget.style.display = 'block'; }}
           />
