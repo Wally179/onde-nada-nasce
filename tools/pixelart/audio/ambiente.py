@@ -23,6 +23,12 @@ PRESETS = {
     "posto_vazio": dict(wind=1.0, gust=0.9, whistle=0.6, hum=0.3, crickets=0.0,
                         drone=("F1", "C2", "Gb2"), bells=("F4", "Gb4", "C5", "Db5"), bell_every=4.5,
                         music=0.45, pulse=0.6, seed=666),
+    # rodoviária: saguão cheio (multidão com eco), aviso do alto-falante, ônibus manobrando.
+    # No tenso o saguão esvazia: sussurros, aviso lento e distorcido, TV chiando, zumbido de fluorescente.
+    "rodoviaria": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.25, crickets=0.0, tv=0.3, murmur=0.0,
+                       crowd=0.15, pa=0.5, pa_slow=True, bus=0.35, traffic=0.2,
+                       drone=("C2", "G2", "Db3"), bells=("C5", "Db5", "G4", "Ab4"), bell_every=6.0,
+                       music=0.4, pulse=0.4, seed=1994),
     # quarto da Mecânica: ventilador de teto (whoosh a 2 por s), zumbido de TV, rádio-relógio
     "mecanica": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.2, crickets=0.0, tv=0.25, murmur=0.0,
                      fan=0.6, fan_hz=2.0, drone=("E2", "B2", "G3"), bells=("E5", "G5", "B4", "D5"),
@@ -69,6 +75,10 @@ def apply_mood(p, hora, clima):
         p["wind"] = p["wind"] * 0.5
         p["traffic"] = p.get("traffic", 0.0) * 0.5
         p["fan"] = p.get("fan", 0.0) * 0.6
+        if "crowd" in p:                   # rodoviária normal: saguão cheio e vivo
+            p["crowd"] = 0.6
+            p["pa_slow"] = False
+            p["bus"] = p["bus"] * 1.3
         if hora == "noite" and not p["crickets"]:
             p["crickets"] = 0.1                                                   # grilos lá fora, longe
     if hora == "dia":
@@ -195,6 +205,53 @@ def render(p, seconds):
         voice = voice / (np.abs(voice).max() + 1e-9) * syl * phr
         voice = sosfilt(butter(2, 1200, "low", fs=SR, output="sos"), np.concatenate([voice, voice]))[n:]
         L += voice / (np.abs(voice).max() + 1e-9) * p["murmur"] * 0.6
+    # ---- multidão num saguão grande: várias "vozes" (ruído com sílabas) somadas e com eco
+    if p.get("crowd"):
+        crowd = np.zeros(n)
+        for v in range(8):
+            syl = looped_noise(n, rng, butter(2, rng.uniform(3, 7), "low", fs=SR, output="sos"))
+            syl = np.clip(syl / (np.abs(syl).max() + 1e-9) * 3, 0, 1)
+            lo = rng.uniform(180, 320)
+            voice = looped_noise(n, rng, butter(2, [lo, lo * 5], "band", fs=SR, output="sos"))
+            crowd += voice / (np.abs(voice).max() + 1e-9) * syl
+        crowd = circular_reverb(crowd, rng, taps=16, max_s=1.2, decay=2.5)
+        crowd = sosfilt(butter(2, 2200, "low", fs=SR, output="sos"), np.concatenate([crowd, crowd]))[n:]
+        crowd /= np.abs(crowd).max() + 1e-9
+        L[0] += crowd * p["crowd"]; L[1] += np.roll(crowd, SR // 30) * p["crowd"]
+    # ---- alto-falante: "plim-plom" + aviso abafado (no tenso: lento, grave, sem fim)
+    if p.get("pa"):
+        pa = np.zeros(n)
+        for t0 in (4.0, 20.0):
+            for k, (f, dt) in enumerate(((784.0, 0.0), (622.0, 0.45))):
+                if p.get("pa_slow"):
+                    f, dt = f * 0.75, dt * 2.2
+                d = int(1.4 * SR); tt = np.arange(d) / SR
+                tone = (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * 2 * f * tt)) * np.exp(-tt * 2.5)
+                pa[(int((t0 + dt) * SR) + np.arange(d)) % n] += tone
+            # voz do locutor: bandpass estreito tipo alto-falante, com sílabas
+            dur = 4.5 if not p.get("pa_slow") else 7.0
+            d = int(dur * SR); tt = np.arange(d) / SR
+            rate = 6 if not p.get("pa_slow") else 2.5
+            syl = np.clip(np.sin(2 * np.pi * rate * tt + rng.uniform(0, 6)) * 1.5, 0, 1) * np.minimum(1, (dur - tt) / 0.3)
+            v = rng.standard_normal(d)
+            v = sosfilt(butter(2, [500, 2200] if not p.get("pa_slow") else [250, 1100], "band", fs=SR, output="sos"), v)
+            v = v / (np.abs(v).max() + 1e-9) * syl
+            pa[(int((t0 + 1.4) * SR) + np.arange(d)) % n] += v * 0.8
+        pa = circular_reverb(pa, rng, taps=12, max_s=1.6, decay=1.8)
+        pa /= np.abs(pa).max() + 1e-9
+        L += pa * p["pa"] * 0.5
+    # ---- ônibus: motor diesel ao longe + chiado de freio a ar de vez em quando
+    if p.get("bus"):
+        eng = np.sin(2 * np.pi * 38 * t) * 0.5 + looped_noise(n, rng, butter(2, [30, 120], "band", fs=SR, output="sos")) * 3
+        eng *= 0.4 + 0.6 * periodic_env(t, seconds, rng, (1, 2)) ** 2
+        brake = np.zeros(n)
+        for t0 in (11.0, 27.0):
+            d = int(0.9 * SR); tt = np.arange(d) / SR
+            hiss = rng.standard_normal(d) * np.exp(-tt * 3) * np.minimum(1, tt / 0.02)
+            brake[(int(t0 * SR) + np.arange(d)) % n] += sosfilt(butter(2, [2500, 8000], "band", fs=SR, output="sos"), hiss)
+        bus = eng / (np.abs(eng).max() + 1e-9) + brake / (np.abs(brake).max() + 1e-9) * 0.5
+        L += bus * p["bus"]
+
     # ---- trânsito distante (ronco grave que vai e vem)
     if p.get("traffic"):
         tr = looped_noise(n, rng, butter(2, 180, "low", fs=SR, output="sos"))
@@ -272,6 +329,14 @@ def render(p, seconds):
     return L * 0.2
 
 
+def close_loop(x, ms=40):
+    """Distribui um eventual degrau entre o fim e o começo nos últimos `ms` (evita clique no loop)."""
+    N = int(SR * ms / 1000)
+    step = x[:, :1] - (2 * x[:, -1:] - x[:, -2:-1])          # onde o fim "deveria" chegar
+    x[:, -N:] += step * np.linspace(0, 1, N)[None, :] ** 2
+    return x
+
+
 def write(path, stereo):
     pcm = (np.clip(stereo.T, -1, 1) * 32767).astype("<i2")
     with wave.open(path, "wb") as w:
@@ -285,7 +350,7 @@ if __name__ == "__main__":
     ap.add_argument("--hora", default="noite", choices=["dia", "noite"])
     ap.add_argument("--clima", default="tenso", choices=["normal", "tenso"])
     a = ap.parse_args()
-    x = render(apply_mood(PRESETS[a.preset], a.hora, a.clima), a.seconds)
+    x = close_loop(render(apply_mood(PRESETS[a.preset], a.hora, a.clima), a.seconds))
     write(a.out + ".wav", x)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.out + ".wav", "-c:a", "libvorbis", "-q:a", "4", a.out + ".ogg"], check=True)
     print("ok", a.out, a.seconds, "s")

@@ -20,7 +20,9 @@ python3 -I $T/scenes/posto_gasolina.py   $LOC/posto-de-gasolina
 python3 -I $T/scenes/mecanica_quarto.py  $LOC/mecanica.jpg $TMP/mecanica-tenso --clima tenso
 python3 -I $T/scenes/sala_republica.py   $LOC/sala.jpg     $TMP/sala-tenso     --clima tenso
 python3 -I $T/scenes/posto_gasolina.py   $TMP/posto-de-gasolina-tenso --clima tenso
-cp $TMP/mecanica-tenso.webp $TMP/sala-tenso.webp $TMP/posto-de-gasolina-tenso.webp $LOC/
+python3 -I $T/scenes/rodoviaria_tiete.py $TMP/rodoviaria-tiete
+python3 -I $T/scenes/rodoviaria_tiete.py $TMP/rodoviaria-tiete-tenso --clima tenso
+cp $TMP/mecanica-tenso.webp $TMP/sala-tenso.webp $TMP/posto-de-gasolina-tenso.webp $TMP/rodoviaria-tiete.webp $TMP/rodoviaria-tiete-tenso.webp $LOC/
 # releituras: só o .webp vai para o jogo; o .png/.jpg original continua sendo a fonte
 cp $TMP/republica-no-butanta.webp $TMP/republica-no-butanta-tenso.webp $TMP/mecanica.webp $TMP/sala.webp $LOC/
 
@@ -33,6 +35,8 @@ python3 -I $T/audio/ambiente.py $TMP/posto-de-gasolina      --preset posto    --
 python3 -I $T/audio/ambiente.py $TMP/mecanica-tenso         --preset mecanica --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/sala-tenso             --preset sala     --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/posto-de-gasolina-tenso --preset posto_vazio --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete       --preset rodoviaria --hora dia --clima normal
+python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete-tenso --preset rodoviaria --hora dia --clima tenso
 cp $TMP/*.ogg $AMB/
 # ---- personagens (fichas em src/data/characters/)
 python3 -I $T/personagens/construir.py --todos

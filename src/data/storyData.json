@@ -130,6 +130,10 @@
     "cap1_rodoviaria_sozinho": {
       "id": "cap1_rodoviaria_sozinho",
       "location": "Terminal Rodoviário Tietê",
+      "image": "rodoviaria-tiete.webp",
+      "ambience": "rodoviaria-tiete.ogg",
+      "imageTenso": "rodoviaria-tiete-tenso.webp",
+      "ambienceTenso": "rodoviaria-tiete-tenso.ogg",
       "baseDescription": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. O peso de ter saído escondido, deixando-os para trás, te atinge. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve.",
       "orelhaoVisivel": true,
       "npcsPresentes": ["cambistas", "passageiros"],
@@ -157,6 +161,10 @@
     "cap1_rodoviaria_mecanica": {
       "id": "cap1_rodoviaria_mecanica",
       "location": "Terminal Rodoviário Tietê",
+      "image": "rodoviaria-tiete.webp",
+      "ambience": "rodoviaria-tiete.ogg",
+      "imageTenso": "rodoviaria-tiete-tenso.webp",
+      "ambienceTenso": "rodoviaria-tiete-tenso.ogg",
       "baseDescription": "Você viajou para a rodoviária com a Mecânica. Em público, a postura dela é distante e vigilante na multidão, observando o ambiente enquanto masca chiclete. A TV fala sobre o sequestro do pai do Romário. Perto de um Orelhão da Telesp, ela murmura para você: 'Espero que essa tia seja rica mesmo'.",
       "orelhaoVisivel": true,
       "npcsPresentes": ["mecanica", "cambistas", "passageiros"],
@@ -184,6 +192,10 @@
     "cap1_rodoviaria_muro": {
       "id": "cap1_rodoviaria_muro",
       "location": "Terminal Rodoviário Tietê",
+      "image": "rodoviaria-tiete.webp",
+      "ambience": "rodoviaria-tiete.ogg",
+      "imageTenso": "rodoviaria-tiete-tenso.webp",
+      "ambienceTenso": "rodoviaria-tiete-tenso.ogg",
       "baseDescription": "Você está na rodoviária com o Muro. Ele carrega as malas sem esforço, assumindo a postura de um guarda-costas estóico na multidão, nunca se afastando muito de você. Um Orelhão da Telesp está livre próximo ao guichê.",
       "orelhaoVisivel": true,
       "npcsPresentes": ["muro", "cambistas", "passageiros"],

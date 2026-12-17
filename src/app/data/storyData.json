@@ -727,6 +727,10 @@
     "cap1_rodoviaria": {
       "id": "cap1_rodoviaria",
       "location": "Terminal Rodoviário Tietê",
+      "image": "rodoviaria-tiete.webp",
+      "ambience": "rodoviaria-tiete.ogg",
+      "imageTenso": "rodoviaria-tiete-tenso.webp",
+      "ambienceTenso": "rodoviaria-tiete-tenso.ogg",
       "baseDescription": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve.",
       "variants": [
         {
