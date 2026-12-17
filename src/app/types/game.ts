@@ -1,3 +1,8 @@
+import type { Condition, Effects, OptionOutcome, TextVariant, WorldState } from './world';
+
+export * from './world';
+
+/** @deprecated substituído por world.party; mantido só para ler saves antigos. */
 export type Companion = 'Mecanica' | 'Muro' | null;
 
 export type PlayerStats = {
@@ -62,7 +67,10 @@ export interface PlayerProfile {
 export type GameState = {
   activeCharacter: PlayerCharacter;
   stats: PlayerStats;
-  companion: Companion | null;
+  /** @deprecated saves antigos; o grupo agora fica em world.party */
+  companion?: Companion | null;
+  world: WorldState;
+  narrativeLog: string[];
   inventory: string[];
   payphoneTokens: number;
   saveSummary: string | null;
@@ -81,6 +89,20 @@ export type StoryOption = {
   nextId?: string; // Se não tiver nextId, mas tiver dialogueTarget, abre o chat
   dialogueTarget?: string; // ID do NPC para conversar (ex: 'muro')
   sanityCost?: number;
+  /** Só aparece quando a condição for verdadeira. */
+  requires?: Condition;
+  /** Se a condição falhar, a opção aparece apagada com este motivo em vez de sumir. */
+  lockedHint?: string;
+  /** O que muda no mundo ao escolher. */
+  effects?: Effects;
+  /** Texto narrado ao escolher (útil com stay). */
+  result?: string;
+  /** Resultados condicionais; o primeiro que bater soma seus efeitos e texto. */
+  outcomes?: OptionOutcome[];
+  /** Fica na cena depois de escolher (cenas-hub). Opções com stay são de uso único. */
+  stay?: boolean;
+  /** Some depois de escolhida uma vez. */
+  once?: boolean;
 };
 
 export type FreeActionContext = {
@@ -99,6 +121,10 @@ export type StoryNode = {
   imageTenso?: string; // versão sombria da cena, mostrada quando o Vazio perturba o jogador
   ambienceTenso?: string; // som da versão sombria
   baseDescription: string;
+  /** Variações do texto conforme o estado do mundo (a primeira 'replace' que bater troca a base). */
+  variants?: TextVariant[];
+  /** Efeitos aplicados ao entrar na cena (só na primeira visita). */
+  onEnter?: Effects;
   orelhaoVisivel: boolean;
   options: StoryOption[];
   allowFourthOption: boolean;

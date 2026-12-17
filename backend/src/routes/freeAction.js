@@ -48,7 +48,9 @@ Sempre julgue a intenção do jogador cruzando com quem o está acompanhando.
 3. Se a ação envolve um item escondido ou um caminho oculto listado no contexto da cena, e a dedução foi inteligente, APROVE.
 4. NUNCA permita que o jogador mate NPCs aliados sem consequências irreversíveis.
 5. DESSENSIBILIZAÇÃO E SANIDADE: Avalie a Sanidade atual do jogador. Quanto MENOR a sanidade, mais ele alucina e mais influenciado pela anomalia ele é nas descrições. PORÉM, ele sofre CADA VEZ MENOS dano de sanidade em eventos assustadores comuns (ele já se machucou tanto que está dormente). Só aplique danos altos (5+) em situações de horror extremo.
-6. RIGOR MECÂNICO (IMPORTANTE): Se a sua narrativa revela que o jogador percebeu, pegou ou ganhou um item da lista de itens escondidos, VOCÊ DEVE OBRIGATORIAMENTE preencher o campo "itemFound" com o nome do item. Não deixe null. Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
+6. COERÊNCIA COM O ESTADO DO MUNDO: Respeite o grupo atual, as relações e o inventário informados. O jogador NÃO tem itens fora do inventário (se ele destruiu a carta, ela não existe mais). Companheiros fora do grupo NÃO estão na cena. Use as relações (confiança, afeto, tensão) para dosar como cada NPC reage.
+7. NOMES DE ITENS: em "itemFound" use só o nome do item antes dos parênteses da lista de itens escondidos (ex.: "Canivete suíço"). Em "itemLost" use o nome exato como aparece no inventário.
+8. RIGOR MECÂNICO (IMPORTANTE): Se a sua narrativa revela que o jogador percebeu, pegou ou ganhou um item da lista de itens escondidos, VOCÊ DEVE OBRIGATORIAMENTE preencher o campo "itemFound" com o nome do item. Não deixe null. Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
 
 [FORMATO DE SAÍDA OBRIGATÓRIO]
 Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM texto fora do JSON é permitido. Use este schema exato:
@@ -129,30 +131,30 @@ router.get('/benchmark', async (req, res) => {
  * Calls Gemini using the benchmark-sorted model order.
  * On rate limit, skips to next model immediately (no waiting).
  */
-async function callGemini(userPrompt, customKey) {
+async function callGemini(userPrompt, customKey, systemInstruction = SYSTEM_PROMPT) {
   const errors = [];
   const ai = getAI(customKey);
   
   for (const model of sortedModels) {
     try {
-      console.log(`[free-action] Using model: ${model}`);
+      console.log(`[gemini] Using model: ${model}`);
       const start = Date.now();
       const response = await ai.models.generateContent({
         model,
         contents: userPrompt,
         config: {
-          systemInstruction: SYSTEM_PROMPT,
+          systemInstruction,
           temperature: 0.7,
           responseMimeType: 'application/json',
         },
       });
-      console.log(`[free-action] ${model} responded in ${Date.now() - start}ms`);
+      console.log(`[gemini] ${model} responded in ${Date.now() - start}ms`);
       return response.text;
     } catch (err) {
       const isRateLimit = err.status === 429 || err.message?.includes('RESOURCE_EXHAUSTED');
       const isNotFound = err.status === 404;
       
-      console.log(`[free-action] ${model} failed: ${isRateLimit ? 'rate limited' : isNotFound ? 'not found' : err.message}`);
+      console.log(`[gemini] ${model} failed: ${isRateLimit ? 'rate limited' : isNotFound ? 'not found' : err.message}`);
       errors.push({ model, error: err.message });
       
       // Skip to next model immediately — don't wait on rate limits
@@ -165,7 +167,7 @@ async function callGemini(userPrompt, customKey) {
 
 router.post('/', async (req, res) => {
   try {
-    const { action, nodeContext, playerStats, inventory, companion, customKey, playerProfile } = req.body;
+    const { action, nodeContext, playerStats, inventory, companion, customKey, playerProfile, worldSummary } = req.body;
 
     if (!action || !nodeContext) {
       return res.status(400).json({ error: 'action e nodeContext são obrigatórios.' });
@@ -190,7 +192,10 @@ ESTADO DO JOGADOR:
 - Stats: HP ${playerStats.hp}/${playerStats.maxHp}, Sanidade ${playerStats.sanity}, Stamina ${playerStats.stamina}
 - Força: ${playerStats.strength}, Agilidade: ${playerStats.agility}, Inteligência: ${playerStats.intelligence}, Carisma: ${playerStats.charisma}
 - Inventário: ${JSON.stringify(inventory)}
-- Companheiro: ${companion || 'Nenhum'}
+- Companheiro(s): ${companion || 'Nenhum (sozinho)'}
+
+ESTADO DO MUNDO (fatos já estabelecidos; NUNCA contradiga):
+${worldSummary || 'Sem registros.'}
 
 AÇÃO DO JOGADOR: "${action}"
 
@@ -246,3 +251,4 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
 });
 
 module.exports = router;
+module.exports.callGemini = callGemini;

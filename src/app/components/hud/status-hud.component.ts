@@ -5,8 +5,17 @@ import { npcProfiles } from '../../data/npcProfiles';
 import { HudMoodService } from '../../services/hud-mood.service';
 
 const COMPANION_PORTRAITS: Record<string, string> = {
-  Mecanica: '/assets/characters/mecanica/portrait.png',
-  Muro: '/assets/characters/muro/portrait.png',
+  mecanica: '/assets/characters/mecanica/portrait.png',
+  muro: '/assets/characters/muro/portrait.png',
+};
+
+type CompanionHud = {
+  id: string;
+  portraitSrc: string;
+  bodySrc: string;
+  hpPercent: number;
+  staminaPercent: number;
+  sanityPercent: number;
 };
 
 @Component({
@@ -24,14 +33,14 @@ const COMPANION_PORTRAITS: Record<string, string> = {
         [bodySrc]="mood.bodySrc(mood.playerId())"
       />
 
-      <!-- Companion HUD -->
-      @if (game.companion()) {
+      <!-- Um HUD para cada companheiro no grupo -->
+      @for (c of companions(); track c.id) {
         <app-status-hud-item
-          [hpPercent]="companionHpPercent()"
-          [staminaPercent]="companionStaminaPercent()"
-          [sanityPercent]="companionSanityPercent()"
-          [portraitSrc]="companionPortrait()"
-          [bodySrc]="companionBody()"
+          [hpPercent]="c.hpPercent"
+          [staminaPercent]="c.staminaPercent"
+          [sanityPercent]="c.sanityPercent"
+          [portraitSrc]="c.portraitSrc"
+          [bodySrc]="c.bodySrc"
         />
       }
     </div>
@@ -45,36 +54,17 @@ export class StatusHUDComponent {
   readonly sanityPercent = computed(() => this.game.stats().sanity);
   readonly staminaPercent = computed(() => this.game.stats().stamina);
 
-  readonly companionPortrait = computed(() => {
-    const c = this.game.companion();
-    if (!c) return '';
-    const id = c.toLowerCase();
-    return this.mood.hasHud(id) ? this.mood.faceSrc(id) : (COMPANION_PORTRAITS[c] || '');
-  });
-
-  readonly companionBody = computed(() => {
-    const c = this.game.companion();
-    return c ? this.mood.bodySrc(c.toLowerCase()) : '';
-  });
-
-  readonly companionHpPercent = computed(() => {
-    const c = this.game.companion();
-    if (!c) return 0;
-    const profile = npcProfiles[c.toLowerCase()];
-    return profile ? (profile.atributos.hp / profile.atributos.maxHp) * 100 : 0;
-  });
-
-  readonly companionStaminaPercent = computed(() => {
-    const c = this.game.companion();
-    if (!c) return 0;
-    const profile = npcProfiles[c.toLowerCase()];
-    return profile?.atributos.stamina ?? 0;
-  });
-
-  readonly companionSanityPercent = computed(() => {
-    const c = this.game.companion();
-    if (!c) return 0;
-    const profile = npcProfiles[c.toLowerCase()];
-    return profile?.atributos.sanity ?? 0;
-  });
+  readonly companions = computed<CompanionHud[]>(() =>
+    this.game.party().map(id => {
+      const attrs = npcProfiles[id]?.atributos;
+      return {
+        id,
+        portraitSrc: this.mood.hasHud(id) ? this.mood.faceSrc(id) : (COMPANION_PORTRAITS[id] ?? ''),
+        bodySrc: this.mood.bodySrc(id),
+        hpPercent: attrs ? (attrs.hp / attrs.maxHp) * 100 : 0,
+        staminaPercent: attrs?.stamina ?? 0,
+        sanityPercent: attrs?.sanity ?? 0,
+      };
+    }),
+  );
 }

@@ -1,11 +1,20 @@
 import { Injectable, signal, computed } from '@angular/core';
 import {
-  GameState, PlayerStats, Companion, DialogueMessage, PlayerProfile, PlayerCharacter
+  GameState, PlayerStats, DialogueMessage, PlayerProfile, PlayerCharacter, StoryNode, StoryOption, WorldState,
 } from '../types/game';
+import {
+  ChoiceResult, EngineState, chooseOption, createWorld, enterNode, normalizeWorld,
+} from '../engine/story-engine';
+import { canonicalItemName } from '../data/items';
+import { PARTY_HP_BONUS, getNode } from '../data/story';
+
+const BASE_MAX_HP = 20;
+/** Quantas linhas da narrativa vão no save (o suficiente para lembrar onde você estava). */
+const SAVED_LOG_LINES = 60;
 
 const initialStats: PlayerStats = {
   hp: 20,
-  maxHp: 20,
+  maxHp: BASE_MAX_HP,
   sanity: 100,
   stamina: 100,
   strength: 3,
@@ -14,11 +23,14 @@ const initialStats: PlayerStats = {
   charisma: 3,
 };
 
+const initialInventory = ['Carta da Tia Maria', '300 Cruzeiros Reais'];
+
 const initialState: GameState = {
   activeCharacter: 'Protagonista',
   stats: initialStats,
-  companion: null,
-  inventory: ['Carta da Tia Maria', '300 Cruzeiros Reais'],
+  world: createWorld(),
+  narrativeLog: [],
+  inventory: initialInventory,
   payphoneTokens: 3,
   saveSummary: null,
   currentNodeId: 'cap1_republica_start',
@@ -35,32 +47,87 @@ export class GameService {
   // --- Signals ---
   readonly activeCharacter = signal<PlayerCharacter>(initialState.activeCharacter);
   readonly stats = signal<PlayerStats>({ ...initialStats });
-  readonly companion = signal<Companion | null>(initialState.companion);
-  readonly inventory = signal<string[]>([...initialState.inventory]);
+  readonly world = signal<WorldState>(createWorld());
+  readonly narrativeLog = signal<string[]>([]);
+  readonly inventory = signal<string[]>([...initialInventory]);
   readonly payphoneTokens = signal<number>(initialState.payphoneTokens);
   readonly saveSummary = signal<string | null>(initialState.saveSummary);
   readonly currentNodeId = signal<string>(initialState.currentNodeId);
   readonly isInDialogueMode = signal<boolean>(initialState.isInDialogueMode);
   readonly activeNpcDialogueId = signal<string | null>(initialState.activeNpcDialogueId);
-  readonly npcMemories = signal<Record<string, { npcId: string; summarizedContext: string; recentMessages: DialogueMessage[] }>>(
-    {}
-  );
+  readonly npcMemories = signal<GameState['npcMemories']>({});
   readonly hasSeenIntroCutscene = signal<boolean>(initialState.hasSeenIntroCutscene);
   readonly hasCreatedCharacter = signal<boolean>(initialState.hasCreatedCharacter);
   readonly playerProfile = signal<PlayerProfile | null>(initialState.playerProfile);
 
   // --- Computed ---
+  readonly party = computed(() => this.world().party);
   readonly hpPercent = computed(() => (this.stats().hp / this.stats().maxHp) * 100);
   readonly sanityPercent = computed(() => this.stats().sanity);
   readonly staminaPercent = computed(() => this.stats().stamina);
+
+  /** Retrato do estado atual no formato que o motor da história entende. */
+  readonly engineState = computed<EngineState>(() => ({
+    world: this.world(),
+    inventory: this.inventory(),
+    stats: this.stats(),
+    tokens: this.payphoneTokens(),
+  }));
+
+  // --- Motor da história ---
+
+  /** Aplica um estado vindo do motor (grupo, itens, sanidade, fichas...). */
+  private commitEngineState(next: EngineState): void {
+    this.world.set(next.world);
+    this.inventory.set(next.inventory);
+    this.payphoneTokens.set(next.tokens);
+    const maxHp = BASE_MAX_HP + next.world.party.reduce((sum, id) => sum + (PARTY_HP_BONUS[id] ?? 0), 0);
+    this.stats.update(s => {
+      const gained = Math.max(0, maxHp - s.maxHp);
+      return {
+        ...s,
+        sanity: next.stats.sanity,
+        stamina: next.stats.stamina,
+        maxHp,
+        hp: Math.min(s.hp + gained, maxHp),
+      };
+    });
+  }
+
+  /** Escolhe uma opção da cena atual e devolve o que deve ser narrado e para onde ir. */
+  choose(node: StoryNode, option: StoryOption): ChoiceResult {
+    const result = chooseOption(this.engineState(), node, option);
+    this.commitEngineState(result.state);
+    return result;
+  }
+
+  goToNode(nodeId: string): void {
+    this.currentNodeId.set(nodeId);
+    this.isInDialogueMode.set(false);
+    this.activeNpcDialogueId.set(null);
+    const node = getNode(nodeId);
+    if (node) this.commitEngineState(enterNode(this.engineState(), node));
+  }
+
+  /** Registra fatos vindos de fora das opções (ex.: uma ação livre que destruiu um item). */
+  setFlags(flags: string[]): void {
+    if (!flags.length) return;
+    this.world.update(w => ({ ...w, flags: { ...w.flags, ...Object.fromEntries(flags.map(f => [f, true])) } }));
+  }
+
+  appendLog(...lines: string[]): void {
+    if (!lines.length) return;
+    this.narrativeLog.update(l => [...l, ...lines]);
+  }
 
   // --- Actions ---
 
   resetToInitialState(): void {
     this.activeCharacter.set(initialState.activeCharacter);
     this.stats.set({ ...initialStats });
-    this.companion.set(initialState.companion);
-    this.inventory.set([...initialState.inventory]);
+    this.world.set(createWorld());
+    this.narrativeLog.set([]);
+    this.inventory.set([...initialInventory]);
     this.payphoneTokens.set(initialState.payphoneTokens);
     this.saveSummary.set(initialState.saveSummary);
     this.currentNodeId.set(initialState.currentNodeId);
@@ -70,19 +137,6 @@ export class GameService {
     this.hasSeenIntroCutscene.set(initialState.hasSeenIntroCutscene);
     this.hasCreatedCharacter.set(initialState.hasCreatedCharacter);
     this.playerProfile.set(initialState.playerProfile);
-  }
-
-  setCompanion(companion: Companion): void {
-    let bonusHp = 0;
-    if (companion === 'Muro') bonusHp = 10;
-    else if (companion === 'Mecanica') bonusHp = 5;
-
-    this.companion.set(companion);
-    this.stats.update(s => ({
-      ...s,
-      maxHp: 20 + bonusHp,
-      hp: Math.min(s.hp + bonusHp, 20 + bonusHp),
-    }));
   }
 
   updateStats(updates: Partial<PlayerStats>): void {
@@ -115,27 +169,26 @@ export class GameService {
     this.saveSummary.set(summary);
   }
 
-  addToInventory(item: string): void {
-    this.inventory.update(inv =>
-      inv.includes(item) ? inv : [...inv, item]
-    );
+  /** Guarda o item com o nome do catálogo; devolve o nome usado. */
+  addToInventory(item: string): string {
+    const name = canonicalItemName(item);
+    this.inventory.update(inv => (inv.includes(name) ? inv : [...inv, name]));
+    return name;
   }
 
-  removeFromInventory(item: string): void {
-    this.inventory.update(inv => inv.filter(i => i !== item));
+  /** Remove o item (reconhecendo apelidos); devolve o nome removido ou null se não estava lá. */
+  removeFromInventory(item: string): string | null {
+    const name = canonicalItemName(item);
+    if (!this.inventory().includes(name)) return null;
+    this.inventory.update(inv => inv.filter(i => i !== name));
+    return name;
   }
 
-  goToNode(nodeId: string): void {
-    this.currentNodeId.set(nodeId);
-    this.isInDialogueMode.set(false);
-    this.activeNpcDialogueId.set(null);
-  }
-
+  /** O Caçula assume: mesmo mundo (o que o irmão contou continua valendo), grupo vazio. */
   activateExtraLife(): void {
     if (this.activeCharacter() === 'Cacula') return;
 
     this.activeCharacter.set('Cacula');
-    this.currentNodeId.set('cap1_delegacia');
     this.stats.set({
       ...initialStats,
       intelligence: 3,
@@ -143,8 +196,11 @@ export class GameService {
       strength: 5,
       charisma: 3,
     });
-    this.companion.set(null);
-    this.inventory.set(['Revólver .38 raspado (6 balas)', 'Anotações do Orelhão']);
+    this.world.update(w => ({ ...w, party: [] }));
+    const notes = this.world().flags['ligou_pro_irmao'] ? ['Anotações do Orelhão'] : [];
+    this.inventory.set(['Revólver .38 raspado (6 balas)', ...notes]);
+    this.appendLog('[ Três dias depois. Você é o irmão caçula. ]');
+    this.goToNode('cap1_delegacia');
   }
 
   // --- Dialogue ---
@@ -212,7 +268,8 @@ export class GameService {
     return {
       activeCharacter: this.activeCharacter(),
       stats: this.stats(),
-      companion: this.companion(),
+      world: this.world(),
+      narrativeLog: this.narrativeLog().slice(-SAVED_LOG_LINES),
       inventory: this.inventory(),
       payphoneTokens: this.payphoneTokens(),
       saveSummary: this.saveSummary(),
@@ -227,13 +284,18 @@ export class GameService {
   }
 
   loadState(state: GameState): void {
+    const world = normalizeWorld(state.world, state.companion ?? null);
+    // Saves antigos apontavam para as três rodoviárias separadas, que viraram uma só.
+    const nodeId = /^cap1_rodoviaria_/.test(state.currentNodeId) ? 'cap1_rodoviaria' : state.currentNodeId;
+
     this.activeCharacter.set(state.activeCharacter);
     this.stats.set(state.stats);
-    this.companion.set(state.companion);
+    this.world.set(world);
+    this.narrativeLog.set(state.narrativeLog ?? []);
     this.inventory.set(state.inventory);
     this.payphoneTokens.set(state.payphoneTokens);
     this.saveSummary.set(state.saveSummary);
-    this.currentNodeId.set(state.currentNodeId);
+    this.currentNodeId.set(nodeId);
     this.isInDialogueMode.set(state.isInDialogueMode);
     this.activeNpcDialogueId.set(state.activeNpcDialogueId);
     this.npcMemories.set(state.npcMemories);

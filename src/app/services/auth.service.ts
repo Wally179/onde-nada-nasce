@@ -9,6 +9,11 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
+  /** Endereço da API do backend (ex.: http://localhost:3001/api). */
+  get apiBaseUrl(): string {
+    return this.apiUrl;
+  }
+
   // --- Signals ---
   readonly token = signal<string | null>(
     typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null

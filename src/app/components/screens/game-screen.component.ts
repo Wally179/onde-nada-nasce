@@ -1,18 +1,22 @@
-import { Component, inject, computed, signal, OnInit, effect, untracked, output, DestroyRef } from '@angular/core';
+import { Component, inject, computed, signal, effect, untracked, output, DestroyRef } from '@angular/core';
 import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 import { GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
 import { StatusHUDComponent } from '../hud/status-hud.component';
 import { NarrativePanelComponent } from '../narrative/narrative-panel.component';
 import { ActionPanelComponent } from '../actions/action-panel.component';
+import { DisplayOption } from '../actions/option-button.component';
 import { AIThinkingOverlayComponent } from '../actions/ai-thinking-overlay.component';
 import { SettingsDialogComponent } from './settings-dialog.component';
-import storyDataRaw from '../../data/storyData.json';
-import { StoryNode, StoryOption, DialogueMessage } from '../../types/game';
+import { InventoryDialogComponent } from '../inventory/inventory-dialog.component';
+import { StoryNode } from '../../types/game';
 import { npcProfiles } from '../../data/npcProfiles';
+import { canonicalItemName } from '../../data/items';
+import { MENU_NODE_ID, getNode } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
-
-const storyData = storyDataRaw.nodes as Record<string, StoryNode>;
+import {
+  EngineState, describeWorldForAI, presentNpcs, resolveDescription, visibleOptions,
+} from '../../engine/story-engine';
 
 // Quando o Vazio perturba o jogador, a cena e o som viram a versão sombria por este tempo
 const VOID_DISTURB_MS = 30000;
@@ -20,6 +24,17 @@ const VOID_DISTURB_MS = 30000;
 const VOID_DISTURB_SANITY_COST = 5;
 // Abaixo desta sanidade o jogador vê as cenas sempre na versão sombria
 const VOID_LOW_SANITY = 30;
+// Tentativas de ação livre por cena
+const FREE_ACTION_ATTEMPTS = 3;
+// Quantas linhas recentes conferir antes de repetir a descrição da cena (ao carregar um save)
+const RECENT_LOG_WINDOW = 8;
+
+const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Nomes que o Mestre (IA) usa para cada NPC. */
+const NPC_NAMES: Record<string, string> = Object.fromEntries(
+  Object.entries(npcProfiles).map(([id, p]) => [id, p.codinome]),
+);
 
 @Component({
   selector: 'app-game-screen',
@@ -30,7 +45,8 @@ const VOID_LOW_SANITY = 30;
     ActionPanelComponent,
     AIThinkingOverlayComponent,
     SettingsDialogComponent,
-    AmbiencePlayerComponent
+    AmbiencePlayerComponent,
+    InventoryDialogComponent
   ],
   template: `
     <div class="w-full h-full relative font-mono text-gray-300">
@@ -44,6 +60,13 @@ const VOID_LOW_SANITY = 30;
 
       <!-- Top Controls -->
       <div class="absolute top-4 right-6 z-50 flex gap-4">
+        <button
+          (click)="isInventoryOpen.set(true)"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
+          title="Mochila (I)"
+        >
+          [ MOCHILA ] ({{ game.inventory().length }})
+        </button>
         <button 
           (click)="isSettingsOpen.set(true)"
           class="bg-[#2d372b]/80 border-2 border-[#495845] w-9 h-9 flex items-center justify-center text-gray-300 hover:bg-[#495845] hover:text-white transition-colors"
@@ -99,7 +122,7 @@ const VOID_LOW_SANITY = 30;
         <div class="flex-1 flex flex-col bg-[#161815]/95 border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-[500px]">
           <app-narrative-panel
             [location]="currentNode()?.location || 'Desconhecido'"
-            [narrativeLog]="narrativeLog()"
+            [narrativeLog]="game.narrativeLog()"
           />
 
           <app-action-panel
@@ -107,7 +130,7 @@ const VOID_LOW_SANITY = 30;
             [allowFourthOption]="currentNode()?.allowFourthOption || false"
             [loading]="isProcessingFreeAction()"
             [freeActionAttemptsRemaining]="freeActionAttemptsRemaining()"
-            [freeActionMaxAttempts]="3"
+            [freeActionMaxAttempts]="maxFreeActions"
             (optionClick)="handleOptionClick($event)"
             (freeAction)="handleFreeAction($event)"
           />
@@ -116,7 +139,7 @@ const VOID_LOW_SANITY = 30;
 
       <!-- Bottom Right: Character Full Body Sprites -->
       <div class="absolute bottom-0 right-[5%] z-20 pointer-events-none h-[50vh] flex gap-4 items-end">
-        @if (currentNode()?.npcsPresentes?.includes('mecanica')) {
+        @if (npcsInScene().includes('mecanica')) {
           <div class="relative h-full w-[30vh]">
             <img 
               [src]="mood.bodySrc('mecanica')" 
@@ -126,7 +149,7 @@ const VOID_LOW_SANITY = 30;
             />
           </div>
         }
-        @if (currentNode()?.npcsPresentes?.includes('muro') || currentNode()?.npcsPresentes?.includes('ed_fisica')) {
+        @if (npcsInScene().includes('muro') || npcsInScene().includes('ed_fisica')) {
           <div class="relative h-full w-[30vh]">
             <img 
               [src]="mood.bodySrc('muro')" 
@@ -138,6 +161,11 @@ const VOID_LOW_SANITY = 30;
         }
       </div>
 
+      <!-- Inventory Modal -->
+      @if (isInventoryOpen()) {
+        <app-inventory-dialog (close)="isInventoryOpen.set(false)" />
+      }
+
       <!-- Settings Modal -->
       @if (isSettingsOpen()) {
         <app-settings-dialog
@@ -147,44 +175,58 @@ const VOID_LOW_SANITY = 30;
       }
 
     </div>
-  `
+  `,
+  host: { '(document:keydown)': 'handleKeydown($event)' },
 })
-export class GameScreenComponent implements OnInit {
+export class GameScreenComponent {
   readonly game = inject(GameService);
   readonly auth = inject(AuthService);
   readonly mood = inject(HudMoodService);
 
-  readonly narrativeLog = signal<string[]>([]);
+  readonly maxFreeActions = FREE_ACTION_ATTEMPTS;
   readonly isProcessingFreeAction = signal(false);
-  readonly freeActionAttemptsRemaining = signal(3);
+  readonly freeActionAttemptsRemaining = signal(FREE_ACTION_ATTEMPTS);
   readonly isSettingsOpen = signal(false);
+  readonly isInventoryOpen = signal(false);
   readonly voidDisturbed = signal(false);
   private voidTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Última cena cuja descrição já foi narrada (evita repetir ao sair de um diálogo). */
+  private describedNodeId: string | null = null;
 
   readonly returnToMenu = output<void>();
 
-  readonly currentNode = computed<StoryNode | null>(() => {
-    const id = this.game.currentNodeId();
-    return storyData[id] || null;
+  readonly currentNode = computed<StoryNode | null>(() => getNode(this.game.currentNodeId()));
+
+  /** NPCs fisicamente na cena: os da cena mais o grupo do jogador. */
+  readonly npcsInScene = computed(() => {
+    const node = this.currentNode();
+    return node ? presentNpcs(node, this.game.world()) : [];
   });
 
-  readonly currentOptions = computed(() => {
+  readonly currentOptions = computed<DisplayOption[]>(() => {
     if (this.game.isInDialogueMode() && this.game.activeNpcDialogueId()) {
-      return [{ id: 'Sair', text: 'Encerrar conversa', nextId: this.game.currentNodeId() }];
+      return [{ id: 'Sair', label: 'X', text: 'Encerrar conversa', locked: false }];
     }
     const node = this.currentNode();
-    return node ? node.options : [];
+    if (!node) return [];
+    return visibleOptions(node, this.game.engineState()).map(({ option, locked }, i) => ({
+      id: option.id,
+      label: OPTION_LABELS[i] ?? String(i + 1),
+      text: option.text,
+      locked,
+      hint: option.lockedHint,
+    }));
   });
 
   readonly locationImageSrc = computed(() => {
     const node = this.currentNode();
     if (!node) return '';
     if (node.image) return '/assets/locations/' + node.image;
-    
+
     // Fallback based on slug
     const locationSlug = node.location
       .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[̀-ͯ]/g, "")
       .toLowerCase()
       .replace(/\s+/g, '-');
     return '/assets/locations/' + locationSlug + '.png';
@@ -209,25 +251,25 @@ export class GameScreenComponent implements OnInit {
       if (this.voidTimer) clearTimeout(this.voidTimer);
     });
 
+    // Narra a cena uma vez quando ela muda (o texto já sai com as variações do estado atual).
     effect(() => {
       const node = this.currentNode();
-      const inDialogue = this.game.isInDialogueMode();
-      
       untracked(() => {
-        if (node && !inDialogue) {
-          this.freeActionAttemptsRemaining.set(3);
-          
-          const log = this.narrativeLog();
-          const desc = node.baseDescription;
-          if (log.length === 0 || log[log.length - 1] !== desc) {
-              this.narrativeLog.update(l => [...l, desc]);
-          }
-        }
+        if (!node || node.id === this.describedNodeId) return;
+        this.describedNodeId = node.id;
+        this.freeActionAttemptsRemaining.set(FREE_ACTION_ATTEMPTS);
+        const desc = resolveDescription(node, this.game.engineState());
+        const recent = this.game.narrativeLog().slice(-RECENT_LOG_WINDOW);
+        if (!recent.includes(desc)) this.game.appendLog(desc);
       });
-    }, { allowSignalWrites: true });
+    });
   }
 
-  ngOnInit() {}
+  handleKeydown(event: KeyboardEvent) {
+    const target = event.target as HTMLElement | null;
+    if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+    if (event.key === 'i' || event.key === 'I') this.isInventoryOpen.update(v => !v);
+  }
 
   handleGameReset() {
     this.isSettingsOpen.set(false);
@@ -253,49 +295,90 @@ export class GameScreenComponent implements OnInit {
 
   async saveGame() {
     if (!this.game.usePayphoneToken()) {
-      this.narrativeLog.update(l => [...l, '[- Você não tem fichas para ligar do orelhão.]']);
+      this.game.appendLog('[- Você não tem fichas para ligar do orelhão.]');
       return;
     }
 
     const currentLoc = this.currentNode()?.location || 'Desconhecido';
     const char = this.game.activeCharacter();
     const sum = '[' + new Date().toLocaleTimeString() + '] ' + char + ' em ' + currentLoc;
-    
+
     this.game.setSaveSummary(sum);
-    
+
     const success = await this.auth.saveGame(this.game.getState());
     if (success) {
-      this.narrativeLog.update(l => [...l, '[+ Progresso salvo com sucesso no servidor.]']);
+      this.game.appendLog('[+ Progresso salvo com sucesso no servidor.]');
     } else {
-      this.narrativeLog.update(l => [...l, '[- Falha na conexão do orelhão (Erro ao salvar).]']);
+      this.game.appendLog('[- Falha na conexão do orelhão (Erro ao salvar).]');
       this.game.payphoneTokens.update(t => t + 1);
     }
   }
 
-  handleOptionClick(nextId: string) {
-    const node = this.currentNode();
-    if (node) {
-      const clickedOption = node.options.find(o => o.nextId === nextId || o.id === nextId);
-      if (clickedOption && !clickedOption.nextId && clickedOption.dialogueTarget) {
-        this.game.enterDialogue(clickedOption.dialogueTarget);
-        const profile = npcProfiles[clickedOption.dialogueTarget];
-        this.narrativeLog.update(l => [...l, '[ Você se aproxima de ' + (profile?.codinome || clickedOption.dialogueTarget) + ' ]']);
-        return;
-      }
-      
-      if (this.game.isInDialogueMode() && nextId === node.id) {
-        this.game.exitDialogue();
-        this.narrativeLog.update(l => [...l, '[ Conversa encerrada. ]']);
-        return;
-      }
+  handleOptionClick(optionId: string) {
+    if (this.game.isInDialogueMode()) {
+      this.game.exitDialogue();
+      this.game.appendLog('[ Conversa encerrada. ]');
+      return;
     }
 
-    if (nextId === 'death') {
-       this.game.updateStats({ hp: 0 }); 
-       return;
+    const node = this.currentNode();
+    const option = node?.options.find(o => o.id === optionId);
+    if (!node || !option) return;
+    if (this.currentOptions().find(o => o.id === optionId)?.locked) return;
+
+    if (option.dialogueTarget) {
+      this.game.enterDialogue(option.dialogueTarget);
+      const name = NPC_NAMES[option.dialogueTarget] ?? option.dialogueTarget;
+      this.game.appendLog('[ Você se aproxima de ' + name + ' ]');
+      return;
     }
-    
-    this.game.goToNode(nextId);
+
+    const before = this.game.engineState();
+    const choice = this.game.choose(node, option);
+    this.game.appendLog('> ' + option.text, ...choice.log, ...this.describeChanges(before, choice.state));
+
+    if (choice.nextId === MENU_NODE_ID) {
+      this.returnToMenu.emit();
+    } else if (choice.nextId === 'death') {
+      this.game.updateStats({ hp: 0 });
+    } else if (choice.nextId) {
+      this.game.goToNode(choice.nextId);
+    }
+  }
+
+  /** Linhas curtas mostrando o que mudou de concreto: grupo, itens, sanidade, fichas. */
+  private describeChanges(before: EngineState, after: EngineState): string[] {
+    const name = (id: string) => NPC_NAMES[id] ?? id;
+    const lines: string[] = [];
+    for (const id of after.world.party) if (!before.world.party.includes(id)) lines.push('[+ ' + name(id) + ' está com você.]');
+    for (const id of before.world.party) if (!after.world.party.includes(id)) lines.push('[- ' + name(id) + ' não está mais com você.]');
+    for (const item of after.inventory) if (!before.inventory.includes(item)) lines.push('[+ Item obtido: ' + item + ']');
+    for (const item of before.inventory) if (!after.inventory.includes(item)) lines.push('[- Item perdido: ' + item + ']');
+    const sanity = after.stats.sanity - before.stats.sanity;
+    if (sanity > 0) lines.push('[+ ' + sanity + ' de Sanidade]');
+    if (sanity < 0) lines.push('[- ' + -sanity + ' de Sanidade]');
+    const tokens = after.tokens - before.tokens;
+    if (tokens < 0) lines.push('[- ' + -tokens + ' ficha de orelhão]');
+    return lines;
+  }
+
+  /** Cena como o Mestre (IA) precisa ver: texto atual e só os itens escondidos que ainda não foram achados. */
+  private nodeContextForAI(node: StoryNode) {
+    const inventory = this.game.inventory();
+    const ctx = node.freeActionContext;
+    return {
+      ...node,
+      baseDescription: resolveDescription(node, this.game.engineState()),
+      npcsPresentes: this.npcsInScene(),
+      freeActionContext: ctx && {
+        ...ctx,
+        hiddenItems: ctx.hiddenItems.filter(h => !inventory.includes(canonicalItemName(h))),
+      },
+    };
+  }
+
+  private worldSummary(): string {
+    return describeWorldForAI(this.game.engineState(), NPC_NAMES);
   }
 
   async handleFreeAction(action: string) {
@@ -304,74 +387,70 @@ export class GameScreenComponent implements OnInit {
       return;
     }
 
-    if (this.freeActionAttemptsRemaining() <= 0) return;
+    const node = this.currentNode();
+    if (!node || this.freeActionAttemptsRemaining() <= 0) return;
     this.freeActionAttemptsRemaining.update(v => v - 1);
-    this.narrativeLog.update(l => [...l, '> ' + action]);
+    this.game.appendLog('> ' + action);
     this.isProcessingFreeAction.set(true);
 
     try {
-      const token = this.auth.token();
       const apiKey = this.auth.customGeminiKey();
-      
-      const reqBody: any = {
+      const reqBody: Record<string, unknown> = {
         action,
-        nodeContext: this.currentNode(),
+        nodeContext: this.nodeContextForAI(node),
         playerStats: this.game.stats(),
         inventory: this.game.inventory(),
-        playerProfile: this.game.playerProfile()
+        companion: this.game.party().map(id => NPC_NAMES[id] ?? id).join(' e ') || null,
+        worldSummary: this.worldSummary(),
+        playerProfile: this.game.playerProfile(),
       };
-      
-      if (apiKey) reqBody.customKey = apiKey;
-      
-      const apiUrl = (this.auth as any).apiUrl;
-      
-      const res = await fetch(apiUrl + '/free-action', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': 'Bearer ' + token } : {})
-        },
-        body: JSON.stringify(reqBody)
-      });
-      
-      if (!res.ok) throw new Error('Falha na resposta do servidor');
-      const data = await res.json();
-      
-      const logsToAdd: string[] = [data.narrative || 'Nada acontece.'];
+      if (apiKey) reqBody['customKey'] = apiKey;
 
-      if (data.vazioPerturba === true || data.sanityCost >= VOID_DISTURB_SANITY_COST) {
-        this.triggerVoidDisturbance();
-      }
-      
-      if (data.sanityCost > 0) {
-        this.game.takeSanityDamage(data.sanityCost);
-        logsToAdd.push('[- ' + data.sanityCost + ' de Sanidade]');
-      }
-      if (data.staminaCost > 0) {
-        this.game.drainStamina(data.staminaCost);
-        logsToAdd.push('[- ' + data.staminaCost + ' de Fôlego]');
-      }
-      if (data.hpDamage > 0) {
-        this.game.updateStats({ hp: Math.max(0, this.game.stats().hp - data.hpDamage) });
-        logsToAdd.push('[- ' + data.hpDamage + ' de Vida]');
-      }
-      if (data.itemFound) {
-        this.game.addToInventory(data.itemFound);
-        logsToAdd.push('[+ Item obtido: ' + data.itemFound + ']');
-      }
-      if (data.itemLost) {
-        this.game.removeFromInventory(data.itemLost);
-        logsToAdd.push('[- Item perdido: ' + data.itemLost + ']');
-      }
-      if (data.hiddenPathFound && data.approved) {
-        this.game.goToNode(data.hiddenPathFound);
-      }
-
-      this.narrativeLog.update(l => [...l, ...logsToAdd]);
+      const data = await this.postToApi('/free-action', reqBody);
+      this.applyFreeActionResult(node, data);
     } catch (e) {
-      this.narrativeLog.update(l => [...l, '[- O universo não respondeu à sua ação. (Erro de API)]']);
+      this.game.appendLog('[- O universo não respondeu à sua ação. (Erro de API)]');
     } finally {
       this.isProcessingFreeAction.set(false);
+    }
+  }
+
+  private applyFreeActionResult(node: StoryNode, data: any) {
+    const logs: string[] = [data.narrative || 'Nada acontece.'];
+
+    if (data.vazioPerturba === true || data.sanityCost >= VOID_DISTURB_SANITY_COST) {
+      this.triggerVoidDisturbance();
+    }
+    if (data.sanityCost > 0) {
+      this.game.takeSanityDamage(data.sanityCost);
+      logs.push('[- ' + data.sanityCost + ' de Sanidade]');
+    }
+    if (data.staminaCost > 0) {
+      this.game.drainStamina(data.staminaCost);
+      logs.push('[- ' + data.staminaCost + ' de Fôlego]');
+    }
+    if (data.hpDamage > 0) {
+      this.game.updateStats({ hp: Math.max(0, this.game.stats().hp - data.hpDamage) });
+      logs.push('[- ' + data.hpDamage + ' de Vida]');
+    }
+    if (data.itemFound) {
+      const name = this.game.addToInventory(data.itemFound);
+      logs.push('[+ Item obtido: ' + name + ']');
+    }
+    if (data.itemLost) {
+      // Só perde o que realmente estava com o jogador; a perda fica registrada como fato do mundo.
+      const name = this.game.removeFromInventory(data.itemLost);
+      if (name) {
+        this.game.setFlags(['perdeu_' + name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '_')]);
+        logs.push('[- Item perdido: ' + name + ']');
+      }
+    }
+    this.game.appendLog(...logs);
+
+    const allowedPaths = (node.freeActionContext?.hiddenPaths ?? []).map(p => p.nodeId);
+    if (data.hiddenPathFound && data.approved && allowedPaths.includes(data.hiddenPathFound)) {
+      this.game.appendLog('[+ Você encontrou um novo caminho.]');
+      this.game.goToNode(data.hiddenPathFound);
     }
   }
 
@@ -379,56 +458,60 @@ export class GameScreenComponent implements OnInit {
     const npcId = this.game.activeNpcDialogueId();
     if (!npcId) return;
 
-    this.narrativeLog.update(l => [...l, '> ' + message]);
+    this.game.appendLog('> ' + message);
     this.isProcessingFreeAction.set(true);
-    
+
+    const memory = this.game.npcMemories()[npcId];
     this.game.addDialogueMessage(npcId, { role: 'user', content: message });
-    
+
     try {
-      const token = this.auth.token();
       const apiKey = this.auth.customGeminiKey();
-      const memory = this.game.npcMemories()[npcId];
-      
-      const reqBody: any = {
+      const node = this.currentNode();
+      const reqBody: Record<string, unknown> = {
         npcId,
+        npcProfile: npcProfiles[npcId] ?? null,
         message,
         gameContext: {
-          currentNode: this.currentNode()?.location,
-          playerStats: this.game.stats()
+          currentNode: node?.location,
+          sceneDescription: node ? resolveDescription(node, this.game.engineState()) : '',
+          othersPresent: this.npcsInScene().filter(id => id !== npcId).map(id => NPC_NAMES[id] ?? id),
+          playerStats: this.game.stats(),
+          playerProfile: this.game.playerProfile(),
+          worldSummary: this.worldSummary(),
         },
         memoryContext: memory ? {
-           summarizedContext: memory.summarizedContext,
-           recentMessages: memory.recentMessages
-        } : null
+          summarizedContext: memory.summarizedContext,
+          recentMessages: memory.recentMessages,
+        } : null,
       };
-      
-      if (apiKey) reqBody.customApiKey = apiKey;
-      
-      const apiUrl = (this.auth as any).apiUrl;
-      
-      const res = await fetch(apiUrl + '/dialogue', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': 'Bearer ' + token } : {})
-        },
-        body: JSON.stringify(reqBody)
-      });
-      
-      if (!res.ok) throw new Error('Falha no servidor');
-      const data = await res.json();
-      
-      const npcName = npcProfiles[npcId]?.codinome || npcId;
-      this.narrativeLog.update(l => [...l, npcName + ': ' + data.reply]);
+      if (apiKey) reqBody['customApiKey'] = apiKey;
+
+      const data = await this.postToApi('/dialogue', reqBody);
+      const npcName = NPC_NAMES[npcId] ?? npcId;
+      this.game.appendLog(npcName + ': ' + data.reply);
       this.game.addDialogueMessage(npcId, { role: 'npc', content: data.reply });
-      
+
       if (data.newSummarizedContext) {
         this.game.updateNpcMemory(npcId, data.newSummarizedContext);
       }
     } catch (e) {
-       this.narrativeLog.update(l => [...l, '[- O NPC te ignora confusamente. (Erro de API)]']);
+      this.game.appendLog('[- O NPC te ignora confusamente. (Erro de API)]');
     } finally {
       this.isProcessingFreeAction.set(false);
     }
+  }
+
+  private async postToApi(path: string, body: unknown): Promise<any> {
+    const token = this.auth.token();
+    const res = await fetch(this.auth.apiBaseUrl + path, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error('Falha na resposta do servidor: ' + res.status);
+    return res.json();
   }
 }

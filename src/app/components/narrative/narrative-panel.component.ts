@@ -32,6 +32,7 @@ export class NarrativePanelComponent implements AfterViewInit, OnDestroy {
   readonly narrativeLog = input.required<string[]>();
 
   readonly prevLogLength = signal(0);
+  private initialized = false;
   private containerEl = viewChild<ElementRef<HTMLDivElement>>('container');
   private observer: MutationObserver | null = null;
 
@@ -39,6 +40,11 @@ export class NarrativePanelComponent implements AfterViewInit, OnDestroy {
     // Track previous log length for animation
     effect(() => {
       const log = this.narrativeLog();
+      // Ao abrir um save, só a última linha é datilografada; o histórico aparece pronto.
+      if (!this.initialized) {
+        this.initialized = true;
+        this.prevLogLength.set(Math.max(0, log.length - 1));
+      }
       // Defer the update so the current render uses the old value
       setTimeout(() => this.prevLogLength.set(log.length), 0);
     });

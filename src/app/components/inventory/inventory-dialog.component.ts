@@ -1,0 +1,113 @@
+import { Component, computed, inject, output, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { GameService } from '../../services/game.service';
+import { ItemDef, itemDefFor } from '../../data/items';
+
+const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
+  pista: 'Pista',
+  ferramenta: 'Ferramenta',
+  dinheiro: 'Dinheiro',
+  arma: 'Arma',
+  pessoal: 'Pessoal',
+};
+
+/** Mochila: lista o que o jogador carrega e deixa examinar cada item. */
+@Component({
+  selector: 'app-inventory-dialog',
+  standalone: true,
+  imports: [NgClass],
+  host: { '(document:keydown.escape)': 'close.emit()' },
+  template: `
+    <div
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm"
+      (click)="close.emit()"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="inventory-title"
+        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-3xl font-mono text-gray-300 flex flex-col max-h-[80vh]"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b-2 border-[#2b3028]">
+          <h2 id="inventory-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ MOCHILA ]</h2>
+          <span class="text-xs text-[#495845] uppercase tracking-widest">Fichas de orelhão: {{ game.payphoneTokens() }}</span>
+        </div>
+
+        <div class="flex flex-1 min-h-0">
+          <ul class="w-1/2 border-r-2 border-[#2b3028] overflow-y-auto p-3 space-y-1">
+            @for (item of items(); track item.name) {
+              <li>
+                <button
+                  type="button"
+                  (click)="selected.set(item.name)"
+                  [ngClass]="{ 'bg-[#2d372b] text-white': item.name === current()?.name }"
+                  class="w-full text-left px-3 py-2 border border-transparent hover:border-[#495845] flex items-center gap-3 text-sm"
+                >
+                  <span class="w-6 text-center text-terminal-green text-lg" aria-hidden="true">{{ item.icon }}</span>
+                  <span class="flex-1">{{ item.name }}</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="px-3 py-6 text-sm text-gray-500">Seus bolsos estão vazios.</li>
+            }
+          </ul>
+
+          <div class="w-1/2 p-5 overflow-y-auto">
+            @if (current(); as item) {
+              <div class="flex items-center gap-3 mb-1">
+                <span class="text-3xl text-terminal-green" aria-hidden="true">{{ item.icon }}</span>
+                <h3 class="text-base text-white font-bold">{{ item.name }}</h3>
+              </div>
+              <p class="text-[10px] uppercase tracking-widest text-[#495845] mb-4">{{ categoryLabel(item) }}</p>
+              <p class="text-sm leading-relaxed mb-4">{{ item.description }}</p>
+              @if (examined().has(item.name)) {
+                <p class="text-sm leading-relaxed text-[#8b9c85] border-l-2 border-[#495845] pl-3">{{ item.examine }}</p>
+              } @else {
+                <button
+                  type="button"
+                  (click)="examine(item.name)"
+                  class="px-4 py-2 border border-[#495845] hover:bg-[#2b3028] text-xs uppercase tracking-widest"
+                >
+                  [ Examinar ]
+                </button>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center px-6 py-3 border-t-2 border-[#2b3028]">
+          <span class="text-[10px] text-gray-600 uppercase tracking-widest">Use um item descrevendo a ação livre, ex.: "uso o canivete na fechadura"</span>
+          <button
+            type="button"
+            (click)="close.emit()"
+            class="px-4 py-2 border border-[#495845] hover:bg-[#2b3028] transition-colors text-xs uppercase"
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class InventoryDialogComponent {
+  readonly game = inject(GameService);
+  readonly close = output<void>();
+
+  readonly items = computed(() => this.game.inventory().map(itemDefFor));
+  readonly selected = signal<string | null>(null);
+  readonly examined = signal<ReadonlySet<string>>(new Set());
+
+  readonly current = computed(() => {
+    const items = this.items();
+    return items.find(i => i.name === this.selected()) ?? (items[0] as ItemDef | undefined) ?? null;
+  });
+
+  categoryLabel(item: ItemDef): string {
+    return CATEGORY_LABEL[item.category];
+  }
+
+  examine(name: string): void {
+    this.examined.update(set => new Set([...set, name]));
+  }
+}

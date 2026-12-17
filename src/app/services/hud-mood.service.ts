@@ -1,9 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { GameService } from './game.service';
 import { StoryNode } from '../types/game';
-import storyDataRaw from '../data/storyData.json';
-
-const storyNodes = storyDataRaw.nodes as unknown as Record<string, StoryNode>;
+import { getNode } from '../data/story';
 
 /** Expressões exportadas por tools/pixelart/personagens/sc_hud.py */
 export type HudExpression =
@@ -42,7 +40,7 @@ export class HudMoodService {
   private ultimo = { hp: this.game.stats().hp, sanity: this.game.stats().sanity };
 
   readonly node = computed<StoryNode | null>(() => {
-    return storyNodes[this.game.currentNodeId()] ?? null;
+    return getNode(this.game.currentNodeId());
   });
 
   readonly vento = computed(() => {

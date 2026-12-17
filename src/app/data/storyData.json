@@ -8,36 +8,113 @@
       "imageTenso": "republica-no-butanta-tenso.webp",
       "ambienceTenso": "republica-quarto-tenso.ogg",
       "baseDescription": "Seu quarto está uma bagunça de livros de História e embalagens vazias. Na TV da sala, o noticiário chia sobre a transição para o Plano Real e o sequestro do pai do Romário. A luz amarela do poste ilumina a carta da sua tia-avó Maria sobre a mesa. O papel antigo exala um cheiro de rio e ferrugem. As palavras finais, 'terá que temer nada', parecem pulsar na sua mente. A ideia de ir sozinho dói, mas talvez seja o único jeito de manter a segurança de vocês três.",
+      "variants": [
+        {
+          "when": {
+            "lacksItem": "Carta da Tia Maria"
+          },
+          "text": "A mesa está vazia onde a carta estava. Não existe mais papel, mas as palavras 'terá que temer nada' continuam na sua cabeça, mais nítidas do que quando você as leu. Da sala vem o chiado da TV e o barulho das flexões do Muro; do quarto ao lado, o cheiro de solda da Mecânica."
+        }
+      ],
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "options": [
         {
           "id": "A",
           "text": "Fazer as malas e ir sozinho, sem envolver ninguém.",
-          "nextId": "cap1_rodoviaria_sozinho"
+          "effects": {
+            "set": [
+              "saiu_escondido"
+            ],
+            "party": [],
+            "rel": {
+              "muro": {
+                "tensao": 20
+              },
+              "mecanica": {
+                "tensao": 20
+              }
+            }
+          },
+          "nextId": "cap1_rodoviaria"
         },
         {
           "id": "B",
-          "text": "Ir ao quarto da 'Mecânica' pedir que ela vá com você.",
+          "text": "Ir ao quarto da Mecânica pedir que ela vá com você.",
+          "effects": {
+            "set": [
+              "mecanica_soube"
+            ]
+          },
           "nextId": "cap1_dialogo_mecanica"
         },
         {
           "id": "C",
-          "text": "Ir até a sala avisar o 'Muro' que você precisa dele.",
+          "text": "Ir até a sala avisar o Muro que você precisa dele.",
+          "effects": {
+            "set": [
+              "muro_soube"
+            ]
+          },
           "nextId": "cap1_dialogo_muro"
+        },
+        {
+          "id": "E",
+          "text": "Chamar os dois para a sala e contar tudo de uma vez.",
+          "effects": {
+            "set": [
+              "chamou_os_dois",
+              "muro_soube",
+              "mecanica_soube"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              },
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_sala_trio"
         },
         {
           "id": "D",
           "text": "Amassar a carta, ignorar o aviso e tentar dormir.",
+          "requires": {
+            "hasItem": "Carta da Tia Maria"
+          },
+          "effects": {
+            "set": [
+              "ignorou_a_carta"
+            ]
+          },
           "nextId": "cap1_republica_ignorar"
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O jogador deve decidir se parte sozinho ou busca ajuda. O Mestre (IA) sabe que existe um histórico profundo (e possivelmente romântico/poliamoroso) entre eles, mas a IA DEVE ESPELHAR O TOM DO JOGADOR. Se o jogador for prático e distante, narre lealdade fraternal. Se o jogador for afetuoso, use o 'show, don't tell' para narrar romance sutil.",
+      "fourthOptionConstraints": "O jogador deve decidir se parte sozinho ou busca ajuda. O Mestre (IA) sabe que existe um histórico profundo (e possivelmente romântico/poliamoroso) entre eles, mas a IA DEVE ESPELHAR O TOM DO JOGADOR. Se o jogador for prático e distante, narre lealdade fraternal. Se o jogador for afetuoso, use o 'show, don't tell' para narrar romance sutil. Se o jogador destruir a carta (rasgar, queimar), preencha itemLost com 'Carta da Tia Maria'.",
       "freeActionContext": {
-        "hiddenItems": ["moeda de 1 real esquecida debaixo da cama", "canivete suíço no fundo da gaveta da mesa"],
-        "possibleActions": ["vasculhar o quarto", "ler a carta da tia novamente", "olhar pela janela", "verificar debaixo da cama", "abrir as gavetas", "comer algo das embalagens"],
-        "forbiddenActions": ["usar magia", "voar", "teletransportar", "hackear computador", "usar celular"],
+        "hiddenItems": [
+          "Moeda de 1 Real (esquecida debaixo da cama)",
+          "Canivete suíço (no fundo da gaveta da mesa)"
+        ],
+        "possibleActions": [
+          "vasculhar o quarto",
+          "ler a carta da tia novamente",
+          "olhar pela janela",
+          "verificar debaixo da cama",
+          "abrir as gavetas",
+          "comer algo das embalagens",
+          "rasgar ou queimar a carta"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "voar",
+          "teletransportar",
+          "hackear computador",
+          "usar celular"
+        ],
         "environmentDetails": "Quarto de república universitária bagunçado. Uma cama de solteiro (onde os três já dormiram espremidos diversas vezes), mesa com abajur e pilhas de livros de História, gavetas, janela com vista para a rua."
       }
     },
@@ -46,22 +123,76 @@
       "location": "Quarto da República - O Vazio",
       "image": "republica-no-butanta-tenso.webp",
       "ambience": "republica-quarto-tenso.ogg",
-      "baseDescription": "Você amassa a carta e fecha os olhos. O erro é imediato. As letras dos seus livros de História começam a sumir. As sombras do quarto se alongam de forma antinatural, rastejando pelas paredes. O som da TV na sala 'desliga' em sua mente. O Vazio pune a negação. O ar fica denso, esmagando seus pulmões. Você levanta em pânico, percebendo que precisa ir a Botucatu antes que aquilo devore sua mente.",
+      "baseDescription": "Você amassa a carta e fecha os olhos. O erro é imediato. As letras dos seus livros de História começam a sumir. As sombras do quarto se alongam de forma antinatural, rastejando pelas paredes. O som da TV na sala 'desliga' em sua mente. O ar fica denso, esmagando seus pulmões. Você levanta em pânico, percebendo que precisa ir a Botucatu antes que aquilo devore sua mente.",
+      "onEnter": {
+        "sanity": -10
+      },
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "options": [
         {
           "id": "A",
           "text": "Pegar as malas desesperadamente e correr para a Rodoviária.",
-          "nextId": "cap1_rodoviaria_sozinho"
+          "effects": {
+            "set": [
+              "saiu_escondido"
+            ],
+            "rel": {
+              "muro": {
+                "tensao": 20
+              },
+              "mecanica": {
+                "tensao": 20
+              }
+            }
+          },
+          "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "B",
+          "text": "Bater desesperado na porta da Mecânica.",
+          "effects": {
+            "set": [
+              "mecanica_soube"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_dialogo_mecanica"
+        },
+        {
+          "id": "C",
+          "text": "Correr até a sala, onde o Muro ainda está acordado.",
+          "effects": {
+            "set": [
+              "muro_soube"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_dialogo_muro"
         }
       ],
       "allowFourthOption": true,
       "fourthOptionConstraints": "Ação estritamente punitiva. O jogador sofreu dano de Sanidade por tentar ignorar a narrativa. O sistema deve narrar terror psicológico cósmico se ele tentar resistir novamente.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": ["chorar", "correr", "rezar"],
-        "forbiddenActions": ["voltar a dormir", "ignorar as sombras"],
+        "possibleActions": [
+          "chorar",
+          "correr",
+          "rezar",
+          "desamassar a carta"
+        ],
+        "forbiddenActions": [
+          "voltar a dormir",
+          "ignorar as sombras"
+        ],
         "environmentDetails": "O quarto agora parece um ambiente hostil e claustrofóbico. A sanidade do jogador acabou de ser arranhada."
       }
     },
@@ -73,26 +204,112 @@
       "imageTenso": "mecanica-tenso.webp",
       "ambienceTenso": "mecanica-tenso.ogg",
       "baseDescription": "O quarto cheira a perfume doce e solda de estanho. Ela tira os óculos de proteção.\n\nVOCÊ: Entrega a carta.\n\nEla lê, estala o chiclete e ergue uma sobrancelha.\n\nMECÂNICA: 'Sua tia pirou de vez. Temer nada? Isso cheira a demência senil.'\n\nVOCÊ: Explica que precisa ir.\n\nEla te analisa por alguns segundos, a fachada cética quebrando. Ela se aproxima, tocando seu braço com firmeza. Os olhos escuros suavizam.\n\nMECÂNICA: 'Você não dura um dia sozinho no mato... E eu não vou te deixar ir com a cabeça desse jeito. Me dá cinco minutos pra arrumar a mochila.'",
+      "variants": [
+        {
+          "when": {
+            "lacksItem": "Carta da Tia Maria"
+          },
+          "text": "O quarto cheira a perfume doce e solda de estanho. Ela tira os óculos de proteção.\n\nVOCÊ: Tenta contar o que a carta dizia, sem a carta.\n\nEla estala o chiclete, te medindo como quem mede um delírio.\n\nMECÂNICA: 'Deixa eu ver se entendi. Uma carta que você não tem mais, de uma tia que você mal conhece, mandando você pro meio do mato. É isso?'\n\nVOCÊ: Diz que precisa ir mesmo assim.\n\nEla suspira, joga a chave de boca na bancada.\n\nMECÂNICA: 'Você tá branco igual parede. Não acredito em nada disso, mas não vou te deixar ir sozinho com essa cara. Cinco minutos.'"
+        },
+        {
+          "when": {
+            "flag": "ignorou_a_carta"
+          },
+          "text": "MECÂNICA: 'Você tá tremendo. O que aconteceu lá dentro?'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_soube"
+          },
+          "text": "MECÂNICA: 'E o Muro já sabe, né? Claro que ele soube primeiro.' Ela diz rindo, mas não totalmente.",
+          "mode": "append"
+        }
+      ],
       "orelhaoVisivel": false,
-      "npcsPresentes": ["mecanica"],
+      "npcsPresentes": [
+        "mecanica"
+      ],
       "options": [
         {
           "id": "A",
           "text": "Agradecer com um aceno firme, mantendo o foco na missão, e ir para a Rodoviária.",
-          "nextId": "cap1_rodoviaria_mecanica"
+          "effects": {
+            "joinParty": [
+              "mecanica"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_rodoviaria"
         },
         {
           "id": "B",
           "text": "Dar um sorriso aliviado e feliz pela companhia, e ir para a Rodoviária.",
-          "nextId": "cap1_rodoviaria_mecanica"
+          "effects": {
+            "joinParty": [
+              "mecanica"
+            ],
+            "rel": {
+              "mecanica": {
+                "afeto": 10
+              }
+            }
+          },
+          "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "C",
+          "text": "Chamar o Muro também e conversar com os dois na sala.",
+          "effects": {
+            "set": [
+              "mecanica_soube_primeiro",
+              "muro_soube"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_sala_trio"
+        },
+        {
+          "id": "D",
+          "text": "Agradecer, mas pedir que ela fique. É perigoso demais.",
+          "effects": {
+            "set": [
+              "pediu_mecanica_ficar"
+            ],
+            "rel": {
+              "mecanica": {
+                "afeto": -5,
+                "tensao": 15
+              }
+            }
+          },
+          "result": "MECÂNICA: 'Tá. Vai lá bancar o herói.' Ela coloca os óculos de volta e não olha mais pra você.",
+          "nextId": "cap1_rodoviaria"
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O jogador dita o tom. A IA deve espelhar a ação dele. Se ele agir de forma platônica/urgente, narre uma amizade leal e cética. Se ele for carinhoso (usando a 4ª Opção), responda com intimidade velada e toques sutis. Nunca rotule a relação.",
+      "fourthOptionConstraints": "O jogador dita o tom. A IA deve espelhar a ação dele. Se ele agir de forma platônica/urgente, narre uma amizade leal e cética. Se ele for carinhoso (usando a 4ª Opção), responda com intimidade velada e toques sutis. Nunca rotule a relação. Se o jogador não tem a carta, a Mecânica não pode lê-la.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": ["beijar ela", "abraçar apertado", "fazer carinho", "agradecer distante", "apressar ela"],
-        "forbiddenActions": ["recusar a ajuda dela agora", "atacar"],
+        "possibleActions": [
+          "beijar ela",
+          "abraçar apertado",
+          "fazer carinho",
+          "agradecer distante",
+          "apressar ela"
+        ],
+        "forbiddenActions": [
+          "recusar a ajuda dela agora",
+          "atacar"
+        ],
         "environmentDetails": "Quarto da mecânica, ferramentas, clima de tensão que pode pender para a camaradagem ou para o romance dependendo do jogador."
       }
     },
@@ -104,108 +321,622 @@
       "imageTenso": "sala-tenso.webp",
       "ambienceTenso": "sala-tenso.ogg",
       "baseDescription": "Ele está terminando uma série de flexões na sala.\n\nMURO: 'E aí... Tá pálido', ele diz, percebendo no ato que algo está errado.\n\nVOCÊ: Mostra a carta, tenso.\n\nEle franze a testa, ignorando a poesia macabra, focando apenas no seu estado de alerta.\n\nMURO: 'Que papo de maluco. Essa velha tá te ameaçando?'\n\nVOCÊ: Diz que precisa ir descobrir.\n\nSem questionar a lógica, ele levanta de um salto. O corpo ainda quente do treino diminui o espaço entre vocês.\n\nMURO: 'Fechou. Ninguém mexe com os nossos. Vou pegar minha jaqueta.'",
+      "variants": [
+        {
+          "when": {
+            "lacksItem": "Carta da Tia Maria"
+          },
+          "text": "Ele está terminando uma série de flexões na sala.\n\nMURO: 'E aí... Tá pálido', ele diz, percebendo no ato que algo está errado.\n\nVOCÊ: Conta da carta que não existe mais.\n\nEle não pede prova. Só olha pras suas mãos, que não param quietas.\n\nMURO: 'Não precisa me mostrar papel nenhum. Se você tá com essa cara, é sério.'\n\nEle levanta de um salto.\n\nMURO: 'Fechou. Vou pegar minha jaqueta.'"
+        },
+        {
+          "when": {
+            "flag": "ignorou_a_carta"
+          },
+          "text": "MURO: 'Ô... Você tá suando frio. Respira.' Ele segura seu ombro até sua respiração voltar ao normal.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "mecanica_soube"
+          },
+          "text": "MURO: 'A Mecânica sabe? Ela vai querer ir. Ou vai te chamar de doido. Ou os dois.'",
+          "mode": "append"
+        }
+      ],
       "orelhaoVisivel": false,
-      "npcsPresentes": ["ed_fisica"],
+      "npcsPresentes": [
+        "muro"
+      ],
       "options": [
         {
           "id": "A",
           "text": "Dar um tapa no ombro dele, selando a parceria, e partir para a Rodoviária.",
-          "nextId": "cap1_rodoviaria_muro"
+          "effects": {
+            "joinParty": [
+              "muro"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_rodoviaria"
         },
         {
           "id": "B",
-          "text": "abraçar ele num momento de vulnerabilidade e alívio, e partir.",
-          "nextId": "cap1_rodoviaria_muro"
+          "text": "Abraçar ele num momento de vulnerabilidade e alívio, e partir.",
+          "effects": {
+            "joinParty": [
+              "muro"
+            ],
+            "rel": {
+              "muro": {
+                "afeto": 10
+              }
+            }
+          },
+          "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "C",
+          "text": "Bater na porta da Mecânica e chamar ela pra sala também.",
+          "effects": {
+            "set": [
+              "muro_soube_primeiro",
+              "mecanica_soube"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              }
+            }
+          },
+          "nextId": "cap1_sala_trio"
+        },
+        {
+          "id": "D",
+          "text": "Pedir que ele fique. Alguém precisa cuidar da república.",
+          "effects": {
+            "set": [
+              "pediu_muro_ficar"
+            ],
+            "rel": {
+              "muro": {
+                "afeto": -5,
+                "tensao": 15
+              }
+            }
+          },
+          "result": "O Muro fica parado no meio da sala, a jaqueta na mão. MURO: '...Tá. Liga quando chegar.' Ele não pergunta mais nada.",
+          "nextId": "cap1_rodoviaria"
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O jogador controla a proximidade. A IA deve narrar baseada no input. Se o jogador escolher distância/camaradagem (arquétipo 'bro'), a IA descreve lealdade fraternal. Se o jogador escolher contato íntimo/vulnerável na 4ª Opção, a IA responde com proteção devota e possessiva. Não use rótulos.",
+      "fourthOptionConstraints": "O jogador controla a proximidade. A IA deve narrar baseada no input. Se o jogador escolher distância/camaradagem (arquétipo 'bro'), a IA descreve lealdade fraternal. Se o jogador escolher contato íntimo/vulnerável na 4ª Opção, a IA responde com proteção devota e possessiva. Não use rótulos. Se o jogador não tem a carta, o Muro não pode lê-la.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": ["tocar o rosto dele", "abraçar forte", "bater no ombro", "agradecer seco"],
-        "forbiddenActions": ["desistir de ir"],
+        "possibleActions": [
+          "tocar o rosto dele",
+          "abraçar forte",
+          "bater no ombro",
+          "agradecer seco"
+        ],
+        "forbiddenActions": [
+          "desistir de ir"
+        ],
         "environmentDetails": "Sala bagunçada, TV ligada, cheiro de suor. A atmosfera é de proteção incondicional que se molda à vontade do jogador."
       }
     },
-    "cap1_rodoviaria_sozinho": {
-      "id": "cap1_rodoviaria_sozinho",
+    "cap1_sala_trio": {
+      "id": "cap1_sala_trio",
+      "location": "Sala da República",
+      "image": "sala.webp",
+      "ambience": "sala.ogg",
+      "imageTenso": "sala-tenso.webp",
+      "ambienceTenso": "sala-tenso.ogg",
+      "baseDescription": "Os três na sala, como em tantas madrugadas. O Muro senta no braço do sofá; a Mecânica fica de pé, encostada no batente, de braços cruzados. A TV continua falando do sequestro, mas ninguém olha pra ela.\n\nVocê abre a carta sobre a mesa de centro. O Muro lê por cima do seu ombro; a Mecânica finge que não está lendo.\n\nMECÂNICA: 'Demência. A velha tá sozinha no mato e quer companhia.'\nMURO: 'E se não for? Ele tá com medo. Isso basta.'\nMECÂNICA: 'Basta pra quê? Pra largar a faculdade e ir pro meio do nada atrás de uma carta?'\n\nOs dois olham pra você.",
+      "variants": [
+        {
+          "when": {
+            "lacksItem": "Carta da Tia Maria"
+          },
+          "text": "Os três na sala, como em tantas madrugadas. O Muro senta no braço do sofá; a Mecânica fica de pé, encostada no batente, de braços cruzados.\n\nVocê tenta contar o que estava escrito, mas sem o papel as palavras soam como delírio. 'Terá que temer nada.' Dito em voz alta, parece frase de filme ruim.\n\nMECÂNICA: 'Uma carta que ninguém viu. Ótimo.'\nMURO: 'Ele não ia inventar isso.'\nMECÂNICA: 'Não disse que inventou. Disse que ninguém viu.'\n\nOs dois olham pra você."
+        },
+        {
+          "when": {
+            "flag": "mecanica_soube_primeiro"
+          },
+          "text": "MURO: 'Ah, então eu sou o segundo a saber?' Ele sorri, mas cruza os braços.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_soube_primeiro"
+          },
+          "text": "MECÂNICA: 'Chamou o armário primeiro. Normal.' Ela não sorri.",
+          "mode": "append"
+        }
+      ],
+      "onEnter": {
+        "set": [
+          "reuniu_o_trio",
+          "trio_discutiu"
+        ],
+        "rel": {
+          "muro": {
+            "tensao": 5
+          },
+          "mecanica": {
+            "tensao": 5
+          }
+        }
+      },
+      "orelhaoVisivel": false,
+      "npcsPresentes": [
+        "muro",
+        "mecanica"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Mostrar a carta para os dois, linha por linha.",
+          "requires": {
+            "hasItem": "Carta da Tia Maria"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "mostrou_carta_trio"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 15
+              },
+              "mecanica": {
+                "confianca": 15
+              }
+            }
+          },
+          "result": "Você lê em voz alta. Quando chega em 'terá que temer nada', a luz do abajur pisca uma vez. A Mecânica descruza os braços sem perceber. O Muro chega mais perto de você."
+        },
+        {
+          "id": "B",
+          "text": "Contar de memória, com detalhes, o que a carta dizia.",
+          "requires": {
+            "lacksItem": "Carta da Tia Maria"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "contou_de_memoria"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 8
+              },
+              "mecanica": {
+                "confianca": 8
+              }
+            }
+          },
+          "result": "Você descreve a letra trêmula, o cheiro de rio e ferrugem, a última frase escrita com força. A Mecânica para de mascar o chiclete. Não é prova, mas é detalhe demais pra ser mentira."
+        },
+        {
+          "id": "C",
+          "text": "Conversar com o Muro.",
+          "dialogueTarget": "muro"
+        },
+        {
+          "id": "D",
+          "text": "Conversar com a Mecânica.",
+          "dialogueTarget": "mecanica"
+        },
+        {
+          "id": "E",
+          "text": "Apaziguar a discussão: 'Os dois têm razão.'",
+          "requires": {
+            "flag": "trio_discutiu",
+            "notFlag": "tomou_partido"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "trio_apaziguado"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5,
+                "tensao": -10
+              },
+              "mecanica": {
+                "confianca": 5,
+                "tensao": -10
+              }
+            }
+          },
+          "result": "Você diz que pode ser loucura e pode não ser, e que é exatamente por isso que não quer ir sozinho. O silêncio que vem depois é menos pesado."
+        },
+        {
+          "id": "F",
+          "text": "Dar razão ao Muro: 'Não dá pra esperar. Vamos agora.'",
+          "requires": {
+            "flag": "trio_discutiu",
+            "notFlag": "tomou_partido"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "tomou_partido",
+              "ficou_do_lado_do_muro"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 10,
+                "afeto": 5
+              },
+              "mecanica": {
+                "tensao": 15
+              }
+            }
+          },
+          "result": "O Muro bate a mão no joelho, decidido. A Mecânica revira os olhos. MECÂNICA: 'Claro. Força bruta, zero plano.'"
+        },
+        {
+          "id": "G",
+          "text": "Dar razão à Mecânica: 'Ela tá certa. A gente precisa de um plano.'",
+          "requires": {
+            "flag": "trio_discutiu",
+            "notFlag": "tomou_partido"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "tomou_partido",
+              "ficou_do_lado_da_mecanica"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 10,
+                "afeto": 5
+              },
+              "muro": {
+                "tensao": 15
+              }
+            }
+          },
+          "result": "A Mecânica puxa um caderno e começa a listar o que levar. O Muro bufa. MURO: 'Lista de compras. Enquanto a tia dele some.'"
+        },
+        {
+          "id": "H",
+          "text": "\"Vamos os três.\"",
+          "requires": {
+            "rel": {
+              "muro": {
+                "confianca": ">=50",
+                "tensao": "<70"
+              },
+              "mecanica": {
+                "confianca": ">=50",
+                "tensao": "<70"
+              }
+            }
+          },
+          "lockedHint": "Eles ainda não confiam o bastante nessa história.",
+          "effects": {
+            "party": [
+              "muro",
+              "mecanica"
+            ],
+            "set": [
+              "foram_os_tres"
+            ]
+          },
+          "result": "O Muro já está de jaqueta. A Mecânica joga uma mochila no ombro. MECÂNICA: 'Se for golpe da velha, a passagem de volta é por sua conta.'",
+          "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "I",
+          "text": "Ir só com o Muro. A Mecânica fica.",
+          "effects": {
+            "party": [
+              "muro"
+            ],
+            "set": [
+              "mecanica_ficou"
+            ],
+            "rel": {
+              "mecanica": {
+                "afeto": -5,
+                "tensao": 20
+              },
+              "muro": {
+                "afeto": 5
+              }
+            }
+          },
+          "result": "A Mecânica dá de ombros, fingindo que não liga. Quando vocês saem, a porta do quarto dela bate com força.",
+          "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "J",
+          "text": "Ir só com a Mecânica. O Muro fica.",
+          "effects": {
+            "party": [
+              "mecanica"
+            ],
+            "set": [
+              "muro_ficou"
+            ],
+            "rel": {
+              "muro": {
+                "afeto": -5,
+                "tensao": 20
+              },
+              "mecanica": {
+                "afeto": 5
+              }
+            }
+          },
+          "result": "O Muro abre a boca, fecha. MURO: '...Cuida dele.' A Mecânica não responde, mas segura a porta pra você passar.",
+          "nextId": "cap1_rodoviaria"
+        },
+        {
+          "id": "K",
+          "text": "Esperar os dois dormirem e sair escondido de madrugada.",
+          "effects": {
+            "party": [],
+            "set": [
+              "abandonou_os_dois",
+              "saiu_escondido"
+            ],
+            "rel": {
+              "muro": {
+                "tensao": 30,
+                "afeto": -10
+              },
+              "mecanica": {
+                "tensao": 30,
+                "afeto": -10
+              }
+            }
+          },
+          "nextId": "cap1_rodoviaria"
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Os dois estão na sala ao mesmo tempo e discordam: a Mecânica acha que é demência da tia, o Muro quer ir agora. A IA deve narrar a reação DOS DOIS a qualquer ação do jogador, um podendo reagir ao outro. Ciúme e cumplicidade entre os três são sutis, nunca rotulados. Se o jogador não tem a carta, ninguém pode lê-la.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "abraçar os dois",
+          "segurar a mão de um deles",
+          "fazer uma piada pra quebrar o clima",
+          "pedir silêncio",
+          "mostrar o canivete",
+          "ligar a TV mais alto"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "agredir um dos dois"
+        ],
+        "environmentDetails": "Sala da república de madrugada. Sofá velho, mesa de centro com cinzeiro, TV de tubo ligada no jornal. Os três têm uma intimidade antiga e implícita; a discussão é de quem se importa."
+      }
+    },
+    "cap1_rodoviaria": {
+      "id": "cap1_rodoviaria",
       "location": "Terminal Rodoviário Tietê",
-      "baseDescription": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. O peso de ter saído escondido, deixando-os para trás, te atinge. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve.",
+      "baseDescription": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve.",
+      "variants": [
+        {
+          "when": {
+            "partySize": "==0"
+          },
+          "text": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. O peso de ter saído sozinho te atinge no meio da multidão. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve."
+        },
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "O terminal está um caos, mas vocês três abrem caminho como sempre fizeram nas festas da USP: o Muro na frente carregando as malas, a Mecânica atrás vigiando os bolsos de todo mundo, você no meio. A TV do bar fala do sequestro do pai do Romário. Perto de um Orelhão da Telesp, a Mecânica murmura: 'Espero que essa tia seja rica mesmo.' O Muro ri pela primeira vez na noite."
+        },
+        {
+          "when": {
+            "inParty": "muro"
+          },
+          "text": "Você está na rodoviária com o Muro. Ele carrega as malas sem esforço, assumindo a postura de um guarda-costas estóico na multidão, nunca se afastando muito de você. A TV do bar fala do sequestro do pai do Romário. Um Orelhão da Telesp está livre próximo ao guichê."
+        },
+        {
+          "when": {
+            "inParty": "mecanica"
+          },
+          "text": "Você chegou à rodoviária com a Mecânica. Em público, a postura dela é distante e vigilante, observando o ambiente enquanto masca chiclete. A TV fala sobre o sequestro do pai do Romário. Perto de um Orelhão da Telesp, ela murmura para você: 'Espero que essa tia seja rica mesmo.'"
+        },
+        {
+          "when": {
+            "flag": "abandonou_os_dois"
+          },
+          "text": "Você imagina os dois acordando na república e achando seu quarto vazio.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "any": [
+              {
+                "flag": "pediu_mecanica_ficar"
+              },
+              {
+                "flag": "pediu_muro_ficar"
+              }
+            ],
+            "partySize": "==0"
+          },
+          "text": "Você pediu que ficassem para protegê-los. Agora, no meio desse barulho, isso parece só uma desculpa.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "mecanica_ficou",
+            "inParty": "muro"
+          },
+          "text": "O Muro olha pro orelhão duas vezes. MURO: 'Ela vai ficar puta com a gente.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_ficou",
+            "inParty": "mecanica"
+          },
+          "text": "MECÂNICA: 'O Muro ia ser útil pra carregar mala. Só isso.' Ela não convence nem a si mesma.",
+          "mode": "append"
+        }
+      ],
       "orelhaoVisivel": true,
-      "npcsPresentes": ["cambistas", "passageiros"],
+      "npcsPresentes": [
+        "cambistas",
+        "passageiros"
+      ],
       "options": [
         {
           "id": "A",
           "text": "(Tutorial) Gastar uma ficha, ligar para seu irmão caçula e deixar um relato de onde está indo.",
-          "nextId": "cap1_posto_gasolina"
+          "requires": {
+            "tokens": ">=1"
+          },
+          "lockedHint": "Você não tem mais fichas.",
+          "stay": true,
+          "effects": {
+            "tokens": -1,
+            "set": [
+              "ligou_pro_irmao"
+            ]
+          },
+          "result": "Seu irmão atende no terceiro toque, sonolento. Você conta tudo: a carta, Botucatu, a vila da Tia Maria. Ele anota. Antes de desligar, você diz: 'Se eu não ligar de volta, vem atrás.' Silêncio do outro lado. Depois, só o 'tu-tu-tu' da ficha acabando."
         },
         {
           "id": "B",
-          "text": "Encarar a fila das passagens ignorando o Orelhão.",
+          "text": "Pedir para a Mecânica usar sua lábia para furar a fila da passagem.",
+          "requires": {
+            "inParty": "mecanica"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "furou_fila"
+            ],
+            "stamina": 10,
+            "rel": {
+              "mecanica": {
+                "afeto": 3
+              }
+            }
+          },
+          "result": "Em dois minutos ela convence um senhor de que vocês vão perder o enterro da avó. Vocês embarcam primeiro, com os melhores lugares e fôlego de sobra."
+        },
+        {
+          "id": "C",
+          "text": "Pedir para o Muro usar sua presença para afastar os cambistas.",
+          "requires": {
+            "inParty": "muro"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "afastou_cambistas"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 3
+              }
+            }
+          },
+          "result": "O Muro só fica parado ao seu lado. Os cambistas encontram outra pessoa pra incomodar. Um deles, saindo, cospe no chão e diz baixinho: 'Botucatu? Lá não tem nada, não.'"
+        },
+        {
+          "id": "D",
+          "text": "Usar uma ficha para ligar para a república.",
+          "requires": {
+            "partySize": "==0",
+            "tokens": ">=1",
+            "notFlag": "ligou_republica"
+          },
+          "effects": {
+            "tokens": -1,
+            "set": [
+              "ligou_republica"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "rel": {
+                  "muro": {
+                    "tensao": "<40"
+                  }
+                }
+              },
+              "effects": {
+                "joinParty": [
+                  "muro"
+                ],
+                "set": [
+                  "muro_veio_atras"
+                ]
+              },
+              "result": "Quem atende é o Muro, com a voz rouca de sono. Você não precisa explicar muito. MURO: 'Fica aí. Não sai daí.' Quarenta minutos depois ele aparece no terminal, a jaqueta por cima do pijama."
+            },
+            {
+              "when": {
+                "rel": {
+                  "mecanica": {
+                    "tensao": "<40"
+                  }
+                }
+              },
+              "effects": {
+                "joinParty": [
+                  "mecanica"
+                ],
+                "set": [
+                  "mecanica_veio_atras"
+                ]
+              },
+              "result": "A Mecânica atende. Ela escuta tudo calada e desliga sem se despedir. Meia hora depois, ela desce de um táxi com a mochila nas costas. MECÂNICA: 'Não comenta nada.'"
+            },
+            {
+              "result": "O telefone toca no vazio da república. Uma, duas, dez vezes. Ninguém atende. Talvez estejam dormindo. Talvez estejam com raiva demais pra atender."
+            }
+          ],
+          "stay": true
+        },
+        {
+          "id": "E",
+          "text": "Encarar a fila, comprar a passagem e embarcar para Botucatu.",
           "nextId": "cap1_posto_gasolina"
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O jogador está na rodoviária caótica. Está sozinho. Magia não existe. Ações que atrasem demais a viagem drenam sanidade.",
+      "fourthOptionConstraints": "O jogador está na rodoviária caótica, com o grupo indicado no estado do mundo. A IA deve manter cada companheiro coerente com a relação atual: em público (1994), a Mecânica é contida e o Muro age como cão de guarda; carinho discreto é correspondido de forma sutil. Magia não existe. Ações que atrasem demais a viagem drenam sanidade.",
       "freeActionContext": {
-        "hiddenItems": ["jornal dobrado no banco com manchete sobre desaparecimentos em Botucatu"],
-        "possibleActions": ["observar o noticiário na TV", "comprar um café", "verificar o horário do ônibus", "ir ao banheiro"],
-        "forbiddenActions": ["usar magia", "roubar alguém", "agredir passageiros", "usar celular"],
+        "hiddenItems": [
+          "Jornal dobrado (num banco, com manchete sobre desaparecimentos em Botucatu)"
+        ],
+        "possibleActions": [
+          "observar o noticiário na TV",
+          "comprar um café",
+          "verificar o horário do ônibus",
+          "ir ao banheiro",
+          "procurar algo pra ler nos bancos"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "roubar alguém",
+          "agredir passageiros",
+          "usar celular",
+          "abandonar um companheiro"
+        ],
         "environmentDetails": "Terminal Rodoviário do Tietê, anos 90. Barulho ensurdecedor, cheiro de diesel."
-      }
-    },
-    "cap1_rodoviaria_mecanica": {
-      "id": "cap1_rodoviaria_mecanica",
-      "location": "Terminal Rodoviário Tietê",
-      "baseDescription": "Você viajou para a rodoviária com a Mecânica. Em público, a postura dela é distante e vigilante na multidão, observando o ambiente enquanto masca chiclete. A TV fala sobre o sequestro do pai do Romário. Perto de um Orelhão da Telesp, ela murmura para você: 'Espero que essa tia seja rica mesmo'.",
-      "orelhaoVisivel": true,
-      "npcsPresentes": ["mecanica", "cambistas", "passageiros"],
-      "options": [
-        {
-          "id": "A",
-          "text": "(Tutorial) Gastar uma ficha, ligar para seu irmão caçula e deixar um relato.",
-          "nextId": "cap1_posto_gasolina"
-        },
-        {
-          "id": "B",
-          "text": "Pedir para ela usar sua sagacidade para furar a fila da passagem.",
-          "nextId": "cap1_posto_gasolina"
-        }
-      ],
-      "allowFourthOption": true,
-      "fourthOptionConstraints": "A IA deve manter a postura da Mecânica coerente com o nível de intimidade que o jogador estabeleceu no quarto. Em público (1994), ela é contida, mas se o jogador tentar contato afetuoso discreto, ela corresponderá de forma sutil. Se o jogador for apenas prático, ela será apenas uma aliada sagaz.",
-      "freeActionContext": {
-        "hiddenItems": ["jornal dobrado no banco com manchete sobre desaparecimentos em Botucatu"],
-        "possibleActions": ["pedir pra Mecânica furar a fila", "segurar a mão dela discretamente", "comprar um café", "vigiar as malas"],
-        "forbiddenActions": ["usar magia", "abandonar a Mecânica", "usar celular"],
-        "environmentDetails": "Caos da rodoviária, anos 90. Proteção e cumplicidade."
-      }
-    },
-    "cap1_rodoviaria_muro": {
-      "id": "cap1_rodoviaria_muro",
-      "location": "Terminal Rodoviário Tietê",
-      "baseDescription": "Você está na rodoviária com o Muro. Ele carrega as malas sem esforço, assumindo a postura de um guarda-costas estóico na multidão, nunca se afastando muito de você. Um Orelhão da Telesp está livre próximo ao guichê.",
-      "orelhaoVisivel": true,
-      "npcsPresentes": ["muro", "cambistas", "passageiros"],
-      "options": [
-        {
-          "id": "A",
-          "text": "(Tutorial) Gastar uma ficha, ligar para seu irmão caçula e deixar um relato.",
-          "nextId": "cap1_posto_gasolina"
-        },
-        {
-          "id": "B",
-          "text": "Pedir para o Muro usar sua presença para intimidar os cambistas e pegar a passagem.",
-          "nextId": "cap1_posto_gasolina"
-        }
-      ],
-      "allowFourthOption": true,
-      "fourthOptionConstraints": "A IA deve espelhar o tratamento do jogador. Em público (1994), o Muro age como um 'cão de guarda' ou irmão mais velho. Se o jogador flertar ou buscar contato íntimo oculto, ele corresponde com proteção possessiva e discreta. Se o jogador for prático, narre apenas a segurança da força bruta dele.",
-      "freeActionContext": {
-        "hiddenItems": ["jornal dobrado no banco com manchete sobre desaparecimentos em Botucatu"],
-        "possibleActions": ["pedir pro Muro abrir caminho", "tocar no braço dele para acalmá-lo", "comprar lanche"],
-        "forbiddenActions": ["usar magia", "abandonar o Muro", "brigar", "usar celular"],
-        "environmentDetails": "Caos na rodoviária. A imponência do parceiro oferece segurança."
       }
     },
     "cap1_posto_gasolina": {
@@ -216,38 +947,194 @@
       "imageTenso": "posto-de-gasolina-tenso.webp",
       "ambienceTenso": "posto-de-gasolina-tenso.ogg",
       "baseDescription": "O ônibus deixa vocês em um posto de gasolina poeirento no início de uma estrada de terra batida. É o fim da linha. O cheiro de diesel se mistura com o ar abafado. Ao perguntar no balcão sobre uma carroça para a vila da Tia Maria, o vendedor para de limpar o balcão. O olhar dele esvazia completamente. Com movimentos robóticos e tom anestesiado, ele repete: 'Olha... não gostaria de ir lá, não. O carroceiro deixa vocês lá perto. Mas tem nada lá. Cês vão ver, tem nada lá.'",
+      "variants": [
+        {
+          "when": {
+            "partySize": "==0"
+          },
+          "text": "O ônibus te deixa em um posto de gasolina poeirento no início de uma estrada de terra batida. É o fim da linha. O cheiro de diesel se mistura com o ar abafado. Ao perguntar no balcão sobre uma carroça para a vila da Tia Maria, o vendedor para de limpar o balcão. O olhar dele esvazia completamente. Com movimentos robóticos e tom anestesiado, ele repete: 'Olha... não gostaria de ir lá, não. O carroceiro deixa você lá perto. Mas tem nada lá. Cê vai ver, tem nada lá.'"
+        },
+        {
+          "when": {
+            "flag": "afastou_cambistas"
+          },
+          "text": "É a mesma frase do cambista da rodoviária. Palavra por palavra.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "hasItem": "Jornal dobrado"
+          },
+          "text": "Você lembra da nota no jornal: moradores 'foram embora por vontade própria'.",
+          "mode": "append"
+        }
+      ],
       "orelhaoVisivel": false,
-      "npcsPresentes": ["vendedor_posto", "carroceiro"],
+      "npcsPresentes": [
+        "vendedor_posto",
+        "carroceiro"
+      ],
       "options": [
         {
           "id": "A",
-          "text": "Subir na carroça em silêncio, ignorando o comportamento bizarro.",
-          "nextId": "cap1_a_descida"
+          "text": "Pressionar o vendedor: 'Como assim tem nada lá?'",
+          "once": true,
+          "stay": true,
+          "result": "VENDEDOR: 'Tem nada lá.' Ele sorri, mas o sorriso não chega aos olhos. Ele não pisca. Você conta até trinta e ele continua sem piscar."
         },
         {
           "id": "B",
-          "text": "Pressionar o vendedor: 'Como assim tem nada lá?'",
+          "text": "Deixar a Mecânica observar o vendedor de perto.",
+          "requires": {
+            "inParty": "mecanica"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "mecanica_viu_o_vendedor"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "result": "Ela se debruça no balcão, finge pedir um chiclete, e volta mais pálida do que foi. MECÂNICA (baixinho): 'O relógio dele parou. E o dele não é de corda.' Pela primeira vez, ela não tem uma explicação."
+        },
+        {
+          "id": "C",
+          "text": "Deixar o Muro tentar sacudir o vendedor de volta à realidade.",
+          "requires": {
+            "inParty": "muro"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "muro_sacudiu_vendedor"
+            ],
+            "sanity": -3
+          },
+          "result": "O Muro segura o homem pelos ombros. O corpo do vendedor não resiste, não reage, não pesa o que deveria pesar. O Muro solta rápido, limpando as mãos na bermuda. MURO: 'Ele tá oco, cara.'"
+        },
+        {
+          "id": "D",
+          "text": "Subir na carroça e seguir para a vila.",
           "nextId": "cap1_a_descida"
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "Qualquer tentativa de diálogo lógico com o vendedor falha. O cérebro dele está bloqueando o trauma do Vazio. Ele apenas repetirá 'Tem nada lá' em loop. A viagem de carroça é inevitável.",
+      "fourthOptionConstraints": "Qualquer tentativa de diálogo lógico com o vendedor falha. O cérebro dele está bloqueando o trauma. Ele apenas repetirá 'Tem nada lá' em loop. A viagem de carroça é inevitável.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": ["observar o comportamento do npc", "tentar acalmar o npc", "entrar na carroça"],
-        "forbiddenActions": ["atacar o npc", "chamar polícia"],
-        "environmentDetails": "Fim de tarde. A transição entre o mundo normal e a anomalia do Vazio. O NPC está em estado de dissociação psicológica."
+        "possibleActions": [
+          "observar o comportamento do npc",
+          "tentar acalmar o npc",
+          "entrar na carroça",
+          "comprar algo no balcão"
+        ],
+        "forbiddenActions": [
+          "atacar o npc",
+          "chamar polícia"
+        ],
+        "environmentDetails": "Fim de tarde. A transição entre o mundo normal e a anomalia. O NPC está em estado de dissociação psicológica."
       }
     },
     "cap1_a_descida": {
       "id": "cap1_a_descida",
       "location": "Estrada de Terra - Limite da Vila",
-      "baseDescription": "A carroça para abruptamente. O cavalo refuga, paralisado de terror, e o carroceiro faz um sinal frenético para que desçam. O sol cai de uma vez. A estrada de terra escurece. De repente, os sons dos grilos e do vento não apenas param, mas parecem deixar de existir. A ausência de estímulos esmaga seus tímpanos. O Vazio é absoluto. Apenas uma luz fraca brilha no fim da rua principal da vila abandonada.",
+      "baseDescription": "A carroça para abruptamente. O cavalo refuga, paralisado de terror, e o carroceiro faz um sinal frenético para que desçam. O sol cai de uma vez. A estrada de terra escurece. De repente, os sons dos grilos e do vento não apenas param, mas parecem deixar de existir. A ausência de estímulos esmaga seus tímpanos. Apenas uma luz fraca brilha no fim da rua principal da vila abandonada.",
+      "variants": [
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "No escuro, você sente o ombro do Muro encostar no seu, e os dedos da Mecânica agarrando a manga da sua jaqueta. Ninguém fala nada. Ninguém precisa.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "muro"
+          },
+          "text": "O Muro se coloca entre você e a escuridão, como se ela pudesse ser empurrada.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica acende o isqueiro. A chama está lá, mas não ilumina nada ao redor. Ela fecha o isqueiro devagar.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0"
+          },
+          "text": "Você está sozinho. Pela primeira vez, isso pesa mais do que o escuro.",
+          "mode": "append"
+        }
+      ],
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "options": [
         {
           "id": "A",
+          "text": "Segurar a mão do Muro.",
+          "requires": {
+            "inParty": "muro"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "segurou_maos_na_descida"
+            ],
+            "sanity": 5,
+            "rel": {
+              "muro": {
+                "afeto": 5
+              }
+            }
+          },
+          "result": "A mão dele é enorme e está quente. Ele aperta de volta, uma vez, firme. É a única coisa que parece existir de verdade por aqui."
+        },
+        {
+          "id": "D",
+          "text": "Segurar a mão da Mecânica.",
+          "requires": {
+            "inParty": "mecanica"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "segurou_maos_na_descida"
+            ],
+            "sanity": 5,
+            "rel": {
+              "mecanica": {
+                "afeto": 5
+              }
+            }
+          },
+          "result": "Ela não diz nada, não faz piada. Só entrelaça os dedos nos seus e não solta."
+        },
+        {
+          "id": "B",
+          "text": "Reler a carta à luz que ainda resta.",
+          "requires": {
+            "hasItem": "Carta da Tia Maria"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "releu_carta_na_descida"
+            ],
+            "sanity": 5
+          },
+          "result": "As letras estão lá, todas. Ler em voz alta, mesmo baixinho, faz o silêncio recuar um passo."
+        },
+        {
+          "id": "C",
           "text": "Dar o primeiro passo na escuridão em direção à vila. (Fim do Capítulo 1)",
           "nextId": "cap2_start"
         }
@@ -256,9 +1143,194 @@
       "fourthOptionConstraints": "O ambiente suprime a ação. Tentar usar lanternas resulta na luz sendo 'engolida' pela escuridão. O jogador não pode voltar; o cavalo fugiu.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": ["dar as mãos ao companheiro", "respirar fundo", "caminhar para frente"],
-        "forbiddenActions": ["voltar para o posto", "fazer barulho alto"],
+        "possibleActions": [
+          "dar as mãos ao companheiro",
+          "respirar fundo",
+          "caminhar para frente"
+        ],
+        "forbiddenActions": [
+          "voltar para o posto",
+          "fazer barulho alto"
+        ],
         "environmentDetails": "Escuridão opressiva. O conceito de som e eco não funciona mais. O peso existencial drena a Sanidade gradualmente."
+      }
+    },
+    "cap2_start": {
+      "id": "cap2_start",
+      "location": "Vila da Tia Maria",
+      "baseDescription": "Fim do Capítulo 1.\n\nO Capítulo 2 ainda está sendo escrito. O que você fez até aqui ficou guardado e vai pesar quando a vila acordar.",
+      "variants": [
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "Vocês três entram na vila juntos.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "muro"
+          },
+          "text": "Você entra na vila com o Muro.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "mecanica"
+          },
+          "text": "Você entra na vila com a Mecânica.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0"
+          },
+          "text": "Você entra na vila sozinho.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "lacksItem": "Carta da Tia Maria"
+          },
+          "text": "A carta não está mais com você. A tia vai perguntar por ela.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "ligou_pro_irmao"
+          },
+          "text": "Em São Paulo, seu irmão guarda um papel com o nome de Botucatu.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notFlag": "ligou_pro_irmao"
+          },
+          "text": "Ninguém em São Paulo sabe para onde você foi.",
+          "mode": "append"
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "A",
+          "text": "Voltar ao menu.",
+          "nextId": "__menu__"
+        }
+      ],
+      "allowFourthOption": false,
+      "fourthOptionConstraints": "",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [],
+        "forbiddenActions": [],
+        "environmentDetails": ""
+      }
+    },
+    "cap1_delegacia": {
+      "id": "cap1_delegacia",
+      "location": "Delegacia do Butantã",
+      "baseDescription": "Três dias sem notícia. O plantonista mal levanta os olhos do jornal: com o sequestro do pai do Romário, ninguém tem tempo para um estudante sumido. 'Universitário some, depois aparece. Volta amanhã.' Você sai com o revólver raspado do seu pai pesando na mochila e nenhuma pista.",
+      "variants": [
+        {
+          "when": {
+            "flag": "ligou_pro_irmao"
+          },
+          "text": "Três dias sem notícia. O plantonista mal levanta os olhos do jornal: com o sequestro do pai do Romário, ninguém tem tempo para um estudante sumido. Mas você não precisa deles. No bolso, as anotações da ligação: Botucatu, a vila da Tia Maria, o posto no fim da linha. E a frase que ele disse antes da ficha acabar: 'Se eu não ligar de volta, vem atrás.'"
+        }
+      ],
+      "orelhaoVisivel": true,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "A",
+          "text": "Pegar o primeiro ônibus para Botucatu.",
+          "requires": {
+            "flag": "ligou_pro_irmao"
+          },
+          "nextId": "cap1_posto_gasolina"
+        },
+        {
+          "id": "B",
+          "text": "Ir à república perguntar aos amigos dele.",
+          "requires": {
+            "notFlag": "ligou_pro_irmao"
+          },
+          "stay": true,
+          "effects": {
+            "set": [
+              "cacula_foi_a_republica"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "any": [
+                  {
+                    "flag": "mecanica_ficou"
+                  },
+                  {
+                    "flag": "pediu_mecanica_ficar"
+                  }
+                ]
+              },
+              "effects": {
+                "joinParty": [
+                  "mecanica"
+                ]
+              },
+              "result": "A Mecânica abre a porta antes de você bater. Ela fala 'Botucatu' como quem cospe uma palavra que machuca. 'Eu devia ter ido com ele.'"
+            },
+            {
+              "when": {
+                "any": [
+                  {
+                    "flag": "muro_ficou"
+                  },
+                  {
+                    "flag": "pediu_muro_ficar"
+                  }
+                ]
+              },
+              "effects": {
+                "joinParty": [
+                  "muro"
+                ]
+              },
+              "result": "O Muro está sentado na escada da república, a jaqueta no colo. 'Botucatu. Ele pediu pra eu ficar. Eu fiquei.' Ele levanta. 'Agora chega.'"
+            },
+            {
+              "result": "A república está vazia. Na mesa do quarto dele, presa debaixo de um livro de História, uma folha com uma palavra rabiscada várias vezes: Botucatu."
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "text": "Seguir a pista de Botucatu.",
+          "requires": {
+            "flag": "cacula_foi_a_republica"
+          },
+          "nextId": "cap1_posto_gasolina"
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "O jogador agora é o Caçula: mais forte e menos investigativo que o irmão. Ele não sabe nada do sobrenatural. Só sabe o que o irmão contou na ligação (veja os fatos do mundo).",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "insistir com o plantonista",
+          "olhar o mural de desaparecidos",
+          "usar o orelhão"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "atirar em alguém"
+        ],
+        "environmentDetails": "Delegacia lotada e indiferente, São Paulo, maio de 1994."
       }
     }
   }

@@ -1,0 +1,235 @@
+/**
+ * Motor da história: lê o estado do mundo e decide o que cada cena mostra e o que cada escolha muda.
+ * Só funções puras, sem Angular: recebe um EngineState e devolve um novo (nunca altera o original).
+ */
+import type { StoryNode, StoryOption } from '../types/game';
+import type {
+  Comparison, Condition, Effects, RelAxis, Relationship, StatKey, WorldState,
+} from '../types/world';
+
+export type EngineStats = Record<StatKey, number> & { maxHp: number };
+
+export type EngineState = {
+  world: WorldState;
+  inventory: string[];
+  stats: EngineStats;
+  tokens: number;
+};
+
+export type VisibleOption = { option: StoryOption; locked: boolean };
+
+export type ChoiceResult = {
+  state: EngineState;
+  /** Linhas para a narrativa (resultado da escolha). */
+  log: string[];
+  /** Próxima cena, ou null para continuar na mesma. */
+  nextId: string | null;
+};
+
+const REL_AXES: RelAxis[] = ['confianca', 'afeto', 'tensao'];
+const REL_MIN = 0;
+const REL_MAX = 100;
+
+/** Como cada NPC começa a história em relação ao protagonista. */
+export const INITIAL_RELATIONS: Record<string, Relationship> = {
+  muro: { confianca: 40, afeto: 40, tensao: 10 },
+  mecanica: { confianca: 35, afeto: 40, tensao: 10 },
+};
+
+const NEUTRAL_RELATION: Relationship = { confianca: 30, afeto: 30, tensao: 10 };
+
+export function createWorld(): WorldState {
+  return {
+    flags: {},
+    party: [],
+    relations: structuredCloneRelations(INITIAL_RELATIONS),
+    visited: [],
+    usedOptions: [],
+  };
+}
+
+/** Completa um mundo vindo de um save antigo ou parcial. */
+export function normalizeWorld(world: Partial<WorldState> | null | undefined, legacyCompanion?: string | null): WorldState {
+  const base = createWorld();
+  const party = world?.party ?? (legacyCompanion ? [legacyCompanion.toLowerCase()] : []);
+  return {
+    flags: { ...base.flags, ...(world?.flags ?? {}) },
+    party: [...party],
+    relations: { ...base.relations, ...structuredCloneRelations(world?.relations ?? {}) },
+    visited: [...(world?.visited ?? [])],
+    usedOptions: [...(world?.usedOptions ?? [])],
+  };
+}
+
+function structuredCloneRelations(rel: Record<string, Relationship>): Record<string, Relationship> {
+  const out: Record<string, Relationship> = {};
+  for (const [id, r] of Object.entries(rel)) out[id] = { ...r };
+  return out;
+}
+
+export function relationOf(world: WorldState, npcId: string): Relationship {
+  return world.relations[npcId] ?? NEUTRAL_RELATION;
+}
+
+// ---------- Condições ----------
+
+const COMPARISON_RE = /^\s*(>=|<=|==|!=|>|<)?\s*(-?\d+(?:\.\d+)?)\s*$/;
+
+export function compare(value: number, cmp: Comparison): boolean {
+  if (typeof cmp === 'number') return value >= cmp;
+  const m = COMPARISON_RE.exec(cmp);
+  if (!m) throw new Error(`Comparação inválida: "${cmp}"`);
+  const target = Number(m[2]);
+  switch (m[1] ?? '>=') {
+    case '>': return value > target;
+    case '<': return value < target;
+    case '<=': return value <= target;
+    case '==': return value === target;
+    case '!=': return value !== target;
+    default: return value >= target;
+  }
+}
+
+const asList = (v: string | string[] | undefined): string[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+
+export function checkCondition(cond: Condition | undefined, state: EngineState): boolean {
+  if (!cond) return true;
+  const { world, inventory, stats } = state;
+
+  if (cond.hasItem !== undefined && !inventory.includes(cond.hasItem)) return false;
+  if (cond.lacksItem !== undefined && inventory.includes(cond.lacksItem)) return false;
+  if (!asList(cond.flag).every(f => world.flags[f] === true)) return false;
+  if (asList(cond.notFlag).some(f => world.flags[f] === true)) return false;
+  if (cond.inParty !== undefined && !world.party.includes(cond.inParty)) return false;
+  if (cond.notInParty !== undefined && world.party.includes(cond.notInParty)) return false;
+  if (cond.partySize !== undefined && !compare(world.party.length, cond.partySize)) return false;
+  if (cond.tokens !== undefined && !compare(state.tokens, cond.tokens)) return false;
+  if (cond.visited !== undefined && !world.visited.includes(cond.visited)) return false;
+  if (cond.notVisited !== undefined && world.visited.includes(cond.notVisited)) return false;
+
+  for (const [npcId, axes] of Object.entries(cond.rel ?? {})) {
+    const rel = relationOf(world, npcId);
+    for (const axis of REL_AXES) {
+      const cmp = axes[axis];
+      if (cmp !== undefined && !compare(rel[axis], cmp)) return false;
+    }
+  }
+  for (const [stat, cmp] of Object.entries(cond.stat ?? {}) as [StatKey, Comparison][]) {
+    if (!compare(stats[stat], cmp)) return false;
+  }
+  if (cond.any && !cond.any.some(c => checkCondition(c, state))) return false;
+  return true;
+}
+
+// ---------- Efeitos ----------
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const unique = (list: string[]) => [...new Set(list)];
+
+export function applyEffects(state: EngineState, effects: Effects | undefined): EngineState {
+  if (!effects) return state;
+  const { world } = state;
+
+  const flags = { ...world.flags };
+  for (const f of effects.set ?? []) flags[f] = true;
+  for (const f of effects.unset ?? []) delete flags[f];
+
+  const relations = structuredCloneRelations(world.relations);
+  for (const [npcId, deltas] of Object.entries(effects.rel ?? {})) {
+    const current = { ...relationOf(world, npcId) };
+    for (const axis of REL_AXES) {
+      const d = deltas[axis];
+      if (d !== undefined) current[axis] = clamp(current[axis] + d, REL_MIN, REL_MAX);
+    }
+    relations[npcId] = current;
+  }
+
+  let party = effects.party ? [...effects.party] : [...world.party];
+  party = unique([...party, ...(effects.joinParty ?? [])]);
+  party = party.filter(p => !(effects.leaveParty ?? []).includes(p));
+
+  let inventory = unique([...state.inventory, ...(effects.addItem ?? [])]);
+  inventory = inventory.filter(i => !(effects.removeItem ?? []).includes(i));
+
+  const stats = { ...state.stats };
+  if (effects.sanity) stats.sanity = clamp(stats.sanity + effects.sanity, 0, 100);
+  if (effects.stamina) stats.stamina = clamp(stats.stamina + effects.stamina, 0, 100);
+
+  const tokens = Math.max(0, state.tokens + (effects.tokens ?? 0));
+
+  return { world: { ...world, flags, relations, party }, inventory, stats, tokens };
+}
+
+// ---------- Cenas ----------
+
+/** Marca a cena como visitada e aplica onEnter na primeira visita. */
+export function enterNode(state: EngineState, node: StoryNode): EngineState {
+  const firstVisit = !state.world.visited.includes(node.id);
+  const withVisit: EngineState = {
+    ...state,
+    world: { ...state.world, visited: [...state.world.visited, node.id] },
+  };
+  return firstVisit ? applyEffects(withVisit, node.onEnter) : withVisit;
+}
+
+export function resolveDescription(node: StoryNode, state: EngineState): string {
+  const variants = (node.variants ?? []).filter(v => checkCondition(v.when, state));
+  const replacement = variants.find(v => (v.mode ?? 'replace') === 'replace');
+  const appended = variants.filter(v => v.mode === 'append').map(v => v.text);
+  return [replacement?.text ?? node.baseDescription, ...appended].join('\n\n');
+}
+
+const usedKey = (nodeId: string, optionId: string) => `${nodeId}:${optionId}`;
+
+export function visibleOptions(node: StoryNode, state: EngineState): VisibleOption[] {
+  const out: VisibleOption[] = [];
+  for (const option of node.options) {
+    const singleUse = option.once || option.stay;
+    if (singleUse && state.world.usedOptions.includes(usedKey(node.id, option.id))) continue;
+    if (checkCondition(option.requires, state)) out.push({ option, locked: false });
+    else if (option.lockedHint) out.push({ option, locked: true });
+  }
+  return out;
+}
+
+export function chooseOption(state: EngineState, node: StoryNode, option: StoryOption): ChoiceResult {
+  const log: string[] = [];
+  let next = applyEffects(state, option.effects);
+  if (option.result) log.push(option.result);
+
+  let nextId: string | null = option.stay ? null : option.nextId ?? null;
+  const outcome = (option.outcomes ?? []).find(o => checkCondition(o.when, state));
+  if (outcome) {
+    next = applyEffects(next, outcome.effects);
+    if (outcome.result) log.push(outcome.result);
+    if (outcome.nextId) nextId = outcome.nextId;
+  }
+
+  if (option.once || option.stay) {
+    next = {
+      ...next,
+      world: { ...next.world, usedOptions: [...next.world.usedOptions, usedKey(node.id, option.id)] },
+    };
+  }
+  return { state: next, log, nextId };
+}
+
+/** NPCs fisicamente na cena: os da cena mais quem está no grupo do jogador. */
+export function presentNpcs(node: StoryNode, world: WorldState): string[] {
+  return unique([...node.npcsPresentes, ...world.party]);
+}
+
+/** Resumo do estado em português para o Mestre (IA) não contradizer o que já aconteceu. */
+export function describeWorldForAI(state: EngineState, npcNames: Record<string, string>): string {
+  const name = (id: string) => npcNames[id] ?? id;
+  const party = state.world.party.length ? state.world.party.map(name).join(' e ') : 'ninguém (sozinho)';
+  const flags = Object.keys(state.world.flags).filter(f => state.world.flags[f]);
+  const relations = Object.entries(state.world.relations)
+    .map(([id, r]) => `${name(id)}: confiança ${r.confianca}, afeto ${r.afeto}, tensão ${r.tensao}`);
+  return [
+    `Grupo atual: ${party}.`,
+    `Relações (0 a 100): ${relations.join('; ')}.`,
+    `Fatos que já aconteceram: ${flags.length ? flags.join(', ') : 'nenhum'}.`,
+    `Inventário: ${state.inventory.join(', ') || 'vazio'}. Itens fora desta lista NÃO estão com o jogador.`,
+  ].join('\n');
+}

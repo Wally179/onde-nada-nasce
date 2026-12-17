@@ -1,0 +1,88 @@
+/**
+ * Verifica o storyData.json: cenas inexistentes, flags lidas mas nunca gravadas, itens fora do catálogo.
+ * Roda com `npm test` a partir da raiz do projeto.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { StoryNode } from '../types/game';
+import type { Condition, Effects } from '../types/world';
+import { findItem } from '../data/items';
+
+const SPECIAL_TARGETS = new Set(['__menu__', 'death']);
+const KNOWN_NPCS = new Set(['muro', 'mecanica']);
+
+const raw = JSON.parse(readFileSync(join(process.cwd(), 'src/app/data/storyData.json'), 'utf-8'));
+const nodes = raw.nodes as Record<string, StoryNode>;
+
+function conditionsOf(node: StoryNode): Condition[] {
+  const out: Condition[] = [];
+  const push = (c?: Condition) => {
+    if (!c) return;
+    out.push(c);
+    (c.any ?? []).forEach(push);
+  };
+  (node.variants ?? []).forEach(v => push(v.when));
+  for (const o of node.options) {
+    push(o.requires);
+    (o.outcomes ?? []).forEach(oc => push(oc.when));
+  }
+  return out;
+}
+
+function effectsOf(node: StoryNode): Effects[] {
+  const out: Effects[] = [];
+  if (node.onEnter) out.push(node.onEnter);
+  for (const o of node.options) {
+    if (o.effects) out.push(o.effects);
+    (o.outcomes ?? []).forEach(oc => oc.effects && out.push(oc.effects));
+  }
+  return out;
+}
+
+const list = (v: string | string[] | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+
+test('toda cena referenciada existe', () => {
+  const missing: string[] = [];
+  for (const node of Object.values(nodes)) {
+    for (const o of node.options) {
+      const targets = [o.nextId, ...(o.outcomes ?? []).map(oc => oc.nextId)].filter((t): t is string => !!t);
+      for (const t of targets) if (!nodes[t] && !SPECIAL_TARGETS.has(t)) missing.push(`${node.id} -> ${t}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('o id de cada cena bate com a chave', () => {
+  for (const [key, node] of Object.entries(nodes)) assert.equal(node.id, key);
+});
+
+test('toda flag lida é gravada em algum lugar', () => {
+  const written = new Set(Object.values(nodes).flatMap(n => effectsOf(n).flatMap(e => e.set ?? [])));
+  const read = Object.values(nodes).flatMap(n => conditionsOf(n).flatMap(c => [...list(c.flag), ...list(c.notFlag)]));
+  assert.deepEqual([...new Set(read)].filter(f => !written.has(f)), []);
+});
+
+test('todo item citado existe no catálogo', () => {
+  const names = Object.values(nodes).flatMap(n => [
+    ...conditionsOf(n).flatMap(c => [c.hasItem, c.lacksItem]),
+    ...effectsOf(n).flatMap(e => [...(e.addItem ?? []), ...(e.removeItem ?? [])]),
+  ]).filter((x): x is string => !!x);
+  assert.deepEqual(names.filter(n => findItem(n)?.name !== n), []);
+});
+
+test('relações e grupo só citam NPCs conhecidos', () => {
+  const ids = Object.values(nodes).flatMap(n => [
+    ...conditionsOf(n).flatMap(c => [...Object.keys(c.rel ?? {}), c.inParty, c.notInParty]),
+    ...effectsOf(n).flatMap(e => [...Object.keys(e.rel ?? {}), ...(e.party ?? []), ...(e.joinParty ?? []), ...(e.leaveParty ?? [])]),
+  ]).filter((x): x is string => !!x);
+  assert.deepEqual(ids.filter(id => !KNOWN_NPCS.has(id)), []);
+});
+
+test('opções de uma cena têm ids únicos', () => {
+  for (const node of Object.values(nodes)) {
+    const ids = node.options.map(o => o.id);
+    assert.equal(new Set(ids).size, ids.length, node.id);
+  }
+});

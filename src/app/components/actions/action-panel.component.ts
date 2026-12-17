@@ -1,6 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { StoryOption } from '../../types/game';
-import { OptionButtonComponent } from './option-button.component';
+import { DisplayOption, OptionButtonComponent } from './option-button.component';
 import { FreeActionInputComponent } from './free-action-input.component';
 
 @Component({
@@ -10,7 +9,7 @@ import { FreeActionInputComponent } from './free-action-input.component';
   host: { class: 'w-full shrink-0' },
   template: `
     <div class="p-4 bg-[#121212] border-t-2 border-[#2d372b] flex flex-col gap-4">
-      <div class="grid grid-cols-1 gap-2">
+      <div class="grid grid-cols-1 gap-2 max-h-[32vh] overflow-y-auto pr-1">
         @for (opt of options(); track opt.id) {
           <app-option-button
             [option]="opt"
@@ -31,7 +30,7 @@ import { FreeActionInputComponent } from './free-action-input.component';
   `,
 })
 export class ActionPanelComponent {
-  readonly options = input.required<StoryOption[]>();
+  readonly options = input.required<DisplayOption[]>();
   readonly allowFourthOption = input<boolean>(false);
   readonly loading = input<boolean>(false);
   readonly freeActionAttemptsRemaining = input<number>(0);
