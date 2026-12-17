@@ -222,9 +222,10 @@ class Retrato:
             topo = cy_ - 0.5 * k
             fundo = cy_ + O * base ** 0.8 * 0.9
             vao = (np.abs(u) < 1) & (self.Y > topo) & (self.Y < fundo) & (fundo - topo > 1.5 * k)
-            cor = np.where(((self.Y - topo) < 5 * k)[..., None] & (e["dentes"] >= 1),
+            dentes = e["dentes"] if r.get("dentes", True) else 0  # rig sem dentes: barba cobre a boca
+            cor = np.where(((self.Y - topo) < 3 * k)[..., None] & (dentes >= 1),
                            self.cor_dente, self.cor_boca)
-            if e["dentes"] == 2:
+            if dentes == 2:
                 cor = np.where((np.abs(self.Y - (topo + fundo) / 2) < 1.5 * k)[..., None],
                                self.cor_boca, self.cor_dente)
             out[..., :3] = np.where(vao[..., None], cor, out[..., :3]).astype(np.uint8)
@@ -236,7 +237,11 @@ class Retrato:
             rgb = out[..., :3].astype(np.float32)
             g = rgb.mean(-1, keepdims=True)
             pal = rgb * (1 - f) + (g * 1.02 + np.array([0, 4, 10])) * f
-            out[..., :3] = np.where(pele[..., None], np.clip(pal, 0, 255), rgb).astype(np.uint8)
+            # peso suave: some nas bordas do rosto em vez de cortar reto
+            cx, cy = self.P((250, 250))
+            w = (pele * _gauss(self.X, self.Y, cx, cy, 70 * k, 85 * k))[..., None]
+            w = np.round(w * 3) / 3  # poucos degraus, para não criar cores de anti-aliasing
+            out[..., :3] = np.clip(rgb * (1 - w) + pal * w, 0, 255).astype(np.uint8)
         if e["rubor"] > 0:
             for s in (-1, 1):
                 x, y = self.P((250 + s * 62, 272))
@@ -248,9 +253,11 @@ class Retrato:
             desce = (quadro % 32) / 32 * 14 * k
             for (x, y) in ((self.P((172, 150))), (self.P((332, 170)))):
                 m = (((self.X - x) / (3 * k)) ** 2 + ((self.Y - y - desce) / (4.5 * k)) ** 2) <= 1
-                out[m, :3] = (np.array([200, 226, 230]) * 0.85 + out[m, :3] * 0.15).astype(np.uint8)
-                hi = (np.abs(self.X - x + 1 * k) < 1 * k) & (np.abs(self.Y - y - desce + 2 * k) < 1 * k)
-                out[hi, :3] = 250
+                m &= pele.astype(bool)
+                # gota no tom da própria pele, só mais clara: sem azul solto na testa
+                out[m, :3] = np.clip(out[m, :3].astype(np.float32) * 1.18 + 12, 0, 255).astype(np.uint8)
+                hi = m & (np.abs(self.X - x + 1 * k) < 1 * k) & (np.abs(self.Y - y - desce + 2 * k) < 1 * k)
+                out[hi, :3] = np.clip(out[hi, :3].astype(np.float32) * 1.15 + 30, 0, 255).astype(np.uint8)
         if e["lagrima"] > 0:
             for o in r["olhos"]:
                 x = (o["x0"] + o["x1"]) / 2 * k
