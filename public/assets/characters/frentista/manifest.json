@@ -1,0 +1,48 @@
+{
+  "id": "frentista",
+  "nome": "Frentista",
+  "hash": "b951809b2a23",
+  "grade": 500,
+  "fps": 8,
+  "loop": 8,
+  "luz": "neutra",
+  "poses": {
+    "parado": {
+      "vento": false,
+      "expr": "neutro"
+    }
+  },
+  "expressoes": {
+    "neutro": {
+      "vento": false
+    },
+    "feliz": {
+      "vento": false
+    },
+    "triste": {
+      "vento": false
+    },
+    "raiva": {
+      "vento": false
+    },
+    "medo": {
+      "vento": false
+    },
+    "surpreso": {
+      "vento": false
+    },
+    "dor": {
+      "vento": false
+    },
+    "combate": {
+      "vento": false
+    },
+    "desconfiado": {
+      "vento": false
+    },
+    "cansado": {
+      "vento": false
+    }
+  },
+  "modo": "original"
+}

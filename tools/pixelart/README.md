@@ -71,3 +71,12 @@ Saída 500×500 em WebP com perdas (q82), quadros repetidos fundidos.
 
 Personagem novo neste modo: gere o retrato e o corpo no mesmo estilo (500×500, fundo transparente,
 de frente), copie o bloco `arte` da Mecânica e ajuste os pontos (use `--folha` para conferir).
+
+### Modo "molde" (`molde.py`) — personagem novo com o detalhe das artes atuais
+
+A ficha ganha um bloco `molde`: `base` (`f1` = molde da Mecânica, `m1` = molde do Muro), cores (`pele`, `cabelo.cor`,
+`cabelo.estilo: raspado`, `barba: cheia|rala|nenhuma`, `labios`, `cores` por peça de roupa) e `forma`
+(`mandibula`, `queixo`, `rosto`, `olhos_dist`, `olhos_altura`, `nariz_larg`, `nariz_comp`, `boca_larg`, `labios`, de -1 a 1).
+O construtor gera `portrait.png`/`body.png` recolorindo o molde por mapa de gradiente (mantém o sombreamento)
+e deformando o rosto, e daí anima como arte original. Exemplo: `src/data/characters/frentista.json`.
+Moldes novos (outra pessoa, outro cabelo, outra roupa) entram em `MOLDES` com pontos de amostra por área.

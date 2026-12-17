@@ -1,0 +1,45 @@
+{
+  "id": "frentista",
+  "nome": "Frentista",
+  "versao": 1,
+  "descricao": "Frentista e mecânico do posto da fronteira. Alto, forte, calmo; macacão de oficina e jaqueta jeans, SP 1994.",
+  "molde": {
+    "base": "m1",
+    "pele": "#5e3a28",
+    "cabelo": {
+      "cor": "#141010",
+      "estilo": "raspado"
+    },
+    "barba": "rala",
+    "labios": "#6a3a32",
+    "cores": {
+      "camiseta": "#c8c0b0",
+      "jaqueta": "#34465a",
+      "calca": "#3a4a5e",
+      "sapato": "#2a2220"
+    },
+    "forma": {
+      "mandibula": 0.7,
+      "rosto": 0.4,
+      "nariz_larg": 0.7,
+      "labios": 0.6,
+      "queixo": 0.2
+    }
+  },
+  "expressoes": [
+    "neutro",
+    "feliz",
+    "triste",
+    "raiva",
+    "medo",
+    "surpreso",
+    "dor",
+    "combate",
+    "desconfiado",
+    "cansado"
+  ],
+  "animacao": {
+    "loop": 8,
+    "fps": 8
+  }
+}

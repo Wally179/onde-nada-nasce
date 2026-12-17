@@ -120,7 +120,24 @@ def carrega(ident):
     caminho = ident if ident.endswith(".json") else os.path.join(FICHAS, ident + ".json")
     with open(caminho, encoding="utf-8") as fh:
         txt = fh.read()
-    return json.loads(txt), hashlib.sha1(txt.encode()).hexdigest()[:12]
+    ficha = json.loads(txt)
+    if "molde" in ficha:
+        ficha = do_molde(ficha)
+    return ficha, hashlib.sha1(txt.encode()).hexdigest()[:12]
+
+
+def do_molde(ficha):
+    """Ficha com "molde": gera a arte base (retrato.png e corpo.png) e o rig, e segue como arte original."""
+    from personagens.molde import gera
+    ret, corpo, rig_r, rig_c = gera(ficha, RAIZ)
+    pasta = os.path.join(ASSETS, ficha["id"])
+    os.makedirs(pasta, exist_ok=True)
+    Image.fromarray(ret).save(os.path.join(pasta, "portrait.png"))
+    Image.fromarray(corpo).save(os.path.join(pasta, "body.png"))
+    rel = os.path.relpath(pasta, RAIZ)
+    ficha["arte"] = dict(modo="original", retrato=os.path.join(rel, "portrait.png"),
+                         corpo=os.path.join(rel, "body.png"), rig_retrato=rig_r, rig_corpo=rig_c)
+    return ficha
 
 
 def constroi(ficha, hsh, saida=None, exprs=None, poses=None, luz="neutra", log=print):
