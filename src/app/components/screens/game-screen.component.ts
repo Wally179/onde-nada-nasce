@@ -1,4 +1,5 @@
-import { Component, inject, computed, signal, OnInit, effect, untracked, output } from '@angular/core';
+import { Component, inject, computed, signal, OnInit, effect, untracked, output, DestroyRef } from '@angular/core';
+import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 import { GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
 import { StatusHUDComponent } from '../hud/status-hud.component';
@@ -12,6 +13,13 @@ import { npcProfiles } from '../../data/npcProfiles';
 
 const storyData = storyDataRaw.nodes as Record<string, StoryNode>;
 
+// Quando o Vazio perturba o jogador, a cena e o som viram a versão sombria por este tempo
+const VOID_DISTURB_MS = 30000;
+// Dano de sanidade de uma ação livre que, sozinho, já faz o Vazio perturbar
+const VOID_DISTURB_SANITY_COST = 5;
+// Abaixo desta sanidade o jogador vê as cenas sempre na versão sombria
+const VOID_LOW_SANITY = 30;
+
 @Component({
   selector: 'app-game-screen',
   standalone: true,
@@ -20,11 +28,14 @@ const storyData = storyDataRaw.nodes as Record<string, StoryNode>;
     NarrativePanelComponent,
     ActionPanelComponent,
     AIThinkingOverlayComponent,
-    SettingsDialogComponent
+    SettingsDialogComponent,
+    AmbiencePlayerComponent
   ],
   template: `
     <div class="w-full h-full relative font-mono text-gray-300">
-      
+
+      <app-ambience-player [src]="ambienceSrc()" />
+
       <!-- AI Thinking Overlay — blocks all interaction -->
       @if (isProcessingFreeAction()) {
         <app-ai-thinking-overlay />
@@ -69,7 +80,18 @@ const storyData = storyDataRaw.nodes as Record<string, StoryNode>;
             class="absolute inset-0 w-full h-full object-cover z-10"
             style="image-rendering: pixelated;"
             (error)="handleImageError($event)"
+            (load)="handleImageLoad($event)"
           />
+          @if (tenseImageSrc(); as tenseSrc) {
+            <img
+              [src]="tenseSrc"
+              alt=""
+              aria-hidden="true"
+              class="absolute inset-0 w-full h-full object-cover z-20 transition-opacity duration-[1500ms] ease-in-out"
+              style="image-rendering: pixelated;"
+              [style.opacity]="isTense() ? 1 : 0"
+            />
+          }
         </div>
 
         <!-- Center Panel: Narrative and Actions -->
@@ -134,6 +156,8 @@ export class GameScreenComponent implements OnInit {
   readonly isProcessingFreeAction = signal(false);
   readonly freeActionAttemptsRemaining = signal(3);
   readonly isSettingsOpen = signal(false);
+  readonly voidDisturbed = signal(false);
+  private voidTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly returnToMenu = output<void>();
 
@@ -164,7 +188,25 @@ export class GameScreenComponent implements OnInit {
     return '/assets/locations/' + locationSlug + '.png';
   });
 
+  /** Versão sombria da cena: quando o Vazio perturba ou quando a sanidade está baixa. */
+  readonly isTense = computed(() => this.voidDisturbed() || this.game.stats().sanity <= VOID_LOW_SANITY);
+
+  readonly tenseImageSrc = computed(() => {
+    const tense = this.currentNode()?.imageTenso;
+    return tense ? '/assets/locations/' + tense : null;
+  });
+
+  readonly ambienceSrc = computed(() => {
+    const node = this.currentNode();
+    if (!node) return undefined;
+    return this.isTense() && node.ambienceTenso ? node.ambienceTenso : node.ambience;
+  });
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      if (this.voidTimer) clearTimeout(this.voidTimer);
+    });
+
     effect(() => {
       const node = this.currentNode();
       const inDialogue = this.game.isInDialogueMode();
@@ -193,6 +235,18 @@ export class GameScreenComponent implements OnInit {
   handleImageError(event: Event) {
     const img = event.target as HTMLImageElement;
     img.style.display = 'none';
+  }
+
+  handleImageLoad(event: Event) {
+    const img = event.target as HTMLImageElement;
+    img.style.display = 'block';
+  }
+
+  /** O Vazio invade a mente: cena e som sombrios por VOID_DISTURB_MS (reinicia se acontecer de novo). */
+  private triggerVoidDisturbance() {
+    this.voidDisturbed.set(true);
+    if (this.voidTimer) clearTimeout(this.voidTimer);
+    this.voidTimer = setTimeout(() => this.voidDisturbed.set(false), VOID_DISTURB_MS);
   }
 
   async saveGame() {
@@ -282,6 +336,10 @@ export class GameScreenComponent implements OnInit {
       const data = await res.json();
       
       const logsToAdd: string[] = [data.narrative || 'Nada acontece.'];
+
+      if (data.vazioPerturba === true || data.sanityCost >= VOID_DISTURB_SANITY_COST) {
+        this.triggerVoidDisturbance();
+      }
       
       if (data.sanityCost > 0) {
         this.game.takeSanityDamage(data.sanityCost);

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useGameStore } from '../../store/gameStore';
+import { useSettingsStore } from '../../store/settingsStore';
 
 interface OptionsScreenProps {
   onBack: () => void;
@@ -13,6 +14,7 @@ interface OptionsScreenProps {
 export default function OptionsScreen({ onBack, onReset, isOverlay = false }: OptionsScreenProps) {
   const { customGeminiKey, setCustomGeminiKey, deleteGame } = useAuthStore();
   const { resetToInitialState } = useGameStore();
+  const { ambienceVolume, setAmbienceVolume } = useSettingsStore();
   
   const [localKey, setLocalKey] = useState(customGeminiKey || '');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -77,6 +79,25 @@ export default function OptionsScreen({ onBack, onReset, isOverlay = false }: Op
             <p className="text-xs text-gray-600 mt-1">Se vazio, o jogo utilizará a chave global do servidor.</p>
           </div>
           
+          <div className="flex flex-col border border-[#2d372b] p-4 bg-[#0d0f0c] space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="uppercase tracking-widest text-gray-400 text-sm">Som Ambiente e Música</span>
+              <span className="text-[#4ade80] uppercase tracking-widest text-sm">
+                [ {ambienceVolume === 0 ? 'MUDO' : `${Math.round(ambienceVolume * 100)}%`} ]
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(ambienceVolume * 100)}
+              onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
+              aria-label="Volume do som ambiente e da música"
+              className="w-full accent-[#4ade80]"
+            />
+          </div>
+
           <div className="flex justify-between items-center border border-[#2d372b] p-4 bg-[#0d0f0c]">
             <span className="uppercase tracking-widest text-gray-400">Efeito CRT (Scanlines)</span>
             <span className="text-[#4ade80] uppercase tracking-widest text-sm">[ LIGADO ]</span>
