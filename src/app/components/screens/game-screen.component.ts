@@ -119,7 +119,7 @@ const VOID_LOW_SANITY = 30;
         @if (currentNode()?.npcsPresentes?.includes('mecanica')) {
           <div class="relative h-full w-[30vh]">
             <img 
-              src="/assets/characters/mecanica/body.png" 
+              [src]="mood.bodySrc('mecanica')" 
               alt="Mecânica" 
               class="absolute bottom-0 w-full h-full object-contain object-bottom drop-shadow-2xl opacity-90"
               style="image-rendering: pixelated;"
