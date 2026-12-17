@@ -7,7 +7,9 @@
     "start": "ng serve",
     "dev": "ng serve",
     "dev:backend": "cd backend && npm run dev",
-    "dev:all": "concurrently \"npm run dev\" \"npm run dev:backend\"",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose stop",
+    "dev:all":"concurrently \"npm run dev\" \"npm run dev:backend\"",
     "build": "ng build",
     "watch": "ng build --watch --configuration development"
   },

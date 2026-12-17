@@ -1,11 +1,27 @@
 const { Pool } = require('pg');
 require('dotenv').config();
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false
+const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', '::1', 'db'];
+
+// SSL é necessário em bancos na nuvem (ex.: Render), mas um PostgreSQL local
+// não aceita SSL. DATABASE_SSL=true|false força o comportamento; sem ela,
+// o SSL fica desligado só quando o banco está na própria máquina.
+const shouldUseSsl = (connectionString) => {
+  const flag = process.env.DATABASE_SSL;
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+  try {
+    const host = new URL(connectionString).hostname.replace(/^\[|\]$/g, '');
+    return !LOCAL_DB_HOSTS.includes(host);
+  } catch {
+    return true;
   }
+};
+
+const connectionString = process.env.DATABASE_URL;
+const pool = new Pool({
+  connectionString,
+  ssl: shouldUseSsl(connectionString) ? { rejectUnauthorized: false } : false
 });
 
 const initDb = async () => {

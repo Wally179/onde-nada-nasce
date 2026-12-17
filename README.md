@@ -13,65 +13,60 @@ O horror neste universo não provém de monstros de sangue ou garras, mas do "Va
 
 ## 📋 Pré-requisitos
 
-- **Node.js** (versão 18 ou superior recomendada)
-- **PostgreSQL** rodando localmente ou em um serviço de nuvem (como Render, Supabase, etc).
+- **Node.js** 18 ou superior
+- **Docker Desktop** (só para o banco PostgreSQL local; nada roda na nuvem)
+- Internet apenas para as Ações Livres, que usam o Google Gemini
 
-## 🛠️ Configuração e Instalação
-
-Siga os passos abaixo para rodar o projeto localmente:
+## 🛠️ Rodar localmente no PC
 
 ### 1. Instalar as dependências
 
-Você precisará instalar as dependências tanto do frontend (na raiz) quanto do backend:
-
 ```bash
-# Instala as dependências do frontend
 npm install
-
-# Instala as dependências do backend
 cd backend
 npm install
+cd ..
 ```
 
-### 2. Configurar Variáveis de Ambiente
+### 2. Subir o banco local
 
-O backend precisa de acesso ao banco de dados PostgreSQL.
+Na raiz do projeto:
 
-1. Dentro da pasta `backend`, faça uma cópia do arquivo `.env.example` e renomeie para `.env`. (Ou crie um do zero).
-2. Abra o arquivo `.env` e preencha as variáveis abaixo:
+```bash
+npm run db:up
+```
+
+Isso sobe um PostgreSQL 16 no Docker (`docker-compose.yml`), na porta 5432, com os dados guardados num volume (`onde-nada-nasce-data`). Eles continuam lá quando você desliga o PC. Para parar o banco: `npm run db:down`.
+
+### 3. Configurar o `.env` do backend
+
+Copie `backend/.env.example` para `backend/.env`. Os valores do exemplo já apontam para o banco local; só falta trocar o `JWT_SECRET` por uma frase sua e colocar a `GEMINI_API_KEY`.
 
 ```env
 PORT=3001
-# URL de conexão com seu banco PostgreSQL
-DATABASE_URL=postgres://usuario:senha@host:5432/nome_do_banco
-# Assinatura dos tokens
-JWT_SECRET=super_secret_key_change_this_in_production
-# Origem liberada para o frontend
-CORS_ORIGIN=http://localhost:3000
-
-# Chave de API do Google Gemini (Essencial para as Ações Livres)
-GEMINI_API_KEY=AIzaSy...
+DATABASE_URL=postgres://nada:nada_local@localhost:5432/onde_nada_nasce
+JWT_SECRET=troque_por_uma_frase_longa_e_aleatoria
+CORS_ORIGIN=http://localhost:4200
+GEMINI_API_KEY=sua_chave_aqui
 ```
+
+> **SSL:** o backend liga o SSL sozinho para bancos fora da máquina (como o Render) e desliga para `localhost`. Para forçar, use `DATABASE_SSL=true` ou `DATABASE_SSL=false`.
 
 > **Nota sobre o Gemini:** Para o jogo gerar as reações dinâmicas e o comportamento dos NPCs perante textos abertos dos jogadores, é obrigatório inserir uma `GEMINI_API_KEY`. Você pode gerar uma no [Google AI Studio](https://aistudio.google.com/app/apikey).
 O jogo também possui uma interface `[ CFG ] Opções` in-game para que os jogadores coloquem chaves pessoais customizadas, poupando a chave central (global) configurada neste `.env`.
 
-> **Nota sobre Migrations:** Você não precisa rodar nenhum comando de migration. O backend está configurado para criar automaticamente as tabelas necessárias (`users` e `saves`) sempre que o servidor for iniciado.
+> **Nota sobre Migrations:** Você não precisa rodar nenhum comando de migration. O backend cria as tabelas `users` e `saves` sozinho sempre que o servidor inicia.
 
-### 3. Rodar o Projeto
-
-Volte para a pasta raiz do projeto e execute o comando de desenvolvimento integrado:
+### 4. Rodar o jogo
 
 ```bash
-# (certifique-se de estar na raiz do projeto)
 npm run dev:all
 ```
 
-Esse comando faz o seguinte:
-- Inicia a API (Backend) em `http://localhost:3001`
-- Inicia a Interface (Frontend) em `http://localhost:3000`
+- API (backend) em `http://localhost:3001`
+- Jogo (frontend Angular) em `http://localhost:4200`
 
-Abra [http://localhost:3000](http://localhost:3000) no seu navegador para ver o projeto funcionando!
+Abra [http://localhost:4200](http://localhost:4200) no navegador, crie uma conta e jogue.
 
 ## 📁 Estrutura do Projeto
 

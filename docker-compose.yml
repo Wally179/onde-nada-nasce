@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    container_name: onde-nada-nasce-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nada
+      POSTGRES_PASSWORD: nada_local
+      POSTGRES_DB: onde_nada_nasce
+    ports:
+      - "5432:5432"
+    volumes:
+      - onde-nada-nasce-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nada -d onde_nada_nasce"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  onde-nada-nasce-data:
