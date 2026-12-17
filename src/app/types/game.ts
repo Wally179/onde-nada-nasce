@@ -91,11 +91,6 @@ export type FreeActionContext = {
   hiddenPaths?: { description: string; nodeId: string }[];
 };
 
-export type WindLevel = 0 | 1 | 2;
-
-/** Expressão do retrato no HUD, escolhida pelo estado do personagem. */
-export type HudExpression = 'neutro' | 'dor' | 'medo' | 'cansado';
-
 export type StoryNode = {
   id: string;
   location: string;
@@ -103,7 +98,6 @@ export type StoryNode = {
   ambience?: string; // som ambiente em /assets/audio/ambience/, e.g. "mecanica.ogg"
   imageTenso?: string; // versão sombria da cena, mostrada quando o Vazio perturba o jogador
   ambienceTenso?: string; // som da versão sombria
-  wind?: WindLevel; // vento da cena (0 parado, 1 brisa, 2 rajada); sem valor, deduzido do local
   baseDescription: string;
   orelhaoVisivel: boolean;
   options: StoryOption[];
@@ -111,4 +105,6 @@ export type StoryNode = {
   fourthOptionConstraints: string;
   npcsPresentes: string[]; // IDs dos NPCs presentes fisicamente nesta cena
   freeActionContext?: FreeActionContext;
+  vento?: boolean; // cena com vento: cabelo e roupa dos personagens do HUD balançam
+  combate?: boolean; // cena de confronto: rosto do HUD fica em expressão de combate
 };

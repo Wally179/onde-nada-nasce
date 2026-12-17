@@ -34,4 +34,6 @@ python3 -I $T/audio/ambiente.py $TMP/mecanica-tenso         --preset mecanica --
 python3 -I $T/audio/ambiente.py $TMP/sala-tenso             --preset sala     --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/posto-de-gasolina-tenso --preset posto_vazio --clima tenso
 cp $TMP/*.ogg $AMB/
+# ---- personagens (fichas em src/data/characters/)
+python3 -I $T/personagens/construir.py --todos
 echo "pronto"

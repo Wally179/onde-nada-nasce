@@ -6,7 +6,8 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
   standalone: true,
   imports: [StatusBarsSVGComponent],
   template: `
-    <div class="relative w-full max-w-[320px] pointer-events-auto">
+    <div class="flex items-end gap-2">
+    <div class="relative w-[320px] max-w-[320px] pointer-events-auto">
       <!-- Portrait behind SVG -->
       <div
         class="absolute overflow-hidden rounded-full z-0 bg-[#4E4A4E]"
@@ -20,6 +21,7 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
             [src]="portraitSrc()"
             alt="Portrait"
             class="w-full h-full object-cover object-top pointer-events-none"
+            style="image-rendering: pixelated"
           />
         }
       </div>
@@ -33,6 +35,16 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
         />
       </div>
     </div>
+    @if (bodySrc()) {
+      <!-- Corpinho ao lado das barras: respira, pisca, reage ao vento e treme com sanidade baixa -->
+      <img
+        [src]="bodySrc()"
+        alt=""
+        class="h-[110px] w-auto pointer-events-none drop-shadow-md"
+        style="image-rendering: pixelated"
+      />
+    }
+    </div>
   `,
 })
 export class StatusHUDItemComponent {
@@ -40,4 +52,5 @@ export class StatusHUDItemComponent {
   readonly staminaPercent = input<number>(100);
   readonly sanityPercent = input<number>(100);
   readonly portraitSrc = input<string>('');
+  readonly bodySrc = input<string>('');
 }
