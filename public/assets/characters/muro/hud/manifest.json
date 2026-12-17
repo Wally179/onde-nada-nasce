@@ -1,0 +1,16 @@
+{
+  "id": "muro",
+  "fps": 8,
+  "rosto": {
+    "neutro": "rosto-neutro.webp",
+    "feliz": "rosto-feliz.webp",
+    "raiva": "rosto-raiva.webp",
+    "medo": "rosto-medo.webp",
+    "triste": "rosto-triste.webp",
+    "surpreso": "rosto-surpreso.webp",
+    "dor": "rosto-dor.webp",
+    "cansado": "rosto-cansado.webp",
+    "combate": "rosto-combate.webp"
+  },
+  "corpo": {}
+}

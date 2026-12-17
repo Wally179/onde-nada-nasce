@@ -31,6 +31,10 @@ RIGS = {
   'frentista': dict(olhos=[(65.7, 85.7, 80, 87), (107, 127, 80, 87)],
    sob=[dict(ext=(61, 74), pico=(73, 71), int=(90, 74)), dict(int=(103, 74), pico=(117, 71), ext=(131, 74))],
    boca=dict(esq=(86, 133), dir=(109, 133), centro=(97, 133)), pele=(69, 100), cabelo=None),
+  # Muro: retrato do Antigravity limpo para 200x200; barba cobre a boca, sem dentes; cabelo penteado para trás.
+  'muro': dict(olhos=[(71, 88, 79, 87), (110, 129, 79, 87)],
+   sob=[dict(ext=(68.5, 74.5), pico=(84.5, 70.75), int=(94.75, 73)), dict(int=(106, 73), pico=(116, 71), ext=(133, 75.75))],
+   boca=dict(esq=(82, 120.75), dir=(116, 120.75), centro=(99, 121)), pele=(78, 96), cabelo=None, dentes=False),
 }
 
 def rig_de(nome, off):
@@ -38,11 +42,12 @@ def rig_de(nome, off):
     o = [dict(x0=(a + off[0]) * 2.5, x1=(b + off[0]) * 2.5, yt=(c + off[1]) * 2.5, yb=(d + off[1]) * 2.5) for a, b, c, d in r['olhos']]
     sb = [{k: R(v, off) for k, v in s.items()} for s in r['sob']]
     bo = {k: R(v, off) for k, v in r['boca'].items()}
+    extra = {} if r.get('dentes', True) else dict(dentes=False)
     if r['cabelo'] is None:
-        return dict(olhos=o, sobrancelhas=sb, boca=bo, pele_amostra=R(r['pele'], off))
+        return dict(olhos=o, sobrancelhas=sb, boca=bo, pele_amostra=R(r['pele'], off), **extra)
     c = dict(r['cabelo']); c['rosto_x'] = [(c['rosto_x'][0] + off[0]) * 2.5, (c['rosto_x'][1] + off[0]) * 2.5]
     for k in ('solto_y', 'ponta_y', 'ombro_y'): c[k] = (c[k] + off[1]) * 2.5
-    return dict(olhos=o, sobrancelhas=sb, boca=bo, pele_amostra=R(r['pele'], off), cabelo=c)
+    return dict(olhos=o, sobrancelhas=sb, boca=bo, pele_amostra=R(r['pele'], off), cabelo=c, **extra)
 
 if __name__ == '__main__':
     nome, src, out = sys.argv[1], sys.argv[2], sys.argv[3]

@@ -22,6 +22,18 @@ from personagens.sc_retrato import tira_fundo, rig_de, RIGS
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 ARTE = os.path.join(RAIZ, 'art', 'personagens', 'spritecook')
+ARTE_ANTIGRAVITY = os.path.join(RAIZ, 'art', 'personagens', 'antigravity')
+
+
+def arte(nome, parte):
+    """Caminho de <nome>-<parte>.png: SpriteCook primeiro, depois Antigravity; None se não houver."""
+    for pasta in (ARTE, ARTE_ANTIGRAVITY):
+        p = os.path.join(pasta, f'{nome}-{parte}.png')
+        if os.path.exists(p):
+            return p
+    return None
+
+
 FPS = 8
 EXPRS = ['neutro', 'feliz', 'raiva', 'medo', 'triste', 'surpreso', 'dor', 'cansado', 'combate']
 
@@ -33,6 +45,7 @@ CFG = {
     'frentista': dict(rosto=(36, 30, 160, 154), corpo=dict(
         olhos=[[126, 24], [137, 24]], peito=70, cintura=115, cabelo=None,
         crop=[80, 0, 176, 254], meia=2)),
+    'muro': dict(rosto=(38, 28, 162, 152), corpo=None),  # ainda sem arte de corpo
 }
 
 
@@ -48,7 +61,7 @@ def piscar(i, n):
 
 
 def rostos(nome, saida):
-    img, off = tira_fundo(os.path.join(ARTE, f'{nome}-retrato.png'))
+    img, off = tira_fundo(arte(nome, 'retrato'))
     ret = rigarte.Retrato(img, rig_de(nome, off))
     box = CFG[nome]['rosto']
     ventos = [0.0] + ([1.0] if RIGS[nome]['cabelo'] else [])
@@ -68,7 +81,7 @@ def rostos(nome, saida):
 
 def corpo(nome, saida):
     P = CFG[nome]['corpo']
-    img = np.asarray(Image.open(os.path.join(ARTE, f'{nome}-corpo.png')).convert('RGBA')).copy()
+    img = np.asarray(Image.open(arte(nome, 'corpo')).convert('RGBA')).copy()
     k = 500 / img.shape[1]
     S = lambda p: [p[0] * k, p[1] * k]
     rig = dict(olhos=[S(o) for o in P['olhos']], peito_y=P['peito'] * k, cintura_y=P['cintura'] * k)
@@ -109,6 +122,7 @@ if __name__ == '__main__':
     nome = sys.argv[1]
     saida = os.path.join(RAIZ, 'public', 'assets', 'characters', nome, 'hud')
     os.makedirs(saida, exist_ok=True)
-    man = dict(id=nome, fps=FPS, rosto=rostos(nome, saida), corpo=corpo(nome, saida))
+    tem_corpo = CFG[nome]['corpo'] is not None and arte(nome, 'corpo') is not None
+    man = dict(id=nome, fps=FPS, rosto=rostos(nome, saida), corpo=corpo(nome, saida) if tem_corpo else {})
     json.dump(man, open(os.path.join(saida, 'manifest.json'), 'w'), indent=2, ensure_ascii=False)
     print(json.dumps(man, indent=1))
