@@ -15,9 +15,10 @@ const HUD_CHARACTERS: Record<string, { cabeloSolto: boolean; corpo: boolean }> =
   muro: { cabeloSolto: false, corpo: true },
   'prota-m': { cabeloSolto: false, corpo: true },
   'prota-f': { cabeloSolto: true, corpo: true },
+  'prota-nb': { cabeloSolto: false, corpo: true },
 };
 
-/** Arte do protagonista por apresentação escolhida na criação; cai no masculino enquanto faltar arte. */
+/** Arte do protagonista por apresentação escolhida na criação; cai no masculino se faltar arte. */
 const PROTAGONISTA: Record<string, string> = {
   Masculino: 'prota-m',
   Feminino: 'prota-f',

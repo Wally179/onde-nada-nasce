@@ -316,7 +316,101 @@
     }
   },
   "prota-nb": {
-    "retrato": null,
-    "corpo": null
+    "retrato": {
+      "arquivo": "prota-nb-retrato.png",
+      "olhos": [
+        [
+          70,
+          90,
+          80,
+          88
+        ],
+        [
+          105,
+          130,
+          80,
+          88
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            69,
+            74
+          ],
+          "pico": [
+            81.5,
+            70.25
+          ],
+          "int": [
+            90,
+            72.5
+          ]
+        },
+        {
+          "int": [
+            107.75,
+            73
+          ],
+          "pico": [
+            122.75,
+            70.25
+          ],
+          "ext": [
+            132.75,
+            74
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          86,
+          123
+        ],
+        "dir": [
+          114,
+          123
+        ],
+        "centro": [
+          100,
+          124
+        ]
+      },
+      "pele": [
+        76,
+        98
+      ],
+      "cabelo": null,
+      "dentes": true,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "prota-nb-corpo.png",
+      "olhos": [
+        [
+          154,
+          27
+        ],
+        [
+          166,
+          27
+        ]
+      ],
+      "peito": 80,
+      "cintura": 140,
+      "cabelo": null,
+      "crop": [
+        96,
+        0,
+        204,
+        308
+      ],
+      "meia": 3
+    }
   }
 }
