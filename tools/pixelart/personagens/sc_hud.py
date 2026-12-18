@@ -26,8 +26,8 @@ ARTE_ANTIGRAVITY = os.path.join(RAIZ, 'art', 'personagens', 'antigravity')
 
 
 def arte(nome, parte):
-    """Caminho de <nome>-<parte>.png: SpriteCook primeiro, depois Antigravity; None se não houver."""
-    for pasta in (ARTE, ARTE_ANTIGRAVITY):
+    """Caminho de <nome>-<parte>.png: Antigravity primeiro, depois SpriteCook; None se não houver."""
+    for pasta in (ARTE_ANTIGRAVITY, ARTE):  # Antigravity é o padrão; SpriteCook fica como reserva
         p = os.path.join(pasta, f'{nome}-{parte}.png')
         if os.path.exists(p):
             return p

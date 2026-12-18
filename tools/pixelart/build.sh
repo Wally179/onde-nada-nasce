@@ -15,14 +15,14 @@ python3 -I $T/scenes/republica_quarto.py $LOC/republica-no-butanta.png $TMP/repu
 python3 -I $T/scenes/republica_quarto.py $LOC/republica-no-butanta.png $TMP/republica-no-butanta-tenso --clima tenso
 python3 -I $T/scenes/mecanica_quarto.py  $LOC/mecanica.jpg $TMP/mecanica --clima normal
 python3 -I $T/scenes/sala_republica.py   $LOC/sala.jpg     $TMP/sala     --clima normal
-python3 -I $T/scenes/posto_gasolina.py   $LOC/posto-de-gasolina
+python3 -I $T/scenes/posto_gasolina.py   art/cenas/antigravity/posto-de-gasolina.png $TMP/posto-de-gasolina
 # versões tensas (o Vazio perturbando): o jogo troca para elas nesses momentos
 python3 -I $T/scenes/mecanica_quarto.py  $LOC/mecanica.jpg $TMP/mecanica-tenso --clima tenso
 python3 -I $T/scenes/sala_republica.py   $LOC/sala.jpg     $TMP/sala-tenso     --clima tenso
-python3 -I $T/scenes/posto_gasolina.py   $TMP/posto-de-gasolina-tenso --clima tenso
-python3 -I $T/scenes/rodoviaria_tiete.py $TMP/rodoviaria-tiete
-python3 -I $T/scenes/rodoviaria_tiete.py $TMP/rodoviaria-tiete-tenso --clima tenso
-cp $TMP/mecanica-tenso.webp $TMP/sala-tenso.webp $TMP/posto-de-gasolina-tenso.webp $TMP/rodoviaria-tiete.webp $TMP/rodoviaria-tiete-tenso.webp $LOC/
+python3 -I $T/scenes/posto_gasolina.py   art/cenas/antigravity/posto-de-gasolina.png $TMP/posto-de-gasolina-tenso --clima tenso
+python3 -I $T/scenes/rodoviaria_tiete.py art/cenas/antigravity/rodoviaria-tiete.png $TMP/rodoviaria-tiete
+python3 -I $T/scenes/rodoviaria_tiete.py art/cenas/antigravity/rodoviaria-tiete.png $TMP/rodoviaria-tiete-tenso --clima tenso
+cp $TMP/posto-de-gasolina.webp $TMP/posto-de-gasolina.png $TMP/mecanica-tenso.webp $TMP/sala-tenso.webp $TMP/posto-de-gasolina-tenso.webp $TMP/rodoviaria-tiete.webp $TMP/rodoviaria-tiete-tenso.webp $LOC/
 # releituras: só o .webp vai para o jogo; o .png/.jpg original continua sendo a fonte
 cp $TMP/republica-no-butanta.webp $TMP/republica-no-butanta-tenso.webp $TMP/mecanica.webp $TMP/sala.webp $LOC/
 
