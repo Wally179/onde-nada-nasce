@@ -174,11 +174,146 @@
         152
       ]
     },
-    "corpo": null
+    "corpo": {
+      "arquivo": "prota-m-corpo.png",
+      "olhos": [
+        [
+          153,
+          27
+        ],
+        [
+          166,
+          27
+        ]
+      ],
+      "peito": 80,
+      "cintura": 140,
+      "cabelo": null,
+      "crop": [
+        100,
+        0,
+        208,
+        308
+      ],
+      "meia": 3
+    }
   },
   "prota-f": {
-    "retrato": null,
-    "corpo": null
+    "retrato": {
+      "arquivo": "prota-f-retrato.png",
+      "olhos": [
+        [
+          70,
+          90,
+          80,
+          88
+        ],
+        [
+          106,
+          130,
+          80,
+          88
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            71,
+            74.5
+          ],
+          "pico": [
+            83,
+            71.5
+          ],
+          "int": [
+            91,
+            73
+          ]
+        },
+        {
+          "int": [
+            107,
+            73
+          ],
+          "pico": [
+            121,
+            70.5
+          ],
+          "ext": [
+            132,
+            73.5
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          86,
+          122.5
+        ],
+        "dir": [
+          113,
+          122.5
+        ],
+        "centro": [
+          99.5,
+          123.5
+        ]
+      },
+      "pele": [
+        76,
+        98
+      ],
+      "cabelo": {
+        "rosto_x": [
+          60,
+          146
+        ],
+        "solto_y": 90,
+        "ponta_y": 172,
+        "ombro_y": 165,
+        "limiar": 70,
+        "amplitude": 4
+      },
+      "dentes": true,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "prota-f-corpo.png",
+      "olhos": [
+        [
+          154,
+          26
+        ],
+        [
+          166,
+          26
+        ]
+      ],
+      "peito": 82,
+      "cintura": 125,
+      "cabelo": [
+        [
+          128,
+          182
+        ],
+        [
+          30,
+          60
+        ]
+      ],
+      "crop": [
+        96,
+        0,
+        204,
+        308
+      ],
+      "meia": 3
+    }
   },
   "prota-nb": {
     "retrato": null,

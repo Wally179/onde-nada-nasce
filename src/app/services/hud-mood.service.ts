@@ -13,7 +13,8 @@ const HUD_CHARACTERS: Record<string, { cabeloSolto: boolean; corpo: boolean }> =
   mecanica: { cabeloSolto: true, corpo: true },
   frentista: { cabeloSolto: false, corpo: true },
   muro: { cabeloSolto: false, corpo: true },
-  'prota-m': { cabeloSolto: false, corpo: false },
+  'prota-m': { cabeloSolto: false, corpo: true },
+  'prota-f': { cabeloSolto: true, corpo: true },
 };
 
 /** Arte do protagonista por apresentação escolhida na criação; cai no masculino enquanto faltar arte. */
