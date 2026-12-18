@@ -37,7 +37,11 @@ python3 -I $T/audio/ambiente.py $TMP/sala-tenso             --preset sala     --
 python3 -I $T/audio/ambiente.py $TMP/posto-de-gasolina-tenso --preset posto_vazio --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete       --preset rodoviaria --hora dia --clima normal
 python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete-tenso --preset rodoviaria --hora dia --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/menu      --preset menu     --clima tenso --seconds 48
+python3 -I $T/audio/ambiente.py $TMP/abertura  --preset abertura --clima tenso --seconds 48
 cp $TMP/*.ogg $AMB/
+# ---- efeitos curtos (carta, papel, tecla, transição, clique)
+python3 -I $T/audio/efeitos.py public/assets/audio/sfx
 # ---- personagens (fichas em src/data/characters/)
 python3 -I $T/personagens/construir.py --todos
 echo "pronto"

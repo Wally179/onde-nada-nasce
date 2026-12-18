@@ -1,4 +1,5 @@
-import { Component, input, output, signal, effect, HostListener, OnInit, OnDestroy, viewChild, computed } from '@angular/core';
+import { Component, input, output, signal, effect, HostListener, OnInit, OnDestroy, viewChild, computed, inject } from '@angular/core';
+import { SfxService } from '../../services/sfx.service';
 import { CutsceneData } from '../../types/cutscene';
 import { CutsceneSlideRendererComponent } from './cutscene-slide-renderer.component';
 
@@ -51,6 +52,7 @@ type Phase = 'animating' | 'waiting' | 'transitioning';
   `
 })
 export class CutsceneEngineComponent implements OnInit, OnDestroy {
+  private readonly sfx = inject(SfxService);
   readonly cutscene = input.required<CutsceneData>();
   readonly cutsceneComplete = output<void>();
 
@@ -142,6 +144,10 @@ export class CutsceneEngineComponent implements OnInit, OnDestroy {
       if (next >= this.cutscene().slides.length) {
         this.exit();
       } else {
+        const slides = this.cutscene().slides;
+        const isLetter = (i: number) => (slides[i]?.className ?? '').includes('cutscene-letter-slide');
+        if (isLetter(next)) this.sfx.play(isLetter(next - 1) ? 'papel' : 'carta-abrir');
+        else this.sfx.play('transicao', 0.7);
         this.currentSlideIndex.set(next);
         this.phase.set('animating');
         

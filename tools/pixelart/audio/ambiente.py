@@ -41,6 +41,14 @@ PRESETS = {
     "estrada": dict(wind=0.7, gust=0.8, whistle=0.35, hum=0.0, crickets=0.5,
                     drone=("F1", "C2", "Ab2"), bells=("F4", "Ab4", "C5", "Db5"), bell_every=8.0,
                     music=0.4, seed=33),
+    # menu/título: noite na cidade lá longe, vento fino, drone menor e um tema de sinos lento
+    "menu": dict(wind=0.25, gust=0.4, whistle=0.1, hum=0.05, crickets=0.0, traffic=0.2,
+                 drone=("A1", "E2", "C3"), bells=("A4", "C5", "E5", "B4", "G4"), bell_every=4.5,
+                 music=0.55, pulse=0.3, seed=1994),
+    # abertura (cutscene): o quarto à noite, TV baixa, trânsito, a carta pulsando no drone
+    "abertura": dict(wind=0.08, gust=0.2, whistle=0.0, hum=0.05, crickets=0.0, tv=0.15, murmur=0.12,
+                     traffic=0.25, drone=("D2", "A2", "F3"), bells=("D5", "F5", "A4", "E5", "C5"),
+                     bell_every=5.0, music=0.5, pulse=0.45, seed=502),
 }
 NOTE = {n: i for i, n in enumerate(["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"])}
 

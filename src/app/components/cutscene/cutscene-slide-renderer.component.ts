@@ -1,4 +1,5 @@
-import { Component, input, output, signal, effect, OnDestroy, OnInit, ViewContainerRef, HostBinding } from '@angular/core';
+import { Component, input, output, signal, effect, OnDestroy, OnInit, ViewContainerRef, HostBinding, inject } from '@angular/core';
+import { SfxService } from '../../services/sfx.service';
 import { NgClass } from '@angular/common';
 import { CutsceneData, CutsceneSlide } from '../../types/cutscene';
 
@@ -32,6 +33,7 @@ interface RenderedLine {
   `,
 })
 export class CutsceneSlideRendererComponent implements OnDestroy {
+  private readonly sfx = inject(SfxService);
   readonly slide = input.required<CutsceneSlide>();
   readonly onAllTextShown = output<void>();
 
@@ -145,6 +147,7 @@ export class CutsceneSlideRendererComponent implements OnDestroy {
           if (j < line.content.length) {
             const char = line.content[j];
             const delay = char === ' ' ? 12 : 22;
+            if (char !== ' ' && j % 3 === 0) this.sfx.play('tecla', 0.3);
             await this.sleep(delay);
           }
         }

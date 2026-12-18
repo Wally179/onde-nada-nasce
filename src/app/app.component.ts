@@ -1,4 +1,6 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, HostListener } from '@angular/core';
+import { AmbiencePlayerComponent } from './components/audio/ambience-player.component';
+import { SfxService } from './services/sfx.service';
 import { GameService } from './services/game.service';
 import { AuthService } from './services/auth.service';
 import { LoginScreenComponent } from './components/screens/login-screen.component';
@@ -20,9 +22,11 @@ type ScreenState = 'login' | 'menu' | 'options' | 'character-creation' | 'intro'
     CharacterCreationScreenComponent,
     GameScreenComponent,
     DeathScreenComponent,
-    CutsceneEngineComponent
+    CutsceneEngineComponent,
+    AmbiencePlayerComponent
   ],
   template: `
+    <app-ambience-player [src]="appAmbience()" />
     @if (isInitializing()) {
       <div class="w-full h-full flex items-center justify-center bg-[#0d0f0c] text-terminal-green font-mono crt-flicker">
         Inicializando Sistema...
@@ -73,6 +77,7 @@ export class AppComponent implements OnInit {
   readonly game = inject(GameService);
   readonly auth = inject(AuthService);
   readonly introCutscene = introCutscene;
+  private readonly sfx = inject(SfxService);
 
   readonly isInitializing = signal(true);
   readonly localScreen = signal<ScreenState>('login');
@@ -92,6 +97,21 @@ export class AppComponent implements OnInit {
     
     return this.localScreen();
   });
+
+  /** Trilha das telas fora do jogo (o jogo tem o próprio player por cena). */
+  readonly appAmbience = computed<string | undefined>(() => {
+    switch (this.currentScreen()) {
+      case 'intro': return 'abertura.ogg';
+      case 'game': return undefined;
+      default: return 'menu.ogg';
+    }
+  });
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    const el = event.target as HTMLElement | null;
+    if (el?.closest('button, a, [role="button"]')) this.sfx.play('clique', 0.5);
+  }
 
   ngOnInit() {
     this.isInitializing.set(false);
