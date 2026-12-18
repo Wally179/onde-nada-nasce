@@ -288,7 +288,7 @@ def render(p, seconds):
         mus /= np.abs(mus).max() + 1e-9
         L += mus * p["music"]
         L /= np.abs(L).max() + 1e-9
-        return L * 0.2
+        return master(L)
 
     # ---- música: drone que respira + sininhos distantes com eco
     mus = np.zeros((2, n))
@@ -324,9 +324,18 @@ def render(p, seconds):
     mus /= np.abs(mus).max() + 1e-9
     L += mus * p["music"]
 
-    # ---- master: bem baixo (pico ~ -14 dBFS); o jogo ainda pode baixar mais
-    L /= np.abs(L).max() + 1e-9
-    return L * 0.2
+    return master(L)
+
+
+RMS_ALVO = 0.1      # -20 dBFS de média: audível em caixa de notebook com o volume do jogo em 70%
+PICO_MAX = 0.89     # -1 dBFS
+
+
+def master(L):
+    """Ganho único (mantém o loop sem emenda): média em -20 dBFS, sem passar de -1 dBFS no pico."""
+    rms = np.sqrt(np.mean(L ** 2)) + 1e-9
+    pico = np.abs(L).max() + 1e-9
+    return L * min(RMS_ALVO / rms, PICO_MAX / pico)
 
 
 def close_loop(x, ms=40):
