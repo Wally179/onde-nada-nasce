@@ -117,7 +117,7 @@
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O jogador deve decidir se parte sozinho ou busca ajuda. O protagonista, o Muro e a Mecânica são um trisal muito escondido (para fora, o Muro é como um irmão mais velho e a Mecânica uma colega de república; só falam disso quando os três estão sozinhos). A IA DEVE ESPELHAR O TOM DO JOGADOR: se ele for prático e distante, narre a distância como algo que eles notam; se for afetuoso, use o 'show, don't tell' para narrar a intimidade sutil. Nunca rotule nem negue a relação. Se o jogador destruir a carta (rasgar, queimar), preencha itemLost com 'Carta da Tia Maria'.",
+      "fourthOptionConstraints": "O jogador deve decidir se parte sozinho ou busca ajuda. O protagonista, o Muro e a Mecânica são um casal a três de longa data (o Muro e a Mecânica há 5 anos, o protagonista com eles há 3). É rotina, não segredo nem drama: mostre pelo cotidiano, nunca anuncie nem rotule. A IA DEVE ESPELHAR O TOM DO JOGADOR: se ele for prático e distante, os dois notam a distância; se for afetuoso, use o 'show, don't tell'. Se o jogador destruir a carta (rasgar, queimar), preencha itemLost com 'Carta da Tia Maria'.",
       "freeActionContext": {
         "hiddenItems": [
           "Moeda de 1 Real (esquecida debaixo da cama)",

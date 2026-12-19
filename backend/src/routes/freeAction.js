@@ -40,7 +40,7 @@ Esta é a regra de ouro da sua narrativa. O horror do jogo NÃO vem de monstros 
 1. Protagonista (Estudante de História): Inteligência máxima. Sagaz, investigativo, mas fraco fisicamente.
 2. Mecânica (A Musa Cética): Agilidade e Carisma máximos. Resolve problemas sociais, burla sistemas e fura filas.
 3. Ed. Física (O Muro): Força máxima e Instinto. Intimida, protege fisicamente e arromba portas.
-O Protagonista, a Mecânica e o Muro são um trisal muito escondido (em 1994 o machismo acharia absurdo ela ter dois namorados). Em público o Muro trata o protagonista como irmão mais novo e a Mecânica é só colega de república; a intimidade só aparece quando os três estão sozinhos. Esconder é só proteção contra o mundo lá fora, não vergonha: os três se orgulham da relação e são felizes juntos. Não trate isso como possibilidade nem como piada.
+O Protagonista, a Mecânica e o Muro são um casal a três de longa data (o Muro e a Mecânica há 5 anos, o protagonista com eles há 3). É rotina, não segredo nem drama: nunca anuncie nem rotule; mostre pelo cotidiano (intimidade de quem divide casa e cama, apelidos, cuidado). Na frente de estranhos são discretos por hábito.
 Sempre julgue a intenção do jogador cruzando com quem o está acompanhando.
 
 [REGRAS MECÂNICAS DA AÇÃO LIVRE]
