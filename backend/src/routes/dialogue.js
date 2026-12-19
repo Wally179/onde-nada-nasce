@@ -82,7 +82,14 @@ function clampDelta(value) {
 function sanitize(parsed, npcIds) {
   const replies = (Array.isArray(parsed?.replies) ? parsed.replies : [])
     .filter(r => r && npcIds.includes(r.npcId) && typeof r.reply === 'string' && r.reply.trim())
-    .map(r => ({ npcId: r.npcId, reply: r.reply.trim() }));
+    .map(r => ({ npcId: r.npcId, reply: r.reply.trim() }))
+    // Falas seguidas do mesmo personagem viram uma só
+    .reduce((acc, r) => {
+      const last = acc[acc.length - 1];
+      if (last && last.npcId === r.npcId) last.reply += ' ' + r.reply;
+      else acc.push({ ...r });
+      return acc;
+    }, []);
   if (!replies.length) replies.push({ npcId: npcIds[0], reply: FALLBACK_REPLY });
 
   const relChanges = {};

@@ -15,14 +15,18 @@ import { NgClass } from '@angular/common';
     >
       <app-location-header [location]="location()" />
 
+      <!-- Uma linha por vez: a próxima só começa a ser datilografada quando a anterior termina -->
       @for (log of narrativeLog(); track $index) {
-        <p [ngClass]="getColorClass(log)" class="whitespace-pre-wrap">
-          <app-typewriter-text
-            [text]="log"
-            [animate]="$index >= prevLogLength()"
-            [delayMs]="15"
-          />
-        </p>
+        @if ($index <= shownLines()) {
+          <p [ngClass]="getColorClass(log)" class="whitespace-pre-wrap">
+            <app-typewriter-text
+              [text]="log"
+              [animate]="$index === shownLines()"
+              [delayMs]="15"
+              (complete)="onLineDone($index)"
+            />
+          </p>
+        }
       }
     </div>
   `,
@@ -31,22 +35,22 @@ export class NarrativePanelComponent implements AfterViewInit, OnDestroy {
   readonly location = input.required<string>();
   readonly narrativeLog = input.required<string[]>();
 
-  readonly prevLogLength = signal(0);
+  /** Quantas linhas já terminaram de aparecer; a linha nesse índice é a que está sendo datilografada. */
+  readonly shownLines = signal(0);
   private initialized = false;
   private containerEl = viewChild<ElementRef<HTMLDivElement>>('container');
   private observer: MutationObserver | null = null;
 
   constructor() {
-    // Track previous log length for animation
     effect(() => {
-      const log = this.narrativeLog();
+      const length = this.narrativeLog().length;
       // Ao abrir um save, só a última linha é datilografada; o histórico aparece pronto.
       if (!this.initialized) {
         this.initialized = true;
-        this.prevLogLength.set(Math.max(0, log.length - 1));
+        this.shownLines.set(Math.max(0, length - 1));
+      } else if (this.shownLines() > length) {
+        this.shownLines.set(length); // narrativa reiniciada (novo jogo)
       }
-      // Defer the update so the current render uses the old value
-      setTimeout(() => this.prevLogLength.set(log.length), 0);
     });
 
     // Auto-scroll when log changes
@@ -57,6 +61,10 @@ export class NarrativePanelComponent implements AfterViewInit, OnDestroy {
         setTimeout(() => el.scrollTop = el.scrollHeight, 0);
       }
     });
+  }
+
+  onLineDone(index: number): void {
+    if (index === this.shownLines()) this.shownLines.set(index + 1);
   }
 
   ngAfterViewInit(): void {
