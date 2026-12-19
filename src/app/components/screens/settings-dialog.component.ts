@@ -1,4 +1,4 @@
-import { Component, output, inject, computed } from '@angular/core';
+import { Component, output, inject, input } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { SettingsService } from '../../services/settings.service';
 import { GameService } from '../../services/game.service';
@@ -25,24 +25,27 @@ import { FormsModule } from '@angular/forms';
             <p class="text-xs text-gray-500 mt-1">Sua chave fica criptografada apenas no seu navegador.</p>
           </div>
           
-          <div>
-            <div class="flex justify-between items-center mb-2">
-              <label for="ambience-volume" class="text-sm text-[#495845]">SOM AMBIENTE E MÚSICA</label>
-              <span class="text-sm text-[#4ade80]">[ {{ volumeLabel() }} ]</span>
+          @for (ch of channels; track ch.id) {
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label [attr.for]="ch.id" class="text-sm text-[#495845]">{{ ch.label }}</label>
+                <span class="text-sm text-[#4ade80]">[ {{ labelFor(ch.volume()) }} ]</span>
+              </div>
+              <input
+                [id]="ch.id"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                [value]="percent(ch.volume())"
+                (input)="ch.set(toVolume($event))"
+                [attr.aria-label]="ch.label"
+                class="w-full accent-[#4ade80]"
+              />
             </div>
-            <input
-              id="ambience-volume"
-              type="range"
-              min="0"
-              max="100"
-              step="5"
-              [value]="volumePercent()"
-              (input)="onVolumeInput($event)"
-              aria-label="Volume do som ambiente e da música"
-              class="w-full accent-[#4ade80]"
-            />
-          </div>
+          }
 
+          @if (allowReset()) {
           <div class="pt-4 border-t border-[#2b3028]">
             <button 
               (click)="confirmReset()"
@@ -51,6 +54,7 @@ import { FormsModule } from '@angular/forms';
               Resetar Jogo (Apagar Save)
             </button>
           </div>
+          }
         </div>
 
         <div class="flex justify-end gap-3">
@@ -79,15 +83,27 @@ export class SettingsDialogComponent {
   readonly onReset = output<void>();
 
   readonly settings = inject(SettingsService);
+  /** No menu não há jogo aberto para resetar. */
+  readonly allowReset = input(true);
 
-  readonly volumePercent = computed(() => Math.round(this.settings.ambienceVolume() * 100));
-  readonly volumeLabel = computed(() => (this.volumePercent() === 0 ? 'MUDO' : this.volumePercent() + '%'));
+  readonly channels = [
+    { id: 'music-volume', label: 'MÚSICA E SOM AMBIENTE', volume: this.settings.musicVolume, set: (v: number) => this.settings.setMusicVolume(v) },
+    { id: 'sfx-volume', label: 'EFEITOS SONOROS', volume: this.settings.sfxVolume, set: (v: number) => this.settings.setSfxVolume(v) },
+  ];
 
   apiKey = this.auth.customGeminiKey() || '';
 
-  onVolumeInput(event: Event) {
-    const value = Number((event.target as HTMLInputElement).value);
-    this.settings.setAmbienceVolume(value / 100);
+  percent(volume: number): number {
+    return Math.round(volume * 100);
+  }
+
+  labelFor(volume: number): string {
+    const p = this.percent(volume);
+    return p === 0 ? 'MUDO' : p + '%';
+  }
+
+  toVolume(event: Event): number {
+    return Number((event.target as HTMLInputElement).value) / 100;
   }
 
   save() {

@@ -1,22 +1,43 @@
-import { Component, input, output, signal, effect, HostListener, OnInit, OnDestroy, viewChild, computed, inject } from '@angular/core';
+import { Component, input, output, signal, HostListener, OnDestroy, viewChild, computed, inject, effect, untracked } from '@angular/core';
 import { SfxService } from '../../services/sfx.service';
-import { CutsceneData } from '../../types/cutscene';
+import { CutsceneData, CutsceneSlide } from '../../types/cutscene';
 import { CutsceneSlideRendererComponent } from './cutscene-slide-renderer.component';
+import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 
 type Phase = 'animating' | 'waiting' | 'transitioning';
+
+const LETTER_CLASS = 'cutscene-letter-slide';
+const SKIP_HINT_MS = 3000;
+const EXIT_FADE_MS = 900;
+// Volume da camada de som do slide em relação ao volume da música
+const SLIDE_AMBIENT_GAIN = 0.55;
+/** Enquanto a carta está na tela, o efeito de monitor (scanlines) some para o papel parecer papel. */
+const NO_CRT_BODY_CLASS = 'no-crt';
 
 @Component({
   selector: 'app-cutscene-engine',
   standalone: true,
-  imports: [CutsceneSlideRendererComponent],
+  imports: [CutsceneSlideRendererComponent, AmbiencePlayerComponent],
   template: `
+    <app-ambience-player [src]="currentSlide()?.ambientSrc" [gain]="slideAmbientGain" />
+
     <div class="fixed inset-0 z-[60] bg-black text-white font-mono overflow-hidden flex items-center justify-center"
          [style.opacity]="isFadingOut() ? 0 : 1"
-         [style.transition]="'opacity 600ms ease-out'">
-      
-      <!-- Slide Container -->
+         [style.transition]="'opacity ' + exitFadeMs + 'ms ease-in'">
+
+      <!-- Fundo do slide: imagem escurecida, desfocada e com zoom lento; troca com crossfade -->
+      @for (bg of backgrounds(); track bg.key) {
+        <div class="absolute inset-0 cutscene-bg"
+             [style.opacity]="bg.visible ? 1 : 0"
+             [style.background-image]="'url(/assets/' + bg.src + ')'"></div>
+      }
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0.9)_75%)] pointer-events-none"
+           [style.opacity]="currentSlide()?.backgroundImage ? 1 : 0"
+           style="transition: opacity 1200ms ease"></div>
+
       <div
         class="w-full h-full absolute inset-0 flex flex-col items-center justify-center cutscene-letter-slide-container"
+        [class.cutscene-letter-enter]="isLetter() && !wasLetter()"
         [style.opacity]="isVisible() ? 1 : 0"
         [style.transition]="'opacity ' + cutscene().transitionDurationMs + 'ms ease-in-out'"
       >
@@ -29,15 +50,14 @@ type Phase = 'animating' | 'waiting' | 'transitioning';
         }
       </div>
 
-      <!-- "Click to continue" indicator -->
       @if (phase() === 'waiting') {
-        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 cutscene-text-fade pointer-events-none">
-          <span class="text-white/40 text-xs tracking-[0.3em] uppercase">Continuar</span>
-          <span class="text-white/50 text-lg animate-bounce">▼</span>
+        <div class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 cutscene-text-fade pointer-events-none"
+             [class]="isLetter() ? 'bottom-3' : 'bottom-10'">
+          <span class="text-xs tracking-[0.3em] uppercase" [class]="isLetter() ? 'text-[#c9b48f]' : 'text-white/40'">Continuar</span>
+          <span class="text-lg animate-bounce" [class]="isLetter() ? 'text-[#c9b48f]' : 'text-white/50'">▼</span>
         </div>
       }
 
-      <!-- Skip Button Overlay -->
       @if (cutscene().allowSkip) {
         <button
           (click)="exit($event)"
@@ -51,49 +71,64 @@ type Phase = 'animating' | 'waiting' | 'transitioning';
     </div>
   `
 })
-export class CutsceneEngineComponent implements OnInit, OnDestroy {
+export class CutsceneEngineComponent implements OnDestroy {
   private readonly sfx = inject(SfxService);
   readonly cutscene = input.required<CutsceneData>();
   readonly cutsceneComplete = output<void>();
 
-  // Engine state
+  readonly exitFadeMs = EXIT_FADE_MS;
+  readonly slideAmbientGain = SLIDE_AMBIENT_GAIN;
+
   readonly currentSlideIndex = signal(0);
   readonly phase = signal<Phase>('animating');
   readonly isVisible = signal(true);
-
-  // Player/Skip state
   readonly showSkipHint = signal(false);
   readonly isFadingOut = signal(false);
 
-  private skipTimer: any = null;
+  /** Camadas de fundo já usadas (a última fica visível; as outras somem com crossfade). */
+  readonly backgrounds = signal<{ key: number; src: string; visible: boolean }[]>([]);
+  private bgKey = 0;
+
+  private skipTimer: ReturnType<typeof setTimeout> | null = null;
   private hasExited = false;
 
   readonly renderer = viewChild<CutsceneSlideRendererComponent>('renderer');
 
-  readonly currentSlide = computed(() => {
-    const cutscene = this.cutscene();
-    if (!cutscene || !cutscene.slides) return null;
-    return cutscene.slides[this.currentSlideIndex()] || null;
-  });
+  readonly currentSlide = computed<CutsceneSlide | null>(() => this.cutscene().slides[this.currentSlideIndex()] ?? null);
+  readonly isLetter = computed(() => this.isLetterAt(this.currentSlideIndex()));
+  /** O slide anterior também era carta (aí não repete a animação de desdobrar). */
+  readonly wasLetter = computed(() => this.currentSlideIndex() > 0 && this.isLetterAt(this.currentSlideIndex() - 1));
 
-  constructor() {}
+  constructor() {
+    effect(() => {
+      const src = this.currentSlide()?.backgroundImage;
+      const layers = untracked(this.backgrounds);
+      const top = layers[layers.length - 1];
+      if (top?.visible ? top.src === src : !src) return;
+      const faded = layers.filter(l => l.visible).map(l => ({ ...l, visible: false })).slice(-1);
+      this.backgrounds.set(src ? [...faded, { key: ++this.bgKey, src, visible: true }] : faded);
+    }, { allowSignalWrites: true });
 
-  ngOnInit() {
-    this.phase.set('animating');
+    effect(() => {
+      document.body.classList.toggle(NO_CRT_BODY_CLASS, this.isLetter() && !this.isFadingOut());
+    });
+  }
+
+  private isLetterAt(i: number): boolean {
+    return (this.cutscene()?.slides?.[i]?.className ?? '').includes(LETTER_CLASS);
   }
 
   ngOnDestroy() {
     if (this.skipTimer) clearTimeout(this.skipTimer);
+    document.body.classList.remove(NO_CRT_BODY_CLASS);
   }
-
-  // --- Interaction Global Listeners ---
 
   @HostListener('window:mousemove')
   onMouseMove() {
     if (!this.cutscene().allowSkip) return;
     this.showSkipHint.set(true);
     if (this.skipTimer) clearTimeout(this.skipTimer);
-    this.skipTimer = setTimeout(() => this.showSkipHint.set(false), 3000);
+    this.skipTimer = setTimeout(() => this.showSkipHint.set(false), SKIP_HINT_MS);
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -102,22 +137,14 @@ export class CutsceneEngineComponent implements OnInit, OnDestroy {
       this.exit();
       return;
     }
-    
-    // For skip hint
-    if (this.cutscene().allowSkip) {
-      this.onMouseMove();
-    }
-
-    // Advance on any key press (except Escape handled above)
+    if (this.cutscene().allowSkip) this.onMouseMove();
     this.handleInteraction();
   }
 
-  @HostListener('window:click', ['$event'])
-  onClick(e: MouseEvent) {
+  @HostListener('window:click')
+  onClick() {
     this.handleInteraction();
   }
-
-  // --- Logic ---
 
   handleAllTextShown() {
     this.phase.set('waiting');
@@ -125,14 +152,9 @@ export class CutsceneEngineComponent implements OnInit, OnDestroy {
 
   handleInteraction() {
     if (this.hasExited) return;
-
     const p = this.phase();
-    if (p === 'animating') {
-      // Force rush on the renderer
-      this.renderer()?.forceRush();
-    } else if (p === 'waiting') {
-      this.advanceToNextSlide();
-    }
+    if (p === 'animating') this.renderer()?.forceRush();
+    else if (p === 'waiting') this.advanceToNextSlide();
   }
 
   advanceToNextSlide() {
@@ -143,29 +165,23 @@ export class CutsceneEngineComponent implements OnInit, OnDestroy {
       const next = this.currentSlideIndex() + 1;
       if (next >= this.cutscene().slides.length) {
         this.exit();
-      } else {
-        const slides = this.cutscene().slides;
-        const isLetter = (i: number) => (slides[i]?.className ?? '').includes('cutscene-letter-slide');
-        if (isLetter(next)) this.sfx.play(isLetter(next - 1) ? 'papel' : 'carta-abrir');
-        else this.sfx.play('transicao', 0.7);
-        this.currentSlideIndex.set(next);
-        this.phase.set('animating');
-        
-        // Small delay before fade-in to allow Angular to render the DOM changes
-        setTimeout(() => this.isVisible.set(true), 50);
+        return;
       }
+      if (this.isLetterAt(next)) this.sfx.play(this.isLetterAt(next - 1) ? 'papel' : 'carta-abrir');
+      else this.sfx.play('transicao', 0.7);
+      this.currentSlideIndex.set(next);
+      this.phase.set('animating');
+      // pequena espera para o Angular desenhar o slide novo antes do fade-in
+      setTimeout(() => this.isVisible.set(true), 50);
     }, this.cutscene().transitionDurationMs);
   }
 
   exit(event?: Event) {
-    if (event) {
-      event.stopPropagation();
-    }
+    event?.stopPropagation();
     if (this.hasExited) return;
     this.hasExited = true;
     this.isFadingOut.set(true);
-    setTimeout(() => {
-      this.cutsceneComplete.emit();
-    }, 600);
+    this.sfx.play('transicao', 0.6);
+    setTimeout(() => this.cutsceneComplete.emit(), EXIT_FADE_MS);
   }
 }

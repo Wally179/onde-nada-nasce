@@ -3,6 +3,9 @@ import { NgClass } from '@angular/common';
 import { GameService } from '../../services/game.service';
 import { ItemDef, itemDefFor } from '../../data/items';
 
+/** A carta pode ser relida inteira, como na abertura. */
+const LETTER_ITEM = 'Carta da Tia Maria';
+
 const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
   pista: 'Pista',
   ferramenta: 'Ferramenta',
@@ -61,6 +64,15 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
               </div>
               <p class="text-[10px] uppercase tracking-widest text-[#495845] mb-4">{{ categoryLabel(item) }}</p>
               <p class="text-sm leading-relaxed mb-4">{{ item.description }}</p>
+              @if (item.name === LETTER_ITEM) {
+                <button
+                  type="button"
+                  (click)="rereadLetter.emit()"
+                  class="mb-3 px-4 py-2 border border-terminal-green/60 text-terminal-green hover:bg-[#2b3028] text-xs uppercase tracking-widest"
+                >
+                  [ Reler a carta ]
+                </button>
+              }
               @if (examined().has(item.name)) {
                 <p class="text-sm leading-relaxed text-[#8b9c85] border-l-2 border-[#495845] pl-3">{{ item.examine }}</p>
               } @else {
@@ -93,6 +105,9 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
 export class InventoryDialogComponent {
   readonly game = inject(GameService);
   readonly close = output<void>();
+  /** Pedido para reler a carta da tia-avó com o visual da abertura. */
+  readonly rereadLetter = output<void>();
+  readonly LETTER_ITEM = LETTER_ITEM;
 
   readonly items = computed(() => this.game.inventory().map(itemDefFor));
   readonly selected = signal<string | null>(null);

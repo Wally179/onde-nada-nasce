@@ -53,6 +53,20 @@
   animation: flicker 0.15s infinite;
 }
 
+/* Piscada só ao abrir (login): cansa menos que piscar sem parar */
+.crt-flicker-once {
+  animation: flicker 0.15s 8;
+}
+
+/* Linhas de monitor em cima de um bloco (telas de terminal) */
+.crt-scanlines {
+  background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.35) 2px, rgba(0, 0, 0, 0.35) 3px);
+}
+
+/* Enquanto a carta está na tela, o monitor some para o papel parecer papel */
+.crt { transition: opacity 600ms ease; }
+body.no-crt .crt { opacity: 0; }
+
 /* --- CUTSCENES --- */
 
 .cutscene-overlay {
@@ -86,17 +100,23 @@
 
 .cutscene-letter-slide {
   font-family: 'Caveat', cursive;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   line-height: 1.8;
   color: #3e2723;
-  background: 
-    linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%),
-    #e8dcc7;
-  
-  box-shadow: inset 0 0 50px rgba(0,0,0,0.15), 0 10px 40px rgba(0,0,0,0.7);
-  
+  /* papel velho: manchas de umidade, bordas queimadas, a dobra do meio e a fibra do papel */
+  background:
+    radial-gradient(ellipse at 18% 22%, rgba(120, 82, 40, 0.18) 0%, rgba(120, 82, 40, 0) 22%),
+    radial-gradient(ellipse at 82% 78%, rgba(110, 70, 30, 0.22) 0%, rgba(110, 70, 30, 0) 26%),
+    radial-gradient(circle at 70% 15%, rgba(90, 60, 30, 0.12) 0%, rgba(90, 60, 30, 0) 9%),
+    linear-gradient(to bottom, rgba(0,0,0,0) 49.6%, rgba(80,55,30,0.16) 50%, rgba(255,255,255,0.12) 50.4%, rgba(0,0,0,0) 51%),
+    linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0) 100%),
+    repeating-linear-gradient(97deg, rgba(90,60,30,0.025) 0 1px, transparent 1px 4px),
+    #e4d5b9;
+
+  box-shadow: inset 0 0 70px rgba(70, 40, 10, 0.35), inset 0 0 12px rgba(70, 40, 10, 0.25), 0 10px 40px rgba(0,0,0,0.7);
+
   max-width: 750px;
-  max-height: 85vh;
+  max-height: 78vh;
   margin: auto;
   padding: 3rem 2.5rem;
   overflow-y: auto;
@@ -140,4 +160,179 @@
 }
 *::-webkit-scrollbar-button {
   display: none;
+}
+
+/* --- CUTSCENE: detalhes --- */
+
+/* A palavra "nada" da carta: tinta mais escura que escorre e treme de vez em quando */
+.cutscene-nada {
+  display: inline-block;
+  color: #1a0d08;
+  font-weight: 700;
+  text-shadow: 0 0 1px rgba(26, 13, 8, 0.6), 0 2px 3px rgba(60, 20, 10, 0.45);
+  animation: nadaInk 2.4s ease-out forwards, nadaTwitch 7s 2.4s infinite;
+}
+@keyframes nadaInk {
+  0% { filter: blur(2px); opacity: 0; letter-spacing: 0.25em; }
+  60% { filter: blur(0.4px); opacity: 1; }
+  100% { filter: blur(0.3px); letter-spacing: 0.04em; }
+}
+@keyframes nadaTwitch {
+  0%, 92%, 100% { transform: translate(0, 0); }
+  93% { transform: translate(-1px, 1px) skewX(-4deg); }
+  95% { transform: translate(1px, -1px) skewX(3deg); }
+  97% { transform: translate(0, 1px); }
+}
+
+/* Assinatura com borrão de tinta */
+.cutscene-signature { position: relative; display: inline-block; }
+.cutscene-signature::after {
+  content: "";
+  position: absolute;
+  right: -1.4rem;
+  bottom: 0.1rem;
+  width: 1.1rem;
+  height: 0.8rem;
+  border-radius: 45% 55% 60% 40%;
+  background: radial-gradient(circle at 40% 40%, rgba(40, 20, 12, 0.75), rgba(40, 20, 12, 0.2) 70%, transparent 72%);
+}
+
+/* Fundo dos slides: imagem escura, desfocada, com zoom lento */
+.cutscene-bg {
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+  filter: brightness(0.38) saturate(0.6) blur(1.5px);
+  transition: opacity 1200ms ease;
+  animation: kenburns 24s ease-in-out infinite alternate;
+}
+
+/* A carta entra como se estivesse sendo desdobrada */
+.cutscene-letter-enter .cutscene-letter-slide {
+  transform-origin: 50% 50%;
+  animation: letterUnfold 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes letterUnfold {
+  0% { transform: perspective(900px) rotateX(78deg) scaleY(0.35) rotate(-0.5deg); opacity: 0; }
+  55% { transform: perspective(900px) rotateX(-6deg) scaleY(1.02) rotate(-0.5deg); opacity: 1; }
+  100% { transform: perspective(900px) rotateX(0) scaleY(1) rotate(-0.5deg); opacity: 1; }
+}
+
+/* --- JOGO --- */
+
+/* A tela de jogo surge do preto (vindo da abertura ou do menu) */
+.game-screen-enter { animation: fadeIn 1400ms ease-out both; }
+
+/* Cena: zoom bem lento e crossfade da imagem nova */
+@keyframes kenburns {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.08) translate(-1.5%, -1%); }
+}
+.scene-kenburns { animation: kenburns 40s ease-in-out infinite alternate; }
+.scene-fade-in { animation: fadeIn 1200ms ease-out both; }
+
+/* Sanidade muito baixa: cores se separam na imagem da cena */
+.scene-color-split img {
+  filter: drop-shadow(3px 0 0 rgba(255, 0, 60, 0.35)) drop-shadow(-3px 0 0 rgba(0, 220, 255, 0.3)) saturate(1.3);
+  animation: colorSplit 5s steps(1) infinite;
+}
+@keyframes colorSplit {
+  0%, 88%, 100% { transform: translate(0, 0); }
+  89% { transform: translate(2px, 0); }
+  92% { transform: translate(-3px, 1px); }
+  95% { transform: translate(1px, -1px); }
+}
+
+/* Nome do lugar ao chegar */
+.location-card { animation: locationCard 2600ms ease-in-out both; }
+@keyframes locationCard {
+  0% { opacity: 0; transform: translateY(12px); }
+  18%, 75% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+
+/* Personagens entrando à direita */
+.body-enter { animation: fadeIn 900ms ease-out both; }
+
+/* Texto tremendo com sanidade baixa (1 = de vez em quando, 2 = mais e borrado) */
+.text-tremor-1 p:last-of-type { animation: textTremor 6s infinite; }
+.text-tremor-2 p { animation: textTremor 3.5s infinite; }
+.text-tremor-2 p:last-of-type { text-shadow: 1px 0 rgba(255, 0, 60, 0.35), -1px 0 rgba(0, 220, 255, 0.3); }
+@keyframes textTremor {
+  0%, 94%, 100% { transform: translate(0, 0); filter: none; }
+  95% { transform: translate(-1px, 0.5px); filter: blur(0.4px); }
+  97% { transform: translate(1px, -0.5px); }
+  98% { transform: translate(-0.5px, 0); filter: blur(0.6px); }
+}
+
+/* Clarão de dano (vermelho) e de sanidade (escuro), e o tranco da tela */
+.feedback-flash { opacity: 0; transition: opacity 400ms ease-out; }
+.feedback-flash-dano { opacity: 1; transition: none; box-shadow: inset 0 0 160px 40px rgba(200, 0, 0, 0.55); }
+.feedback-flash-sanidade { opacity: 1; transition: none; background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 200px 60px rgba(30, 0, 40, 0.7); }
+.feedback-shake { animation: shake 220ms linear; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(5px, -4px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(3px, 3px); }
+}
+
+/* Botão da mochila brilha quando chega item novo */
+.item-glow { animation: itemGlow 1800ms ease-out; }
+@keyframes itemGlow {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.0); border-color: #4ade80; color: #4ade80; }
+  20% { box-shadow: 0 0 18px 4px rgba(74, 222, 128, 0.55); border-color: #4ade80; color: #4ade80; }
+  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+}
+
+/* --- MENU E MORTE --- */
+
+/* Névoa lenta passando pelo menu */
+.menu-fog {
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 60%, rgba(180, 200, 180, 0.10), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 75% 40%, rgba(180, 200, 180, 0.08), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 50% 85%, rgba(160, 180, 160, 0.10), transparent 70%);
+  background-size: 200% 100%;
+  animation: fogDrift 60s linear infinite alternate;
+}
+@keyframes fogDrift {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 0%; }
+}
+
+/* Luz do menu que falha de vez em quando */
+.menu-lamp { animation: lampFail 11s infinite; }
+@keyframes lampFail {
+  0%, 70%, 74%, 100% { opacity: 1; }
+  71% { opacity: 0.35; }
+  72% { opacity: 0.9; }
+  73% { opacity: 0.2; }
+}
+
+/* "NADA" do título falha por um instante */
+.title-glitch { display: inline-block; animation: titleGlitch 9s infinite; }
+@keyframes titleGlitch {
+  0%, 95%, 100% { transform: none; text-shadow: none; opacity: 1; }
+  95.5% { transform: translate(-3px, 1px) skewX(-8deg); text-shadow: 3px 0 rgba(248, 113, 113, 0.7), -3px 0 rgba(96, 165, 250, 0.6); }
+  96.5% { transform: translate(2px, -1px); opacity: 0.6; }
+  97.5% { transform: translate(-1px, 0); text-shadow: -2px 0 rgba(248, 113, 113, 0.6); }
+}
+
+/* Morte: a última cena se aproxima e vai ao preto */
+.death-zoom { animation: deathZoom 6s ease-in forwards; }
+@keyframes deathZoom {
+  0% { transform: scale(1); filter: brightness(0.7) saturate(0.8); opacity: 1; }
+  100% { transform: scale(1.35); filter: brightness(0) saturate(0); opacity: 0.25; }
+}
+.death-text { animation: fadeIn 2s ease-in 2.5s both; }
+
+/* Quem pede ao sistema para reduzir movimento não vê piscadas, tremores nem zooms */
+@media (prefers-reduced-motion: reduce) {
+  .crt-flicker, .crt-flicker-once, .cutscene-glitch, .cutscene-nada, .cutscene-bg, .scene-kenburns,
+  .scene-color-split img, .text-tremor-1 p, .text-tremor-2 p, .feedback-shake, .menu-fog, .menu-lamp,
+  .title-glitch, .death-zoom, .cutscene-letter-enter .cutscene-letter-slide {
+    animation: none !important;
+  }
 }

@@ -17,6 +17,8 @@ const AMBIENCE_DIR = '/assets/audio/ambience/';
 export class AmbiencePlayerComponent {
   /** Arquivo em /assets/audio/ambience/ (ex.: "sala.ogg"). Sem valor, o som some aos poucos. */
   readonly src = input<string | undefined>(undefined);
+  /** Multiplica o volume do jogo (ex.: 0.5 para uma camada de fundo mais baixa). */
+  readonly gain = input<number>(1);
 
   private readonly settings = inject(SettingsService);
   private current: HTMLAudioElement | null = null;
@@ -24,7 +26,7 @@ export class AmbiencePlayerComponent {
 
   constructor() {
     effect(() => {
-      const volume = this.settings.ambienceVolume();
+      const volume = this.targetVolume();
       if (this.current) this.current.volume = volume;
     });
 
@@ -40,6 +42,10 @@ export class AmbiencePlayerComponent {
     });
   }
 
+  private targetVolume(): number {
+    return Math.min(1, Math.max(0, this.settings.musicVolume() * this.gain()));
+  }
+
   private crossfadeTo(src: string | undefined): void {
     this.cancelTransition?.();
 
@@ -52,7 +58,7 @@ export class AmbiencePlayerComponent {
     const start = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - start) / FADE_MS);
-      if (next) next.volume = this.settings.ambienceVolume() * k;
+      if (next) next.volume = this.targetVolume() * k;
       if (prev) prev.volume = Math.max(0, prev.volume * (1 - k));
       if (k < 1) raf = requestAnimationFrame(step);
       else stopAudio(prev);

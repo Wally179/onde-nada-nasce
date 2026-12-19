@@ -25,7 +25,11 @@ export class AuthService {
       },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error('Falha na resposta do servidor: ' + res.status);
+    if (!res.ok) {
+      // usa a mensagem do servidor quando houver (ex.: "usuário já existe" no registro)
+      const data = await res.json().catch(() => null) as { error?: string } | null;
+      throw new Error(data?.error || 'Falha na resposta do servidor: ' + res.status);
+    }
     return res.json();
   }
 

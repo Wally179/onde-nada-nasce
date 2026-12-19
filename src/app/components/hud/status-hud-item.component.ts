@@ -55,7 +55,7 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
       <img
         [src]="bodySrc()"
         alt=""
-        class="h-[110px] w-auto pointer-events-none drop-shadow-md"
+        class="h-[92px] w-auto pointer-events-none drop-shadow-md"
         style="image-rendering: pixelated"
       />
     }

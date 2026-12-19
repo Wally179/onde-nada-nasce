@@ -1,5 +1,6 @@
 """Efeitos sonoros curtos (one-shot) sintetizados, para a abertura e a interface.
-uso: python efeitos.py pasta_saida      -> carta-abrir.ogg, papel.ogg, tecla.ogg, transicao.ogg, clique.ogg
+uso: python efeitos.py pasta_saida      -> carta-abrir, papel, tecla, transicao, clique (abertura e interface)
+                                          ficha, ziper, item, sanidade, dano, respiracao, sussurro-esq/dir (jogo)
 Tudo é ruído e senoide filtrados (numpy + scipy), sem amostras de terceiros.
 """
 import os, sys, subprocess, wave
@@ -85,9 +86,93 @@ def clique(rng):
     return np.sin(2 * np.pi * 1320 * t) * env(n, 0.001, 0.015) * 0.5 + ruido(n, rng, 2000, 8000) * env(n, 0.0005, 0.004) * 0.4
 
 
+def ficha(rng):
+    """Ficha de orelhão caindo no cofre: tinido metálico, quique e o baque do mecanismo."""
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k, (t0, amp) in enumerate(((0.0, 1.0), (0.11, 0.55), (0.19, 0.3))):
+        tt = np.maximum(0, t - t0)
+        tin = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt / d) for f, d in ((2640, 0.08), (3960, 0.05), (5210, 0.03)))
+        out += tin * (t >= t0) * amp
+    baque = np.sin(2 * np.pi * 120 * t) * np.exp(-np.maximum(0, t - 0.45) / 0.06) * (t > 0.45)
+    estalo = ruido(n, rng, 1000, 5000) * np.exp(-np.maximum(0, t - 0.45) / 0.01) * (t > 0.45)
+    return out * 0.5 + baque * 0.6 + estalo * 0.3
+
+
+def ziper(rng):
+    """Zíper da mochila: rajada de dentinhos acelerando."""
+    n = int(0.45 * SR)
+    t = np.arange(n) / SR
+    taxa = 60 + 140 * (t / t[-1])
+    fase = np.cumsum(taxa) / SR
+    dentes = (np.sin(2 * np.pi * fase) > 0.6).astype(float)
+    return ruido(n, rng, 2500, 9000) * dentes * np.sin(np.pi * t / t[-1]) ** 0.5
+
+
+def item(rng):
+    """Item novo: dois toques curtos e claros, subindo."""
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for t0, f in ((0.0, 784.0), (0.09, 1174.7)):
+        tt = np.maximum(0, t - t0)
+        out += (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt / 0.18) * (t >= t0)
+    return out * 0.5
+
+
+def sanidade(rng):
+    """Perda de sanidade: batida grave de coração com um rasgo de ruído que puxa para baixo."""
+    n = int(1.4 * SR)
+    t = np.arange(n) / SR
+    bum = sum(np.sin(2 * np.pi * 55 * np.maximum(0, t - t0)) * np.exp(-np.maximum(0, t - t0) / 0.12) * (t >= t0) * a
+              for t0, a in ((0.0, 1.0), (0.28, 0.7)))
+    queda = 900 * np.exp(-t / 0.35) + 80
+    rasgo = np.sin(2 * np.pi * np.cumsum(queda) / SR) * np.exp(-t / 0.5) * 0.25
+    return bum + rasgo + ruido(n, rng, None, 400) * np.exp(-t / 0.4) * 0.3
+
+
+def dano(rng):
+    """Dano físico: impacto seco e abafado."""
+    n = int(0.5 * SR)
+    t = np.arange(n) / SR
+    corpo = np.sin(2 * np.pi * (70 + 60 * np.exp(-t / 0.03)) * t) * np.exp(-t / 0.09)
+    return corpo + ruido(n, rng, 200, 2500) * env(n, 0.001, 0.03) * 0.8
+
+
+def respiracao(rng):
+    """Respiração pesada de cansaço: inspira e expira com ruído filtrado."""
+    n = int(2.2 * SR)
+    t = np.arange(n) / SR
+    insp = np.sin(np.pi * np.clip(t / 0.8, 0, 1)) ** 2 * (t < 0.8)
+    exp_ = np.sin(np.pi * np.clip((t - 0.95) / 1.1, 0, 1)) ** 2 * (t > 0.95)
+    return ruido(n, rng, 500, 2200) * insp * 0.7 + ruido(n, rng, 250, 1400) * exp_
+
+
+def sussurro(rng):
+    """Sussurro ininteligível: sílabas de ruído com formantes que mudam, sem palavras."""
+    n = int(2.6 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    pos = 0.15
+    while pos < 2.3:
+        dur = rng.uniform(0.08, 0.22)
+        a, b = int(pos * SR), min(n, int((pos + dur) * SR))
+        lo = rng.uniform(1200, 2600)
+        out[a:b] += ruido(b - a, rng, lo, lo + rng.uniform(1500, 3500)) * np.hanning(b - a) * rng.uniform(0.4, 1.0)
+        pos += dur + rng.uniform(0.02, 0.18)
+    return out * np.sin(np.pi * t / t[-1]) ** 0.7
+
+
+def em_estereo(x, lado):
+    """Coloca o som de um lado só (lado = -1 esquerda, 1 direita), com um resto bem baixo no outro."""
+    forte, fraco = x, x * 0.15
+    return np.stack([forte, fraco] if lado < 0 else [fraco, forte])
+
+
 def grava(x, caminho, pico=0.6):
     x = x / (np.abs(x).max() + 1e-9) * pico
-    est = np.stack([x, x])
+    est = x if x.ndim == 2 else np.stack([x, x])
     pcm = (np.clip(est.T, -1, 1) * 32767).astype("<i2")
     wav = caminho + ".wav"
     with wave.open(wav, "wb") as w:
@@ -104,3 +189,11 @@ if __name__ == "__main__":
                           ("transicao", transicao, 0.5), ("clique", clique, 0.4)):
         grava(f(rng), os.path.join(pasta, nome), pico)
         print("ok", nome)
+    for nome, f, pico in (("ficha", ficha, 0.5), ("ziper", ziper, 0.4), ("item", item, 0.45),
+                          ("sanidade", sanidade, 0.6), ("dano", dano, 0.6), ("respiracao", respiracao, 0.4)):
+        grava(f(rng), os.path.join(pasta, nome), pico)
+        print("ok", nome)
+    voz = sussurro(rng)
+    grava(em_estereo(voz, -1), os.path.join(pasta, "sussurro-esq"), 0.4)
+    grava(em_estereo(sussurro(rng), 1), os.path.join(pasta, "sussurro-dir"), 0.4)
+    print("ok sussurros")

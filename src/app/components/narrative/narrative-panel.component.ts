@@ -1,4 +1,4 @@
-import { Component, input, ElementRef, viewChild, AfterViewInit, OnDestroy, effect, signal } from '@angular/core';
+import { Component, input, ElementRef, viewChild, AfterViewInit, OnDestroy, effect, signal, computed } from '@angular/core';
 import { LocationHeaderComponent } from './location-header.component';
 import { TypewriterTextComponent } from './typewriter-text.component';
 import { NgClass } from '@angular/common';
@@ -11,6 +11,8 @@ import { NgClass } from '@angular/common';
   template: `
     <div
       #container
+      [class.text-tremor-1]="tremor() === 1"
+      [class.text-tremor-2]="tremor() === 2"
       class="flex-grow p-4 md:p-6 overflow-y-auto space-y-3 text-xs md:text-sm leading-normal scrollbar-thin scrollbar-thumb-[#495845] scrollbar-track-transparent font-mono"
     >
       <app-location-header [location]="location()" />
@@ -34,9 +36,13 @@ import { NgClass } from '@angular/common';
 export class NarrativePanelComponent implements AfterViewInit, OnDestroy {
   readonly location = input.required<string>();
   readonly narrativeLog = input.required<string[]>();
+  /** Sanidade baixa: 0 = texto firme, 1 = treme de vez em quando, 2 = treme mais e borra. */
+  readonly tremor = input<0 | 1 | 2>(0);
 
   /** Quantas linhas já terminaram de aparecer; a linha nesse índice é a que está sendo datilografada. */
   readonly shownLines = signal(0);
+  /** Ainda há linha sendo datilografada (a tela de jogo esconde as opções até acabar). */
+  readonly isTyping = computed(() => this.shownLines() < this.narrativeLog().length);
   private initialized = false;
   private containerEl = viewChild<ElementRef<HTMLDivElement>>('container');
   private observer: MutationObserver | null = null;

@@ -9,7 +9,7 @@
     "dev:backend": "cd backend && npm run dev",
     "db:up": "docker compose up -d",
     "db:down": "docker compose stop",
-    "dev:all":"concurrently \"npm run dev\" \"npm run dev:backend\"",
+    "dev:all": "concurrently \"npm run dev\" \"npm run dev:backend\"",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "tsc -p tsconfig.engine-test.json && node --test out-tsc/engine-test/"
@@ -21,6 +21,7 @@
     "@angular/forms": "^19.2.0",
     "@angular/platform-browser": "^19.2.0",
     "@angular/platform-browser-dynamic": "^19.2.0",
+    "@fontsource/caveat": "^5.3.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

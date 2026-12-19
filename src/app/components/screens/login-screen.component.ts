@@ -9,9 +9,15 @@ import { FormsModule } from '@angular/forms';
   template: `
     <div class="w-full h-full flex items-center justify-center font-mono relative bg-[#0d0f0c]">
       <!-- Glitch overlay simple -->
-      <div class="absolute inset-0 bg-[url('/assets/backgrounds/main-bg.svg')] bg-cover opacity-20 mix-blend-overlay"></div>
-      
-      <div class="relative z-10 w-[400px] border-[4px] border-[#2b3028] bg-[#161815]/95 p-8 shadow-2xl backdrop-blur-sm crt-flicker">
+      <div class="absolute inset-0 bg-[url('/assets/backgrounds/main-bg.svg')] bg-cover bg-center opacity-45"></div>
+      <div class="absolute inset-0 menu-fog pointer-events-none"></div>
+      <div class="absolute inset-0 pointer-events-none shadow-[inset_0_0_220px_rgba(0,0,0,0.95)]"></div>
+
+      <div class="relative z-10 flex flex-col items-center gap-6">
+      <p class="text-2xl md:text-3xl font-black tracking-[0.3em] uppercase text-[#e5e5e5]/90 text-center drop-shadow-[0_0_12px_rgba(74,222,128,0.25)]">
+        Onde <span class="title-glitch">Nada</span> <span class="text-terminal-green">Nasce</span>
+      </p>
+      <div class="w-[400px] border-[4px] border-[#2b3028] bg-[#161815]/95 p-8 shadow-2xl backdrop-blur-sm crt-flicker-once">
         <h1 class="text-3xl text-terminal-green text-center mb-6 uppercase tracking-widest border-b border-[#2b3028] pb-4">
           {{ isLogin() ? 'ACESSO' : 'REGISTRO' }}
         </h1>
@@ -67,6 +73,7 @@ import { FormsModule } from '@angular/forms';
           </button>
         </div>
       </div>
+      </div>
     </div>
   `
 })
@@ -100,20 +107,10 @@ export class LoginScreenComponent {
     
     try {
       const endpoint = this.isLogin() ? '/auth/login' : '/auth/register';
-      const apiUrl = (this.auth as any).apiUrl;
-      
-      const response = await fetch(apiUrl + endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: user, password: pass })
+      const data = await this.auth.postApi<{ token: string; user: { username: string } }>(endpoint, {
+        username: user,
+        password: pass,
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Erro na autenticação');
-      }
-
       this.auth.login(data.token, data.user.username);
       this.loginSuccess.emit();
     } catch (err: any) {

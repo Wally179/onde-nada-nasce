@@ -1,15 +1,22 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, computed, inject, output } from '@angular/core';
+import { getNode } from '../../data/story';
+import { resolveSetting } from '../../engine/story-engine';
 import { GameService } from '../../services/game.service';
 
 @Component({
   selector: 'app-death-screen',
   standalone: true,
   template: `
-    <div class="h-full w-full flex flex-col items-center justify-center bg-black relative text-center px-4">
+    <div class="h-full w-full flex flex-col items-center justify-center bg-black relative text-center px-4 overflow-hidden">
+      <!-- A última cena se aproxima e apaga -->
+      @if (lastSceneSrc(); as src) {
+        <img [src]="src" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover death-zoom"
+             style="image-rendering: pixelated;" />
+      }
       <!-- Vignette intensa -->
       <div class="absolute inset-0 shadow-[0_0_200px_rgba(255,0,0,0.2)_inset] pointer-events-none"></div>
 
-      <div class="z-10 max-w-md w-full">
+      <div class="z-10 max-w-md w-full death-text">
         <h1 class="text-6xl md:text-8xl font-bold text-terminal-red mb-6 tracking-widest animate-pulse opacity-80" style="font-family: serif;">
           O VAZIO
         </h1>
@@ -44,6 +51,15 @@ import { GameService } from '../../services/game.service';
 export class DeathScreenComponent {
   readonly game = inject(GameService);
   readonly returnToMenu = output<void>();
+
+  /** Imagem do lugar onde o jogador caiu (a versão tensa, se houver). */
+  readonly lastSceneSrc = computed(() => {
+    const node = getNode(this.game.currentNodeId());
+    if (!node) return null;
+    const setting = resolveSetting(node, this.game.engineState());
+    const img = setting.imageTenso ?? setting.image;
+    return img ? '/assets/locations/' + img : null;
+  });
 
   canUseExtraLife(): boolean {
     return this.game.activeCharacter() === 'Protagonista';

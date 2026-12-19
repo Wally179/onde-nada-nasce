@@ -1,4 +1,4 @@
-import { Component, inject, computed, signal, effect, untracked, output, DestroyRef } from '@angular/core';
+import { Component, inject, computed, signal, effect, untracked, output, DestroyRef, viewChild } from '@angular/core';
 import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 import { GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
@@ -10,11 +10,17 @@ import { AIThinkingOverlayComponent } from '../actions/ai-thinking-overlay.compo
 import { SettingsDialogComponent } from './settings-dialog.component';
 import { InventoryDialogComponent } from '../inventory/inventory-dialog.component';
 import { NpcChatDialogComponent } from '../chat/npc-chat-dialog.component';
+import { CutsceneEngineComponent } from '../cutscene/cutscene-engine.component';
+import { buildLetterCutscene } from '../../data/cutscenes/intro';
+import { CutsceneData } from '../../types/cutscene';
 import { StoryNode, StoryOption } from '../../types/game';
 import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
 import { MENU_NODE_ID, getNode } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
+import { GameFeedbackService } from '../../services/game-feedback.service';
+import { SfxService } from '../../services/sfx.service';
+import { AMBIENCE_LAYERS, AMBIENCE_LAYER_GAIN } from '../../data/ambience-layers';
 import {
   EngineState, buttonOptions, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
 } from '../../engine/story-engine';
@@ -31,6 +37,18 @@ const FREE_ACTION_ATTEMPTS = 3;
 const RECENT_LOG_WINDOW = 8;
 
 const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// Silêncio antes da trilha virar a versão tensa (ms): a música some e volta já sombria
+const TENSE_SILENCE_MS = 2500;
+// Quanto tempo a imagem anterior fica por baixo enquanto a nova cena aparece (crossfade)
+const SCENE_CROSSFADE_MS = 1200;
+// Cartão com o nome do lugar ao trocar de cena
+const LOCATION_CARD_MS = 2600;
+// Sanidade em que começam o tremor do texto e a distorção de cor da imagem
+const TEXT_TREMOR_SANITY = 45;
+const COLOR_SPLIT_SANITY = 20;
+// A primeira cena do jogo ganha data e hora no cartão de lugar, como continuação da abertura
+const START_NODE_ID = 'cap1_republica_start';
+const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
 @Component({
   selector: 'app-game-screen',
@@ -44,11 +62,20 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     AmbiencePlayerComponent,
     InventoryDialogComponent,
     NpcChatDialogComponent,
+    CutsceneEngineComponent,
   ],
   template: `
-    <div class="w-full h-full relative font-mono text-gray-300">
+    <div class="w-full h-full relative font-mono text-gray-300 game-screen-enter" [class.feedback-shake]="feedback.flash() === 'dano'">
 
       <app-ambience-player [src]="ambienceSrc()" />
+      <app-ambience-player [src]="ambienceLayerSrc()" [gain]="layerGain" />
+
+      <!-- Bordas escurecendo conforme a sanidade cai, e o clarão curto de dano/sanidade -->
+      <div class="fixed inset-0 pointer-events-none z-40 transition-[box-shadow] duration-[1500ms]"
+           [style.box-shadow]="vignetteShadow()"></div>
+      <div class="fixed inset-0 pointer-events-none z-40 feedback-flash"
+           [class.feedback-flash-dano]="feedback.flash() === 'dano'"
+           [class.feedback-flash-sanidade]="feedback.flash() === 'sanidade'"></div>
 
       <!-- AI Thinking Overlay — blocks all interaction -->
       @if (isProcessingFreeAction()) {
@@ -58,7 +85,8 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       <!-- Top Controls -->
       <div class="absolute top-4 right-6 z-50 flex gap-4">
         <button
-          (click)="isInventoryOpen.set(true)"
+          (click)="openInventory()"
+          [class.item-glow]="feedback.itemGlow()"
           class="bg-[#2d372b]/80 border-2 border-[#495845] px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
           title="Mochila (I)"
         >
@@ -95,23 +123,42 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
             <span class="text-sm mt-2 opacity-50">{{ setting()?.location || 'Desconhecido' }}</span>
           </div>
 
-          <img 
-            [src]="locationImageSrc()" 
-            [alt]="setting()?.location" 
-            class="absolute inset-0 w-full h-full object-cover z-10"
-            style="image-rendering: pixelated;"
-            (error)="handleImageError($event)"
-            (load)="handleImageLoad($event)"
-          />
-          @if (tenseImageSrc(); as tenseSrc) {
-            <img
-              [src]="tenseSrc"
-              alt=""
-              aria-hidden="true"
-              class="absolute inset-0 w-full h-full object-cover z-20 transition-opacity duration-[1500ms] ease-in-out"
-              style="image-rendering: pixelated;"
-              [style.opacity]="isTense() ? 1 : 0"
-            />
+          <!-- Imagem da cena: zoom bem lento enquanto se lê; ao trocar de cena, a anterior some por baixo -->
+          <div class="absolute inset-0 z-10 scene-kenburns" [class.scene-color-split]="colorSplit()">
+            @if (previousImageSrc(); as prev) {
+              <img [src]="prev" alt="" aria-hidden="true"
+                   class="absolute inset-0 w-full h-full object-cover" style="image-rendering: pixelated;" />
+            }
+            @for (src of [locationImageSrc()]; track src) {
+              <img
+                [src]="src"
+                [alt]="setting()?.location"
+                class="absolute inset-0 w-full h-full object-cover scene-fade-in"
+                style="image-rendering: pixelated;"
+                (error)="handleImageError($event)"
+                (load)="handleImageLoad($event)"
+              />
+            }
+            @if (tenseImageSrc(); as tenseSrc) {
+              <img
+                [src]="tenseSrc"
+                alt=""
+                aria-hidden="true"
+                class="absolute inset-0 w-full h-full object-cover transition-opacity duration-[1500ms] ease-in-out"
+                style="image-rendering: pixelated;"
+                [style.opacity]="isTense() ? 1 : 0"
+              />
+            }
+          </div>
+
+          <!-- Nome do lugar ao chegar numa cena nova -->
+          @if (locationCard(); as card) {
+            <div class="absolute inset-x-0 bottom-0 z-30 location-card pointer-events-none">
+              <div class="bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pt-16 pb-6">
+                <p class="text-[10px] uppercase tracking-[0.4em] text-[#8b9c85]">{{ card.kicker }}</p>
+                <p class="text-xl md:text-2xl text-white uppercase tracking-widest">{{ card.title }}</p>
+              </div>
+            </div>
           }
         </div>
 
@@ -120,10 +167,11 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
           <app-narrative-panel
             [location]="setting()?.location || 'Desconhecido'"
             [narrativeLog]="game.narrativeLog()"
+            [tremor]="textTremor()"
           />
 
           <!-- Conversar com quem está na cena: sempre disponível -->
-          @if (talkTargets().length) {
+          @if (talkTargets().length && optionsReady()) {
             <div class="flex flex-wrap items-center gap-2 px-6 pt-3 text-[11px] uppercase tracking-widest">
               <span class="text-[#495845]">Conversar:</span>
               @for (t of talkTargets(); track t.key) {
@@ -140,6 +188,9 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
           }
 
           <app-action-panel
+            class="block transition-opacity duration-700"
+            [style.opacity]="optionsReady() ? 1 : 0"
+            [style.pointer-events]="optionsReady() ? 'auto' : 'none'"
             [options]="currentOptions()"
             [allowFourthOption]="currentNode()?.allowFourthOption || false"
             [loading]="isProcessingFreeAction()"
@@ -153,10 +204,10 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       </div>
 
       <!-- Bottom Right: corpos dos personagens, lado a lado, no espaço à direita do painel (sem invadir) -->
-      @if (sceneBodies().length) {
+      @if (rightSideBodies().length) {
         <div class="absolute bottom-0 right-4 left-[calc(min(75vw,1400px)+2.5rem)] h-[55vh] z-20 pointer-events-none flex justify-center items-end gap-3">
-          @for (body of sceneBodies(); track body.id) {
-            <div class="relative h-full flex-1 min-w-0 max-w-[26vh]">
+          @for (body of rightSideBodies(); track body.id) {
+            <div class="relative h-full flex-1 min-w-0 max-w-[26vh] body-enter">
               <img
                 [src]="mood.bodySrc(body.id)"
                 [alt]="body.name"
@@ -178,9 +229,14 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
         />
       }
 
+      <!-- Releitura da carta da tia-avó (pela mochila) -->
+      @if (letter(); as l) {
+        <app-cutscene-engine [cutscene]="l" (cutsceneComplete)="letter.set(null)" />
+      }
+
       <!-- Inventory Modal -->
       @if (isInventoryOpen()) {
-        <app-inventory-dialog (close)="isInventoryOpen.set(false)" />
+        <app-inventory-dialog (close)="isInventoryOpen.set(false)" (rereadLetter)="openLetter()" />
       }
 
       <!-- Settings Modal -->
@@ -199,6 +255,10 @@ export class GameScreenComponent {
   readonly game = inject(GameService);
   readonly auth = inject(AuthService);
   readonly mood = inject(HudMoodService);
+  readonly feedback = inject(GameFeedbackService);
+  private readonly sfx = inject(SfxService);
+  readonly layerGain = AMBIENCE_LAYER_GAIN;
+  private readonly narrative = viewChild(NarrativePanelComponent);
 
   readonly maxFreeActions = FREE_ACTION_ATTEMPTS;
   readonly isProcessingFreeAction = signal(false);
@@ -208,6 +268,20 @@ export class GameScreenComponent {
   /** NPCs da conversa aberta (null = nenhuma). */
   readonly chatWith = signal<string[] | null>(null);
   readonly voidDisturbed = signal(false);
+  /** Carta aberta para reler (null = fechada). */
+  readonly letter = signal<CutsceneData | null>(null);
+  /** Imagem da cena anterior, mantida por baixo durante o crossfade. */
+  readonly previousImageSrc = signal<string | null>(null);
+  /** Cartão com o nome do lugar (aparece ao entrar numa cena de outro lugar). */
+  readonly locationCard = signal<{ kicker: string; title: string } | null>(null);
+  /** Silêncio curto antes de a trilha virar a versão tensa. */
+  readonly tenseSilence = signal(false);
+  private crossfadeTimer: ReturnType<typeof setTimeout> | null = null;
+  private cardTimer: ReturnType<typeof setTimeout> | null = null;
+  private silenceTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastImageSrc: string | null = null;
+  private lastLocation: string | null = null;
+  private wasTense = false;
   private voidTimer: ReturnType<typeof setTimeout> | null = null;
   /** Última cena cuja descrição já foi narrada (evita repetir ao sair de um diálogo). */
   private describedNodeId: string | null = null;
@@ -223,6 +297,32 @@ export class GameScreenComponent {
   });
 
   /** Corpos para desenhar à direita: só NPCs que têm arte de corpo. */
+  /** Quem aparece de corpo inteiro à direita: os NPCs da cena ou, sem ninguém, o próprio jogador. */
+  readonly rightSideBodies = computed(() => {
+    const npcs = this.sceneBodies();
+    if (npcs.length) return npcs;
+    const id = this.mood.playerId();
+    return this.mood.bodySrc(id) ? [{ id, name: this.game.playerProfile()?.name || 'Você' }] : [];
+  });
+
+  /** As opções só aparecem quando a narração terminou de ser datilografada. */
+  readonly optionsReady = computed(() => !(this.narrative()?.isTyping() ?? false));
+
+  /** Bordas escuras que fecham conforme a sanidade cai (vermelhas perto do fim). */
+  readonly vignetteShadow = computed(() => {
+    const lost = 1 - Math.max(0, Math.min(100, this.game.stats().sanity)) / 100;
+    const blur = Math.round(120 + lost * 260);
+    const spread = Math.round(lost * lost * 160);
+    const red = lost > 0.75 ? 'rgba(60,0,0,0.85)' : 'rgba(0,0,0,' + (0.25 + lost * 0.6).toFixed(2) + ')';
+    return `inset 0 0 ${blur}px ${spread}px ${red}`;
+  });
+
+  readonly textTremor = computed(() => {
+    const s = this.game.stats().sanity;
+    return s <= COLOR_SPLIT_SANITY ? 2 : s <= TEXT_TREMOR_SANITY ? 1 : 0;
+  });
+  readonly colorSplit = computed(() => this.game.stats().sanity <= COLOR_SPLIT_SANITY);
+
   readonly sceneBodies = computed(() =>
     this.npcsInScene()
       .map(canonicalNpcId)
@@ -289,12 +389,42 @@ export class GameScreenComponent {
   readonly ambienceSrc = computed(() => {
     const setting = this.setting();
     if (!setting) return undefined;
+    if (this.tenseSilence()) return undefined;
     return this.isTense() && setting.ambienceTenso ? setting.ambienceTenso : setting.ambience;
   });
 
+  readonly ambienceLayerSrc = computed(() => {
+    const main = this.ambienceSrc();
+    return main ? AMBIENCE_LAYERS[main] : undefined;
+  });
+
   constructor() {
+    this.feedback.start();
     inject(DestroyRef).onDestroy(() => {
-      if (this.voidTimer) clearTimeout(this.voidTimer);
+      this.feedback.stop();
+      for (const t of [this.voidTimer, this.crossfadeTimer, this.cardTimer, this.silenceTimer]) if (t) clearTimeout(t);
+    });
+
+    // Troca de cena: a imagem anterior fica por baixo até a nova aparecer; lugar novo ganha cartão
+    effect(() => {
+      const src = this.locationImageSrc();
+      const location = this.setting()?.location ?? null;
+      untracked(() => this.onSceneChange(src, location));
+    });
+
+    // Antes de a trilha virar tensa, alguns segundos de silêncio
+    effect(() => {
+      const tense = this.isTense();
+      untracked(() => {
+        if (tense && !this.wasTense) {
+          this.tenseSilence.set(true);
+          if (this.silenceTimer) clearTimeout(this.silenceTimer);
+          this.silenceTimer = setTimeout(() => this.tenseSilence.set(false), TENSE_SILENCE_MS);
+        } else if (!tense) {
+          this.tenseSilence.set(false);
+        }
+        this.wasTense = tense;
+      });
     });
 
     // Narra a cena uma vez quando ela muda (o texto já sai com as variações do estado atual).
@@ -314,8 +444,40 @@ export class GameScreenComponent {
   handleKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
-    if (this.chatWith()) return;
-    if (event.key === 'i' || event.key === 'I') this.isInventoryOpen.update(v => !v);
+    if (this.chatWith() || this.letter()) return;
+    if (event.key === 'i' || event.key === 'I') {
+      if (!this.isInventoryOpen()) this.sfx.play('ziper', 0.6);
+      this.isInventoryOpen.update(v => !v);
+    }
+  }
+
+  private onSceneChange(src: string, location: string | null) {
+    if (src !== this.lastImageSrc) {
+      this.previousImageSrc.set(this.lastImageSrc);
+      this.lastImageSrc = src;
+      if (this.crossfadeTimer) clearTimeout(this.crossfadeTimer);
+      this.crossfadeTimer = setTimeout(() => this.previousImageSrc.set(null), SCENE_CROSSFADE_MS);
+    }
+    if (location && location !== this.lastLocation) {
+      const first = this.lastLocation === null;
+      this.lastLocation = location;
+      const [title, sub] = location.split(' - ');
+      const kicker = sub ?? (first ? this.game.currentNodeId() === START_NODE_ID ? START_CARD_KICKER : 'Agora' : 'Você chega a');
+      this.locationCard.set({ kicker, title });
+      if (this.cardTimer) clearTimeout(this.cardTimer);
+      this.cardTimer = setTimeout(() => this.locationCard.set(null), LOCATION_CARD_MS);
+    }
+  }
+
+  openInventory() {
+    this.sfx.play('ziper', 0.6);
+    this.isInventoryOpen.set(true);
+  }
+
+  /** Relê a carta da tia-avó, com o mesmo visual da abertura. */
+  openLetter() {
+    this.isInventoryOpen.set(false);
+    this.letter.set(buildLetterCutscene(this.game.playerProfile()));
   }
 
   handleGameReset() {

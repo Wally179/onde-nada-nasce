@@ -49,6 +49,19 @@ PRESETS = {
     "abertura": dict(wind=0.08, gust=0.2, whistle=0.0, hum=0.05, crickets=0.0, tv=0.15, murmur=0.12,
                      traffic=0.25, drone=("D2", "A2", "F3"), bells=("D5", "F5", "A4", "E5", "C5"),
                      bell_every=5.0, music=0.5, pulse=0.45, seed=502),
+    # ---- camadas (sem música): tocam por baixo da trilha da cena, no jogo e na abertura ----
+    # TV da sala chiando com o noticiário abafado
+    "camada_tv": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.15, crickets=0.0, tv=0.6, murmur=0.7,
+                      drone=("D2", "A2", "F3"), bells=("D5",), bell_every=99.0, music=0.0, seed=94),
+    # rio correndo perto da casa de madeira
+    "camada_rio": dict(wind=0.15, gust=0.3, whistle=0.0, hum=0.0, crickets=0.0, river=1.0,
+                       drone=("D2", "A2", "F3"), bells=("D5",), bell_every=99.0, music=0.0, seed=1932),
+    # grilos e vento na estrada de terra
+    "camada_grilos": dict(wind=0.5, gust=0.6, whistle=0.1, hum=0.0, crickets=0.8,
+                          drone=("D2", "A2", "F3"), bells=("D5",), bell_every=99.0, music=0.0, seed=3),
+    # rodoviária: ônibus manobrando e gente ao longe
+    "camada_onibus": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.1, crickets=0.0, crowd=0.35, bus=0.7, traffic=0.3,
+                          drone=("D2", "A2", "F3"), bells=("D5",), bell_every=99.0, music=0.0, seed=8),
 }
 NOTE = {n: i for i, n in enumerate(["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"])}
 
@@ -193,6 +206,19 @@ def render(p, seconds):
         wh = tv_filter(looped_noise(n, rng, butter(1, 4000, "low", fs=SR, output="sos")), gust, 600, 1100, 5)
         wh = wh / (np.abs(wh).max() + 1e-9) * gust ** 2
         L += wh * p["whistle"]
+
+    # ---- rio: água corrente (ruído médio que ondula) + borbulhas curtas
+    if p.get("river"):
+        flow = looped_noise(n, rng, butter(2, [180, 1600], "band", fs=SR, output="sos"))
+        flow /= np.abs(flow).max() + 1e-9
+        flow *= 0.7 + 0.3 * periodic_env(t, seconds, rng, (3, 5, 8, 13))
+        bub = np.zeros(n)
+        for _ in range(int(seconds * 9)):
+            c = int(rng.uniform(0, n)); d = int(rng.uniform(0.01, 0.04) * SR)
+            f = rng.uniform(500, 1400); tt = np.arange(d) / SR
+            bub[(c + np.arange(d)) % n] += np.sin(2 * np.pi * f * (1 + 2 * tt) * tt) * np.hanning(d) * rng.uniform(0.2, 1)
+        L[0] += (flow + bub * 0.25) * p["river"]
+        L[1] += (np.roll(flow, SR // 7) + np.roll(bub, SR // 11) * 0.25) * p["river"]
 
     # ---- zumbido elétrico (lâmpada fluorescente / TV)
     if p["hum"]:

@@ -1,7 +1,8 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { GameService } from './game.service';
 import { StoryNode } from '../types/game';
 import { getNode } from '../data/story';
+import { resolveSetting } from '../engine/story-engine';
 
 /** Expressões exportadas por tools/pixelart/personagens/sc_hud.py */
 export type HudExpression =
@@ -25,12 +26,19 @@ const PROTAGONISTA: Record<string, string> = {
   'Não Binario': 'prota-nb',
 };
 
+/** id da arte do protagonista para uma apresentação (cai no masculino se faltar arte). */
+export function protagonistaId(gender: string | undefined): string {
+  const id = PROTAGONISTA[gender ?? ''] ?? 'prota-m';
+  return id in HUD_CHARACTERS ? id : 'prota-m';
+}
+
 /** Lugares abertos ganham vento mesmo sem o campo `vento` no nó. */
 const LUGAR_COM_VENTO = /posto|estrada|rodovi|terra|campo|ponte|telhado|pra[çc]a|rua/i;
 
 /**
  * Decide a expressão do rosto e o loop do corpo no HUD a partir do estado do jogo.
- * Prioridade: reação curta (dano, susto) > combate > sanidade > vida > fôlego > neutro.
+ * Reações curtas: dor (dano), raiva (dano em combate), surpreso (susto), feliz (item ou sanidade de volta).
+ * Prioridade: reação curta > combate > sanidade > vida > fôlego > neutro.
  */
 @Injectable({ providedIn: 'root' })
 export class HudMoodService {
@@ -39,7 +47,7 @@ export class HudMoodService {
   /** Reação curta disparada por queda brusca de vida ou sanidade. */
   private readonly reacao = signal<HudExpression | null>(null);
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private ultimo = { hp: this.game.stats().hp, sanity: this.game.stats().sanity };
+  private ultimo = { hp: this.game.stats().hp, sanity: this.game.stats().sanity, itens: this.game.inventory().length };
 
   readonly node = computed<StoryNode | null>(() => {
     return getNode(this.game.currentNodeId());
@@ -48,7 +56,8 @@ export class HudMoodService {
   readonly vento = computed(() => {
     const n = this.node();
     if (!n) return false;
-    return n.vento ?? LUGAR_COM_VENTO.test(n.location);
+    // o lugar pode mudar conforme o estado (ex.: a cena acontece no quarto dela), então usa o lugar resolvido
+    return n.vento ?? LUGAR_COM_VENTO.test(resolveSetting(n, this.game.engineState()).location);
   });
 
   readonly expression = computed<HudExpression>(() => {
@@ -72,10 +81,13 @@ export class HudMoodService {
   constructor() {
     effect(() => {
       const { hp, sanity } = this.game.stats();
+      const itens = this.game.inventory().length;
       const antes = this.ultimo;
-      this.ultimo = { hp, sanity };
-      if (hp < antes.hp) this.pulsa('dor', 1400);
+      this.ultimo = { hp, sanity, itens };
+      // apanhando em combate o rosto fecha de raiva; fora dele, dor
+      if (hp < antes.hp) this.pulsa(untracked(() => this.node()?.combate) ? 'raiva' : 'dor', 1400);
       else if (sanity <= antes.sanity - 5) this.pulsa('surpreso', 1200);
+      else if (sanity > antes.sanity || itens > antes.itens) this.pulsa('feliz', 1200);
     });
   }
 
@@ -86,10 +98,7 @@ export class HudMoodService {
   }
 
   /** id do protagonista para o HUD do jogador, conforme a criação de personagem. */
-  readonly playerId = computed(() => {
-    const id = PROTAGONISTA[this.game.playerProfile()?.gender ?? ''] ?? 'prota-m';
-    return id in HUD_CHARACTERS ? id : 'prota-m';
-  });
+  readonly playerId = computed(() => protagonistaId(this.game.playerProfile()?.gender));
 
   hasHud(id: string): boolean {
     return id in HUD_CHARACTERS;

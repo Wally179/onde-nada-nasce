@@ -13,9 +13,9 @@ export interface CutsceneSlide {
   effect: CutsceneEffect;
   alignment: CutsceneAlignment;
   durationMs: number; // Tempo de exibição APÓS todas as linhas terminarem
-  backgroundImage?: string; // Futuro: URL da imagem
+  backgroundImage?: string; // imagem de fundo, relativa a /assets/ (escurecida e com zoom lento)
   audioSrc?: string; // Futuro: narração
-  ambientSrc?: string; // Futuro: som ambiente/SFX
+  ambientSrc?: string; // camada de som do slide, em /assets/audio/ambience/
   className?: string; // Classe CSS para o slide inteiro (ex: fundo de carta)
 }
 

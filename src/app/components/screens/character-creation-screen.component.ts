@@ -1,4 +1,5 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, output, signal } from '@angular/core';
+import { protagonistaId } from '../../services/hud-mood.service';
 import { GameService } from '../../services/game.service';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
@@ -13,7 +14,21 @@ import { NgClass } from '@angular/common';
       <div class="absolute inset-0 pointer-events-none bg-[url('/assets/backgrounds/main-bg.svg')] bg-cover opacity-10 mix-blend-overlay"></div>
       <div class="absolute inset-0 pointer-events-none crt-scanlines opacity-20"></div>
 
-      <div class="relative z-10 w-full max-w-xl border-[4px] border-[#2b3028] bg-[#161815]/95 p-8 shadow-2xl backdrop-blur-md flex flex-col items-center">
+      <div class="relative z-10 w-full max-w-4xl flex items-stretch gap-0 game-screen-enter">
+      <!-- Prévia: o rosto e o corpo mudam com a apresentação escolhida -->
+      <div class="hidden md:flex w-64 shrink-0 flex-col items-center justify-center gap-4 border-[4px] border-r-0 border-[#2b3028] bg-[#0d0f0c]/95 p-6">
+        @for (id of [previewId()]; track id) {
+          <div class="w-36 h-36 rounded-full overflow-hidden border-4 border-[#495845] bg-[#4E4A4E] body-enter">
+            <img [src]="'/assets/characters/' + id + '/hud/rosto-neutro.webp'" alt="Rosto do personagem"
+                 class="w-full h-full object-cover object-top" style="image-rendering: pixelated" />
+          </div>
+          <img [src]="'/assets/characters/' + id + '/hud/corpo-idle.webp'" alt=""
+               class="h-48 w-auto body-enter" style="image-rendering: pixelated" />
+        }
+        <p class="text-xs uppercase tracking-widest text-gray-400 text-center">{{ name().trim() || 'Desconhecido' }}</p>
+      </div>
+
+      <div class="flex-1 border-[4px] border-[#2b3028] bg-[#161815]/95 p-8 shadow-2xl backdrop-blur-md flex flex-col items-center">
         <h2 class="text-3xl text-white mb-8 uppercase tracking-widest border-b border-[#2b3028] pb-4 text-center w-full">
           Registro de Sujeito
         </h2>
@@ -79,6 +94,7 @@ import { NgClass } from '@angular/common';
         </button>
 
       </div>
+      </div>
     </div>
   `
 })
@@ -89,6 +105,8 @@ export class CharacterCreationScreenComponent {
   readonly name = signal('');
   readonly gender = signal('Masculino');
   readonly pronouns = signal('Ele/Dele');
+  /** Arte do protagonista que corresponde à apresentação escolhida. */
+  readonly previewId = computed(() => protagonistaId(this.gender()));
 
   readonly genderOptions = ['Masculino', 'Feminino', 'Não Binario'];
   readonly pronounOptions = ['Ele/Dele', 'Ela/Dela', 'Elu/Delu'];

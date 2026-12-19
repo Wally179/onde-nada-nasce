@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, OnInit, HostListener } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, HostListener, effect, untracked } from '@angular/core';
 import { AmbiencePlayerComponent } from './components/audio/ambience-player.component';
 import { SfxService } from './services/sfx.service';
 import { GameService } from './services/game.service';
@@ -10,9 +10,10 @@ import { CharacterCreationScreenComponent } from './components/screens/character
 import { GameScreenComponent } from './components/screens/game-screen.component';
 import { DeathScreenComponent } from './components/screens/death-screen.component';
 import { CutsceneEngineComponent } from './components/cutscene/cutscene-engine.component';
-import { introCutscene } from './data/cutscenes/intro';
+import { buildIntroCutscene } from './data/cutscenes/intro';
+import { GameState } from './types/game';
 
-type ScreenState = 'login' | 'menu' | 'options' | 'character-creation' | 'intro' | 'game' | 'death';
+type ScreenState = 'login' | 'menu' | 'character-creation' | 'intro' | 'game' | 'death';
 
 @Component({
   selector: 'app-root',
@@ -42,10 +43,12 @@ type ScreenState = 'login' | 'menu' | 'options' | 'character-creation' | 'intro'
           <app-login-screen class="block w-full h-full" (loginSuccess)="handleLoginSuccess()" />
         }
         @case ('menu') {
-          <app-menu-screen 
+          <app-menu-screen
             class="block w-full h-full"
-            (onPlayClick)="handlePlayClick()"
-            (onOptionsClick)="handleOptionsClick()"
+            [saveSummary]="savedGame()?.saveSummary ?? null"
+            [hasSave]="!!savedGame()"
+            (continueClick)="handleContinue()"
+            (newGameClick)="handleNewGame()"
           />
         }
         @case ('character-creation') {
@@ -54,7 +57,7 @@ type ScreenState = 'login' | 'menu' | 'options' | 'character-creation' | 'intro'
         @case ('intro') {
           <app-cutscene-engine
             class="block w-full h-full"
-            [cutscene]="introCutscene"
+            [cutscene]="introCutscene()"
             (cutsceneComplete)="handleCutsceneComplete()"
           />
         }
@@ -64,12 +67,6 @@ type ScreenState = 'login' | 'menu' | 'options' | 'character-creation' | 'intro'
         @case ('death') {
           <app-death-screen class="block w-full h-full" (returnToMenu)="localScreen.set('menu')" />
         }
-        @case ('options') {
-           <!-- TODO: OptionsScreen not fully migrated yet, fallback to menu -->
-          <div class="w-full h-full flex items-center justify-center bg-black text-white cursor-pointer" (click)="localScreen.set('menu')">
-            [ OPÇÕES INDISPONÍVEIS NA MIGRAÇÃO ATUAL - CLIQUE PARA VOLTAR ]
-          </div>
-        }
       }
     }
   `,
@@ -78,7 +75,10 @@ export class AppComponent implements OnInit {
   readonly game = inject(GameService);
   readonly auth = inject(AuthService);
   private readonly memorySync = inject(MemorySyncService);
-  readonly introCutscene = introCutscene;
+  /** Abertura com o texto do personagem criado (nome, herdeiro/herdeira/herdeire...). */
+  readonly introCutscene = computed(() => buildIntroCutscene(this.game.playerProfile()));
+  /** Save do servidor, lido ao entrar no menu (null = não há save). */
+  readonly savedGame = signal<GameState | null>(null);
   private readonly sfx = inject(SfxService);
 
   readonly isInitializing = signal(true);
@@ -105,6 +105,7 @@ export class AppComponent implements OnInit {
     switch (this.currentScreen()) {
       case 'intro': return 'abertura.ogg';
       case 'game': return undefined;
+      case 'death': return undefined; // a morte é silêncio
       default: return 'menu.ogg';
     }
   });
@@ -115,37 +116,42 @@ export class AppComponent implements OnInit {
     if (el?.closest('button, a, [role="button"]')) this.sfx.play('clique', 0.5);
   }
 
+  constructor() {
+    // Ao chegar no menu, lê o save para mostrar "Continuar" com o resumo
+    effect(() => {
+      if (this.currentScreen() !== 'menu') return;
+      untracked(() => this.refreshSave());
+    });
+  }
+
   ngOnInit() {
     this.isInitializing.set(false);
+  }
+
+  private async refreshSave() {
+    this.savedGame.set(await this.auth.loadGame());
   }
 
   handleLoginSuccess() {
     this.localScreen.set('menu');
   }
 
-  async handlePlayClick() {
-    const savedState = await this.auth.loadGame();
-    if (savedState) {
-      this.game.loadState(savedState);
-      await this.memorySync.pull();
-      
-      if (!this.game.hasCreatedCharacter()) {
-        this.localScreen.set('character-creation');
-      } else if (!this.game.hasSeenIntroCutscene()) {
-        this.localScreen.set('intro');
-      } else {
-        this.localScreen.set('game');
-      }
-    } else {
-      // Novo jogo: ninguém lembra de nada
-      this.game.resetToInitialState();
-      await this.memorySync.clear();
-      this.localScreen.set('character-creation');
+  handleContinue() {
+    const saved = this.savedGame();
+    if (!saved) {
+      this.handleNewGame();
+      return;
     }
+    this.game.loadState(saved);
+    if (!this.game.hasCreatedCharacter()) this.localScreen.set('character-creation');
+    else if (!this.game.hasSeenIntroCutscene()) this.localScreen.set('intro');
+    else this.localScreen.set('game');
   }
 
-  handleOptionsClick() {
-    this.localScreen.set('options');
+  handleNewGame() {
+    // o save do servidor só é trocado quando o jogador salvar de novo no orelhão
+    this.game.resetToInitialState();
+    this.localScreen.set('character-creation');
   }
 
   handleCharacterCreationComplete() {
