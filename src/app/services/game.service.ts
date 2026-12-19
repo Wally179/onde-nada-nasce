@@ -6,13 +6,14 @@ import {
   ChoiceResult, EngineState, applyEffects, chooseOption, createWorld, enterNode, normalizeWorld,
 } from '../engine/story-engine';
 import { canonicalItemName } from '../data/items';
+import {
+  NpcMemories, addFacts, appendMessages, describeEvent, mergeMemories, normalizeMemories, setSummaries,
+} from '../engine/npc-memory';
 import { PARTY_HP_BONUS, getNode } from '../data/story';
 
 const BASE_MAX_HP = 20;
 /** Quantas linhas da narrativa vão no save (o suficiente para lembrar onde você estava). */
 const SAVED_LOG_LINES = 60;
-/** Quantas falas cada NPC guarda na memória curta (o resto vira resumo). */
-const MAX_NPC_MESSAGES = 16;
 
 const initialStats: PlayerStats = {
   hp: 20,
@@ -203,7 +204,7 @@ export class GameService {
     this.goToNode('cap1_delegacia');
   }
 
-  // --- Conversas com NPCs ---
+  // --- Memória dos personagens ---
 
   /**
    * Guarda uma troca de falas na memória de cada NPC que participou: cada um lembra do que
@@ -214,25 +215,27 @@ export class GameService {
       { role: 'user', content: playerMessage },
       ...replies.map(r => ({ role: 'npc' as const, content: r.reply, speaker: r.npcId })),
     ];
-    this.npcMemories.update(memories => {
-      const updated = { ...memories };
-      for (const id of npcIds) {
-        const memory = updated[id] ?? { npcId: id, summarizedContext: '', recentMessages: [] };
-        updated[id] = { ...memory, recentMessages: [...memory.recentMessages, ...exchange].slice(-MAX_NPC_MESSAGES) };
-      }
-      return updated;
-    });
+    this.npcMemories.update(m => appendMessages(m, npcIds, exchange));
+  }
+
+  /** Quem estava por perto lembra do que o jogador fez numa ação livre. */
+  recordEvent(npcIds: string[], action: string, narrative: string): void {
+    if (!npcIds.length) return;
+    this.npcMemories.update(m => appendMessages(m, npcIds, [{ role: 'event', content: describeEvent(action, narrative) }]));
   }
 
   updateNpcSummaries(summaries: Record<string, string>): void {
-    this.npcMemories.update(memories => {
-      const updated = { ...memories };
-      for (const [id, summarizedContext] of Object.entries(summaries)) {
-        const memory = updated[id] ?? { npcId: id, summarizedContext: '', recentMessages: [] };
-        updated[id] = { ...memory, summarizedContext };
-      }
-      return updated;
-    });
+    this.npcMemories.update(m => setSummaries(m, summaries));
+  }
+
+  /** Lembranças permanentes (promessas, segredos, nomes...) que não saem com o resumo. */
+  addNpcFacts(facts: Record<string, string[]>): void {
+    this.npcMemories.update(m => addFacts(m, facts));
+  }
+
+  /** Junta o que o servidor lembra (sempre o mais novo) com o que veio no save. */
+  mergeRemoteMemories(remote: NpcMemories): void {
+    this.npcMemories.update(m => mergeMemories(m, normalizeMemories(remote)));
   }
 
   /** Muda as relações por causa de uma conversa. Só vale para quem tem relação registrada. */
@@ -290,7 +293,7 @@ export class GameService {
     this.currentNodeId.set(nodeId);
     this.isInDialogueMode.set(false); // a conversa agora é uma janela; saves antigos não reabrem o modo antigo
     this.activeNpcDialogueId.set(null);
-    this.npcMemories.set(state.npcMemories ?? {});
+    this.npcMemories.set(normalizeMemories(state.npcMemories));
     this.hasSeenIntroCutscene.set(state.hasSeenIntroCutscene);
     this.hasCreatedCharacter.set(state.hasCreatedCharacter);
     this.playerProfile.set(state.playerProfile);

@@ -1,10 +1,14 @@
 const express = require('express');
 const { callGemini } = require('./freeAction');
+const { memoryText } = require('../memoryPrompt');
 
 const router = express.Router();
 
 const MAX_MESSAGE_CHARS = 600;
-const MAX_RECENT_MESSAGES = 12;
+const MAX_NEW_FACTS = 3;
+const MAX_FACT_CHARS = 200;
+const MAX_SUMMARY_CHARS = 1500;
+const MAX_ACTION_CHARS = 300;
 const MAX_PARTICIPANTS = 4;
 // Quanto uma única fala pode mudar cada eixo da relação (confiança, afeto, tensão)
 const MAX_REL_DELTA = 3;
@@ -13,12 +17,13 @@ const REL_AXES = ['confianca', 'afeto', 'tensao'];
 const SYSTEM_PROMPT = `Você interpreta os personagens (NPCs) de uma conversa em "Onde Nada Nasce", um RPG de texto de horror psicológico cósmico que se passa no Brasil em maio de 1994 (sem celular, sem internet; comunicação à distância só por orelhão com fichas).
 
 É SÓ CONVERSA: ninguém sai do lugar, ninguém pega ou entrega itens, nada de ação que mude a história. Gestos pequenos entre asteriscos são permitidos (ex.: *cruza os braços*).
+Se o jogador tentar FAZER algo em vez de só falar (sair, ir a algum lugar, pegar, abrir, procurar, mexer em algo, chamar alguém de outro lugar, levar alguém junto, atacar...), os personagens reagem só com fala, NÃO narre nem execute a ação, e preencha "actionIntent" com a ação em uma frase curta na voz do jogador (ex.: "Vamos até o orelhão da esquina ligar pra Tia Maria."). Fala normal, perguntas e combinar planos sem executar NÃO são ação: deixe "actionIntent" como null.
 
 REGRAS:
 1. Cada personagem fala SEMPRE como o seu perfil: personalidade, medos, estilo de fala, o que sabe e o que nunca faria. Primeira pessoa, português do Brasil, gírias dos anos 90 quando couber.
 2. Respostas curtas: de 1 a 3 frases por personagem. Numa conversa em grupo, responda com quem faria sentido falar (pelo menos um); os personagens podem reagir uns aos outros, discordar ou se provocar.
 3. Respeite o ESTADO DO MUNDO: grupo atual, relações e inventário. Use as relações para dosar o tom: confiança baixa = desconfiado; afeto alto = mais próximo; tensão alta = ríspido ou magoado.
-4. LEMBRE da conversa: use o resumo e as últimas falas. Não repita perguntas já respondidas; cobre promessas e mentiras do jogador.
+4. MEMÓRIA (IMPORTANTE): cada personagem lembra de TUDO o que já ouviu e viu do jogador: as lembranças permanentes, o resumo, as últimas falas e as ações que o jogador fez na frente dele. Retome assuntos antigos quando couber, não repita perguntas já respondidas, cobre promessas e aponte mentiras e contradições. Nunca finja que esqueceu.
 5. O protagonista, o Muro e a Mecânica são um casal a três de longa data: o Muro e a Mecânica estão juntos há 5 anos, e o protagonista com os dois há 3. É ROTINA, não segredo nem drama: ninguém anuncia nem dá nome, o vínculo aparece no cotidiano (intimidade de quem divide a casa e a cama, apelidos, piadas internas, ciúme bobo, cuidado sem palavras). O jogador deve perceber pelos detalhes. NÃO faça discursos sobre a relação, sobre esconder ou sobre preconceito. Se o jogador perguntar o que eles são, respondam com naturalidade, como quem acha a pergunta óbvia (a Mecânica com ironia; o Muro curto e meio sem graça). Na frente de estranhos são discretos por hábito. Espelhe o tom do jogador: se ele for frio, eles estranham; se for carinhoso, retribuem.
 6. Os NPCs não sabem nada do sobrenatural além do que o jogador contou ou do que viveram juntos.
 7. RELAÇÃO: avalie como ESTA fala do jogador afeta cada personagem e devolva em "relChanges" números inteiros de -${MAX_REL_DELTA} a ${MAX_REL_DELTA} para cada eixo:
@@ -31,7 +36,9 @@ Responda EXCLUSIVAMENTE com um objeto JSON válido:
 {
   "replies": [ { "npcId": "id do personagem", "reply": "a fala dele" } ],
   "relChanges": { "id do personagem": { "confianca": 0, "afeto": 0, "tensao": 0 } },
-  "summaries": { "id do personagem": "resumo atualizado, em até 3 frases, em terceira pessoa (ex.: 'O jogador agradeceu ao Muro por ir junto; o Muro desconversou, mas ficou tocado.'), de tudo o que este personagem já conversou com o jogador; inclua o resumo anterior e o que o jogador prometeu ou revelou" }
+  "summaries": { "id do personagem": "resumo atualizado, em até 6 frases, em terceira pessoa (ex.: 'O jogador agradeceu ao Muro por ir junto; o Muro desconversou, mas ficou tocado.'), de tudo o que este personagem já conversou e viu com o jogador; junte o resumo anterior com o que aconteceu agora, sem perder nada importante" },
+  "newFacts": { "id do personagem": ["só o que for NOVO e marcante nesta fala e que ele deve lembrar para sempre, em uma frase curta em terceira pessoa: promessas, segredos, revelações, mentiras descobertas, nomes, gostos, presentes, ofensas, pedidos de desculpa. Não repita lembranças que ele já tem. Lista vazia se nada marcante."] },
+  "actionIntent": "a ação que o jogador tentou fazer, em uma frase, ou null"
 }`;
 
 const FALLBACK_REPLY = '*olha pra você por um segundo longo demais, como se não tivesse escutado* ...Fala de novo?';
@@ -50,14 +57,6 @@ function profileText(profile, npcId) {
     `O que nunca faria: ${profile.oQueNuncaFaria}`,
     `Estilo de fala: ${profile.estiloDeFala}`,
   ].join('\n');
-}
-
-function historyText(memory, names) {
-  const recent = Array.isArray(memory?.recentMessages) ? memory.recentMessages.slice(-MAX_RECENT_MESSAGES) : [];
-  const lines = recent
-    .filter(m => m && typeof m.content === 'string')
-    .map(m => `${m.role === 'npc' ? (names[m.speaker] || m.speaker || 'NPC') : 'JOGADOR'}: ${m.content}`);
-  return lines.length ? lines.join('\n') : '(nenhuma ainda)';
 }
 
 /** Aceita o formato antigo (npcId, npcProfile, memoryContext) e o novo (npcIds, npcProfiles, memoryContexts). */
@@ -107,9 +106,27 @@ function sanitize(parsed, npcIds) {
   const summaries = {};
   for (const id of npcIds) {
     const s = parsed?.summaries?.[id];
-    if (typeof s === 'string' && s.trim()) summaries[id] = s.trim();
+    if (typeof s === 'string' && s.trim()) summaries[id] = s.trim().slice(0, MAX_SUMMARY_CHARS);
   }
-  return { replies, relChanges, summaries };
+  const newFacts = sanitizeFacts(parsed?.newFacts, npcIds);
+  const intent = parsed?.actionIntent;
+  const actionIntent = typeof intent === 'string' && intent.trim() ? intent.trim().slice(0, MAX_ACTION_CHARS) : null;
+  return { replies, relChanges, summaries, newFacts, actionIntent };
+}
+
+/** Lembranças novas por personagem: só textos curtos, poucos por fala, só de quem participa. */
+function sanitizeFacts(raw, npcIds) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const id of npcIds) {
+    const list = Array.isArray(raw[id]) ? raw[id] : [];
+    const facts = list
+      .filter(f => typeof f === 'string' && f.trim())
+      .map(f => f.trim().slice(0, MAX_FACT_CHARS))
+      .slice(0, MAX_NEW_FACTS);
+    if (facts.length) out[id] = facts;
+  }
+  return out;
 }
 
 router.post('/', async (req, res) => {
@@ -127,11 +144,7 @@ router.post('/', async (req, res) => {
   const participants = npcIds.map(id => `### ${names[id] || id} (id: ${id})
 ${profileText(profiles[id], id)}
 
-Resumo das conversas anteriores com ${names[id] || id}:
-${memories[id]?.summarizedContext || '(nenhum)'}
-
-Últimas falas que ${names[id] || id} ouviu:
-${historyText(memories[id], names)}`).join('\n\n');
+${memoryText(memories[id], names[id] || id, names)}`).join('\n\n');
 
   const userPrompt = `PERSONAGENS NA CONVERSA (${npcIds.length > 1 ? 'conversa em grupo' : 'conversa a sós'}):
 ${participants}

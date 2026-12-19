@@ -44,6 +44,17 @@ const initDb = async () => {
         updated_at TIMESTAMP DEFAULT NOW()
       );
     `);
+
+    // Memória dos personagens: gravada a cada conversa/ação, independente do save do orelhão.
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS npc_memories (
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        npc_id VARCHAR(60) NOT NULL,
+        memory JSONB NOT NULL,
+        updated_at TIMESTAMP DEFAULT NOW(),
+        PRIMARY KEY (user_id, npc_id)
+      );
+    `);
     console.log('Database initialized successfully');
   } catch (err) {
     console.error('Error initializing database:', err);

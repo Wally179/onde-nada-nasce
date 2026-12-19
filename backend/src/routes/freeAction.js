@@ -1,7 +1,14 @@
 const express = require('express');
 const { GoogleGenAI } = require('@google/genai');
 
+const { memoryText } = require('../memoryPrompt');
+
 const router = express.Router();
+
+const MAX_MEMORY_NPCS = 6;
+const MAX_RECENT_IN_ACTION = 12;
+const MAX_NEW_FACTS = 3;
+const MAX_FACT_CHARS = 200;
 
 // Get configured AI instance
 const getAI = (customKey) => {
@@ -53,7 +60,8 @@ Sempre julgue a intenção do jogador cruzando com quem o está acompanhando.
 7. AÇÕES DA CENA: o contexto pode listar ações da cena com id. Se o que o jogador escreveu corresponde claramente a uma delas (mesmo com outras palavras), preencha "sceneActionId" com o id e, em "narrative", escreva UMA frase curta só com o gesto do jogador (ex.: "Você bate na porta do quarto ao lado e chama os dois."), sem descrever o resultado nem a cena seguinte: o jogo já narra isso logo depois. Se a ação estiver marcada como indisponível, NÃO preencha sceneActionId; narre por que não funciona agora.
 8. NOMES DE ITENS: em "itemFound" use só o nome do item antes dos parênteses da lista de itens escondidos (ex.: "Canivete suíço"). Em "itemLost" use o nome exato como aparece no inventário.
 9. RIGOR MECÂNICO (IMPORTANTE): Se a sua narrativa revela que o jogador percebeu, pegou ou ganhou um item da lista de itens escondidos, VOCÊ DEVE OBRIGATORIAMENTE preencher o campo "itemFound" com o nome do item. Não deixe null. Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
-10. CONVERSA: se o jogador só quer puxar conversa com quem já está na cena (ex.: "conversar com o Muro", "falar com os dois", "perguntar à Mecânica como ela está"), preencha "talkTo" com os ids desses NPCs (da lista de NPCs presentes) e narre em uma frase o jogador se aproximando; o jogo abre a conversa. Chamar alguém para OUTRO lugar ou fazer algo físico NÃO é conversa: use a ação da cena correspondente, se houver.
+10. CONVERSA: se o jogador só quer puxar conversa com quem já está na cena (ex.: "conversar com o Muro", "falar com os dois", "perguntar à Mecânica como ela está"), preencha "talkTo" com os ids desses NPCs (da lista de NPCs presentes) e narre em uma frase o jogador se aproximando; o próprio jogador abre a conversa depois. Chamar alguém para OUTRO lugar (ex.: "chamar o Muro e a Mecânica pro quarto pra conversar") NÃO é conversa: é trazer a pessoa; use a ação da cena correspondente, se houver, e narre só a chegada, sem diálogo.
+11. MEMÓRIA DOS PERSONAGENS: o contexto traz o que cada personagem presente lembra (conversas, promessas, o que viu o jogador fazer). Os NPCs reagem coerentes com isso: se acabaram de combinar algo na conversa, agem de acordo; se o jogador prometeu e não cumpriu, eles cobram. Em "npcFacts" registre, para cada personagem presente que VIU ou PARTICIPOU desta ação, só o que for marcante e que ele vai lembrar para sempre (uma frase curta em terceira pessoa); lista vazia se nada marcante.
 
 [FORMATO DE SAÍDA OBRIGATÓRIO]
 Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM texto fora do JSON é permitido. Use este schema exato:
@@ -67,6 +75,7 @@ Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM tex
   "hiddenPathFound": "ID do nó se um caminho secreto for descoberto e a ação tiver sido aprovada, senão null",
   "sceneActionId": "id de uma AÇÃO DA CENA (lista no contexto) se a ação do jogador corresponder claramente a ela, senão null",
   "talkTo": ["ids dos NPCs presentes com quem o jogador quer conversar (regra 10), senão []"],
+  "npcFacts": { "id do personagem presente": ["lembrança marcante desta ação (regra 11)"] },
   "vazioPerturba": boolean (true SÓ quando a ação ou o resultado é perturbador o bastante para o Vazio invadir a mente do jogador: horror, desespero, algo muito tenso. A cena e o som ficam sombrios por alguns instantes. false em ações comuns)
 }`;
 
@@ -170,9 +179,33 @@ async function callGemini(userPrompt, customKey, systemInstruction = SYSTEM_PROM
   throw new Error(`All models failed: ${errors.map(e => e.model).join(', ')}`);
 }
 
+/** Memória de quem está na cena, para o Mestre manter os NPCs coerentes com o que já viveram. */
+function npcMemoryBlock(memories, names) {
+  if (!memories || typeof memories !== 'object') return '(ninguém por perto)';
+  const nameMap = names && typeof names === 'object' ? names : {};
+  const ids = Object.keys(memories).slice(0, MAX_MEMORY_NPCS);
+  if (!ids.length) return '(ninguém por perto)';
+  return ids.map(id => `### ${nameMap[id] || id} (id: ${id})\n${memoryText(memories[id], nameMap[id] || id, nameMap, MAX_RECENT_IN_ACTION)}`).join('\n\n');
+}
+
+function sanitizeNpcFacts(raw, allowedIds) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const id of allowedIds) {
+    const facts = (Array.isArray(raw[id]) ? raw[id] : [])
+      .filter(f => typeof f === 'string' && f.trim())
+      .map(f => f.trim().slice(0, MAX_FACT_CHARS))
+      .slice(0, MAX_NEW_FACTS);
+    if (facts.length) out[id] = facts;
+  }
+  return out;
+}
+
 router.post('/', async (req, res) => {
   try {
     const { action, nodeContext, playerStats, inventory, companion, customKey, playerProfile, worldSummary, sceneActions } = req.body;
+    const memoryBlock = npcMemoryBlock(req.body.npcMemories, req.body.npcNames);
+    const fromChat = Array.isArray(req.body.fromChatWith) ? req.body.fromChatWith.filter(id => typeof id === 'string') : [];
     const actions = Array.isArray(sceneActions) ? sceneActions.filter(a => a && typeof a.id === 'string') : [];
 
     if (!action || !nodeContext) {
@@ -204,6 +237,9 @@ ESTADO DO JOGADOR:
 ESTADO DO MUNDO (fatos já estabelecidos; NUNCA contradiga):
 ${worldSummary || 'Sem registros.'}
 
+MEMÓRIA DOS PERSONAGENS PRESENTES (o que cada um já ouviu e viu do jogador; NUNCA contradiga):
+${memoryBlock}
+${fromChat.length ? `\nO jogador decidiu esta ação NO MEIO DE UMA CONVERSA com ${fromChat.map(id => req.body.npcNames?.[id] || id).join(', ')}: continue a partir do que acabaram de conversar (está nas últimas falas acima).\n` : ''}
 AÇÃO DO JOGADOR: "${action}"
 
 Avalie esta ação e responda APENAS com o JSON especificado.`;
@@ -242,6 +278,7 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
         ? result.talkTo.filter((id, i, all) => typeof id === 'string' && (nodeContext.npcsPresentes || []).includes(id) && all.indexOf(id) === i).slice(0, 4)
         : [],
       sceneActionId: actions.some(a => a.available && a.id === result.sceneActionId) ? result.sceneActionId : null,
+      npcFacts: sanitizeNpcFacts(result.npcFacts, Object.keys(req.body.npcMemories || {})),
     };
 
     res.json(sanitizedResult);
@@ -263,3 +300,5 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
 
 module.exports = router;
 module.exports.callGemini = callGemini;
+module.exports.sanitizeNpcFacts = sanitizeNpcFacts;
+module.exports.npcMemoryBlock = npcMemoryBlock;

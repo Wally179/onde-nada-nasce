@@ -3,6 +3,7 @@ import { AmbiencePlayerComponent } from './components/audio/ambience-player.comp
 import { SfxService } from './services/sfx.service';
 import { GameService } from './services/game.service';
 import { AuthService } from './services/auth.service';
+import { MemorySyncService } from './services/memory-sync.service';
 import { LoginScreenComponent } from './components/screens/login-screen.component';
 import { MenuScreenComponent } from './components/screens/menu-screen.component';
 import { CharacterCreationScreenComponent } from './components/screens/character-creation-screen.component';
@@ -76,6 +77,7 @@ type ScreenState = 'login' | 'menu' | 'options' | 'character-creation' | 'intro'
 export class AppComponent implements OnInit {
   readonly game = inject(GameService);
   readonly auth = inject(AuthService);
+  private readonly memorySync = inject(MemorySyncService);
   readonly introCutscene = introCutscene;
   private readonly sfx = inject(SfxService);
 
@@ -125,6 +127,7 @@ export class AppComponent implements OnInit {
     const savedState = await this.auth.loadGame();
     if (savedState) {
       this.game.loadState(savedState);
+      await this.memorySync.pull();
       
       if (!this.game.hasCreatedCharacter()) {
         this.localScreen.set('character-creation');
@@ -134,8 +137,9 @@ export class AppComponent implements OnInit {
         this.localScreen.set('game');
       }
     } else {
-      // Novo jogo
+      // Novo jogo: ninguém lembra de nada
       this.game.resetToInitialState();
+      await this.memorySync.clear();
       this.localScreen.set('character-creation');
     }
   }

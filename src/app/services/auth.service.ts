@@ -29,6 +29,21 @@ export class AuthService {
     return res.json();
   }
 
+  /** Chamada autenticada genérica (GET/PUT/DELETE) à API; lança erro se a resposta não for ok. */
+  async requestApi<T = any>(method: 'GET' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+    const token = this.token();
+    const res = await fetch(this.apiUrl + path, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { 'Authorization': 'Bearer ' + token } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    if (!res.ok) throw new Error('Falha na resposta do servidor: ' + res.status);
+    return res.json();
+  }
+
   // --- Signals ---
   readonly token = signal<string | null>(
     typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null

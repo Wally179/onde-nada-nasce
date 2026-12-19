@@ -31,6 +31,8 @@ type DialogueResponse = {
   replies?: { npcId: string; reply: string }[];
   relChanges?: Record<string, RelDeltas>;
   summaries?: Record<string, string>;
+  newFacts?: Record<string, string[]>;
+  actionIntent?: string | null;
 };
 
 function signed(n: number): string {
@@ -122,6 +124,29 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
           }
         </div>
 
+        <!-- O jogador tentou agir: conversa é só conversa; a ação vira ação livre -->
+        @if (pendingAction(); as action) {
+          <div class="px-5 py-3 border-t-2 border-[#2b3028] bg-[#0d0f0c] text-sm" role="alert">
+            <p class="text-gray-300">Isso é uma ação. <span class="text-white">Deseja usar uma ação livre?</span></p>
+            <p class="text-gray-500 text-xs mt-1 italic">"{{ action }}"</p>
+            @if (freeActionsLeft() > 0) {
+              <div class="flex gap-2 mt-2">
+                <button type="button" (click)="confirmAction()" class="px-3 py-1 border-2 border-[#495845] bg-[#2d372b] text-xs uppercase tracking-widest hover:bg-[#495845] hover:text-white">
+                  Sim, agir ({{ freeActionsLeft() }} {{ freeActionsLeft() === 1 ? 'restante' : 'restantes' }})
+                </button>
+                <button type="button" (click)="pendingAction.set(null)" class="px-3 py-1 border border-[#2b3028] text-xs uppercase tracking-widest text-gray-400 hover:text-white">
+                  Não, só conversar
+                </button>
+              </div>
+            } @else {
+              <p class="text-[#a0524a] text-xs mt-2">Você não tem mais ações livres nesta cena.</p>
+              <button type="button" (click)="pendingAction.set(null)" class="mt-2 px-3 py-1 border border-[#2b3028] text-xs uppercase tracking-widest text-gray-400 hover:text-white">
+                Continuar conversando
+              </button>
+            }
+          </div>
+        }
+
         <!-- Entrada -->
         <form class="flex gap-2 px-5 py-3 border-t-2 border-[#2b3028]" (submit)="$event.preventDefault(); send()">
           <input
@@ -153,7 +178,13 @@ export class NpcChatDialogComponent {
   private readonly mood = inject(HudMoodService);
 
   readonly npcIds = input.required<string[]>();
+  /** Ações livres que ainda restam na cena (para oferecer agir a partir da conversa). */
+  readonly freeActionsLeft = input<number>(0);
   readonly closed = output<void>();
+  /** O jogador decidiu agir: a conversa fecha e a ação segue com o contexto dela. */
+  readonly freeAction = output<{ action: string; npcIds: string[] }>();
+  /** Ação que o jogador tentou fazer no meio da conversa, aguardando confirmação. */
+  readonly pendingAction = signal<string | null>(null);
 
   readonly axes = AXES;
   readonly maxChars = MAX_MESSAGE_CHARS;
@@ -183,7 +214,7 @@ export class NpcChatDialogComponent {
   /** Falas anteriores (memória do primeiro participante) seguidas das desta conversa. */
   private readonly history = computed<ChatLine[]>(() => {
     const memory = this.game.npcMemories()[this.npcIds()[0]];
-    const previous = (memory?.recentMessages ?? []).slice(-HISTORY_ON_OPEN);
+    const previous = (memory?.recentMessages ?? []).filter(m => m.role !== 'event').slice(-HISTORY_ON_OPEN);
     if (!previous.length) return [];
     return [
       { kind: 'divider', text: 'da última vez' },
@@ -229,6 +260,8 @@ export class NpcChatDialogComponent {
       this.session.update(l => [...l, ...replies.map((r): ChatLine => ({ kind: 'npc', speaker: npcName(r.npcId), text: r.reply }))]);
       this.game.recordChat(ids, message, replies);
       if (data.summaries) this.game.updateNpcSummaries(data.summaries);
+      if (data.newFacts) this.game.addNpcFacts(data.newFacts);
+      this.pendingAction.set(typeof data.actionIntent === 'string' && data.actionIntent.trim() ? data.actionIntent.trim() : null);
       this.applyRelations(data.relChanges ?? {});
     } catch (e) {
       this.session.update(l => [...l, { kind: 'divider', text: 'ninguém responde (sem conexão com o Mestre)' }]);
@@ -286,6 +319,19 @@ export class NpcChatDialogComponent {
 
   close() {
     if (this.sending()) return;
+    this.logConversation();
+    this.closed.emit();
+  }
+
+  confirmAction() {
+    const action = this.pendingAction();
+    if (!action || this.sending() || this.freeActionsLeft() <= 0) return;
+    this.logConversation();
+    this.freeAction.emit({ action, npcIds: this.npcIds() });
+  }
+
+  /** Registra na narrativa que houve conversa e o que mudou nas relações. */
+  private logConversation() {
     if (this.session().some(l => l.kind === 'player')) {
       const lines = ['[ Você conversou com ' + this.title() + '. ]'];
       for (const [id, d] of Object.entries(this.totals())) {
@@ -294,6 +340,5 @@ export class NpcChatDialogComponent {
       }
       this.game.appendLog(...lines);
     }
-    this.closed.emit();
   }
 }

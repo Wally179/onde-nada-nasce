@@ -48,7 +48,8 @@ export type NpcProfile = {
 export type PlayerCharacter = 'Protagonista' | 'Cacula';
 
 export type DialogueMessage = {
-  role: 'user' | 'npc';
+  /** user = fala do jogador; npc = fala de um personagem; event = algo que o jogador fez na frente dele. */
+  role: 'user' | 'npc' | 'event';
   content: string;
   /** Quem falou (id do NPC), para conversas em grupo. */
   speaker?: string;
@@ -58,6 +59,8 @@ export type NpcMemory = {
   npcId: string;
   summarizedContext: string; // Resumo do que já foi conversado
   recentMessages: DialogueMessage[]; // Últimas falas que este NPC ouviu (inclui conversas em grupo)
+  /** Lembranças que não se apagam: promessas, segredos, nomes, presentes, ofensas. */
+  facts: string[];
 };
 
 export interface PlayerProfile {

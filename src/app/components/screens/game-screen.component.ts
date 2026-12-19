@@ -170,7 +170,12 @@ const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
       <!-- Conversa com NPCs -->
       @if (chatWith(); as ids) {
-        <app-npc-chat-dialog [npcIds]="ids" (closed)="chatWith.set(null)" />
+        <app-npc-chat-dialog
+          [npcIds]="ids"
+          [freeActionsLeft]="freeActionAttemptsRemaining()"
+          (closed)="chatWith.set(null)"
+          (freeAction)="handleFreeActionFromChat($event)"
+        />
       }
 
       <!-- Inventory Modal -->
@@ -429,9 +434,27 @@ export class GameScreenComponent {
     return describeWorldForAI(this.game.engineState(), NPC_NAMES);
   }
 
-  async handleFreeAction(action: string) {
+  /** Testemunhas: quem está na cena agora (antes da ação, que pode mudar de lugar). */
+  private witnesses(): string[] {
+    return this.npcsInScene().map(canonicalNpcId).filter((id, i, all) => all.indexOf(id) === i);
+  }
+
+  /** Memória de quem está na cena, para o Mestre manter os NPCs coerentes. */
+  private witnessMemories(ids: string[]) {
+    const memories = this.game.npcMemories();
+    return Object.fromEntries(ids.filter(id => memories[id]).map(id => [id, memories[id]]));
+  }
+
+  /** O jogador quis agir no meio de uma conversa: fecha o chat e age com o contexto da conversa. */
+  handleFreeActionFromChat(event: { action: string; npcIds: string[] }) {
+    this.chatWith.set(null);
+    void this.handleFreeAction(event.action, event.npcIds);
+  }
+
+  async handleFreeAction(action: string, fromChatWith: string[] = []) {
     const node = this.currentNode();
     if (!node || this.freeActionAttemptsRemaining() <= 0) return;
+    const witnesses = this.witnesses();
     this.freeActionAttemptsRemaining.update(v => v - 1);
     this.game.appendLog('> ' + action);
     this.isProcessingFreeAction.set(true);
@@ -447,15 +470,28 @@ export class GameScreenComponent {
         worldSummary: this.worldSummary(),
         sceneActions: sceneActions(node, this.game.engineState()),
         playerProfile: this.game.playerProfile(),
+        npcMemories: this.witnessMemories(witnesses),
+        npcNames: NPC_NAMES,
+        fromChatWith,
       };
       if (apiKey) reqBody['customKey'] = apiKey;
 
       const data = await this.auth.postApi('/free-action', reqBody);
+      this.rememberFreeAction(witnesses, action, data);
       this.applyFreeActionResult(node, data);
     } catch (e) {
       this.game.appendLog('[- O universo não respondeu à sua ação. (Erro de API)]');
     } finally {
       this.isProcessingFreeAction.set(false);
+    }
+  }
+
+  /** Quem estava na cena lembra do que o jogador fez (e das partes marcantes para sempre). */
+  private rememberFreeAction(witnesses: string[], action: string, data: any) {
+    this.game.recordEvent(witnesses, action, typeof data?.narrative === 'string' ? data.narrative : '');
+    const facts = data?.npcFacts;
+    if (facts && typeof facts === 'object') {
+      this.game.addNpcFacts(Object.fromEntries(Object.entries(facts).filter(([id]) => witnesses.includes(id))) as Record<string, string[]>);
     }
   }
 
@@ -465,19 +501,16 @@ export class GameScreenComponent {
       // A ação livre era uma das ações da cena: aplica as consequências escritas e não gasta tentativa.
       this.freeActionAttemptsRemaining.update(v => Math.min(FREE_ACTION_ATTEMPTS, v + 1));
       if (data.narrative) this.game.appendLog(data.narrative);
-      if (sceneOption.dialogueTarget) {
-        this.openChat([sceneOption.dialogueTarget]);
-      } else {
-        this.runOption(node, sceneOption);
-      }
+      // Quem foi chamado só chega; a conversa o jogador abre quando quiser.
+      this.runOption(node, sceneOption);
       return;
     }
 
-    // O jogador só quis puxar conversa: abre o chat e não gasta tentativa.
+    // O jogador só quis puxar conversa: não gasta tentativa nem abre o chat sozinho.
     if (Array.isArray(data.talkTo) && data.talkTo.length) {
       this.freeActionAttemptsRemaining.update(v => Math.min(FREE_ACTION_ATTEMPTS, v + 1));
       if (data.narrative) this.game.appendLog(data.narrative);
-      this.openChat(data.talkTo);
+      this.game.appendLog('[ Use "Conversar" para falar com ' + data.talkTo.map((id: string) => npcName(canonicalNpcId(id))).join(' e ') + '. ]');
       return;
     }
 
