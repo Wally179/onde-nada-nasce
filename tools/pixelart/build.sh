@@ -23,6 +23,9 @@ python3 -I $T/scenes/posto_gasolina.py   art/cenas/antigravity/posto-de-gasolina
 python3 -I $T/scenes/rodoviaria_tiete.py art/cenas/antigravity/rodoviaria-tiete.png $TMP/rodoviaria-tiete
 python3 -I $T/scenes/rodoviaria_tiete.py art/cenas/antigravity/rodoviaria-tiete.png $TMP/rodoviaria-tiete-tenso --clima tenso
 cp $TMP/posto-de-gasolina.webp $TMP/posto-de-gasolina.png $TMP/mecanica-tenso.webp $TMP/sala-tenso.webp $TMP/posto-de-gasolina-tenso.webp $TMP/rodoviaria-tiete.webp $TMP/rodoviaria-tiete-tenso.webp $LOC/
+# abertura: a casa da tia-avó na beira do rio (fundo dos slides sobre a Maria)
+python3 -I $T/scenes/casa_do_rio.py art/cenas/antigravity/casa-do-rio.png $TMP/casa-do-rio --clima normal
+mkdir -p public/assets/cutscene && cp $TMP/casa-do-rio.webp public/assets/cutscene/
 # releituras: só o .webp vai para o jogo; o .png/.jpg original continua sendo a fonte
 cp $TMP/republica-no-butanta.webp $TMP/republica-no-butanta-tenso.webp $TMP/mecanica.webp $TMP/sala.webp $LOC/
 
@@ -39,8 +42,13 @@ python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete       --preset rodoviaria 
 python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete-tenso --preset rodoviaria --hora dia --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/menu      --preset menu     --clima tenso --seconds 48
 python3 -I $T/audio/ambiente.py $TMP/abertura  --preset abertura --clima tenso --seconds 48
+# camadas sem música que tocam por baixo da trilha (src/app/data/ambience-layers.ts)
+python3 -I $T/audio/ambiente.py $TMP/tv-chiado --preset camada_tv     --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/rio       --preset camada_rio    --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/grilos    --preset camada_grilos --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/onibus    --preset camada_onibus --clima tenso
 cp $TMP/*.ogg $AMB/
-# ---- efeitos curtos (carta, papel, tecla, transição, clique)
+# ---- efeitos curtos (abertura, interface e jogo)
 python3 -I $T/audio/efeitos.py public/assets/audio/sfx
 # ---- personagens (fichas em src/data/characters/)
 python3 -I $T/personagens/construir.py --todos
