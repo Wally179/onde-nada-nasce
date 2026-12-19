@@ -14,6 +14,7 @@ export const AMBIENCE_LAYERS: Record<string, string> = {
   'estrada.ogg': 'grilos.ogg',
   'vila.ogg': 'rio.ogg',
   'vila-tenso.ogg': 'rio.ogg',
+  'delegacia.ogg': 'onibus.ogg',
 };
 
 /** Volume da camada em relação ao volume da música. */

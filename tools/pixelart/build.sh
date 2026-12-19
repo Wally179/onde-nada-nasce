@@ -23,6 +23,15 @@ python3 -I $T/scenes/posto_gasolina.py   art/cenas/antigravity/posto-de-gasolina
 python3 -I $T/scenes/rodoviaria_tiete.py art/cenas/antigravity/rodoviaria-tiete.png $TMP/rodoviaria-tiete
 python3 -I $T/scenes/rodoviaria_tiete.py art/cenas/antigravity/rodoviaria-tiete.png $TMP/rodoviaria-tiete-tenso --clima tenso
 cp $TMP/posto-de-gasolina.webp $TMP/posto-de-gasolina.png $TMP/mecanica-tenso.webp $TMP/sala-tenso.webp $TMP/posto-de-gasolina-tenso.webp $TMP/rodoviaria-tiete.webp $TMP/rodoviaria-tiete-tenso.webp $LOC/
+# cenas novas (base do Antigravity): estrada de terra, vila da tia Maria, delegacia
+A=art/cenas/antigravity
+python3 -I $T/scenes/estrada_de_terra.py $A/estrada-de-terra.png $TMP/estrada-de-terra
+python3 -I $T/scenes/estrada_de_terra.py $A/estrada-de-terra.png $TMP/estrada-de-terra-tenso --clima tenso
+python3 -I $T/scenes/vila.py      $A/vila.png      $TMP/vila
+python3 -I $T/scenes/vila.py      $A/vila.png      $TMP/vila-tenso      --clima tenso
+python3 -I $T/scenes/delegacia.py $A/delegacia.png $TMP/delegacia
+python3 -I $T/scenes/delegacia.py $A/delegacia.png $TMP/delegacia-tenso --clima tenso
+cp $TMP/estrada-de-terra.webp $TMP/estrada-de-terra-tenso.webp $TMP/vila.webp $TMP/vila-tenso.webp $TMP/delegacia.webp $TMP/delegacia-tenso.webp $LOC/
 # abertura: a casa da tia-avó na beira do rio (fundo dos slides sobre a Maria)
 python3 -I $T/scenes/casa_do_rio.py art/cenas/antigravity/casa-do-rio.png $TMP/casa-do-rio --clima normal
 mkdir -p public/assets/cutscene && cp $TMP/casa-do-rio.webp public/assets/cutscene/
@@ -40,6 +49,12 @@ python3 -I $T/audio/ambiente.py $TMP/sala-tenso             --preset sala     --
 python3 -I $T/audio/ambiente.py $TMP/posto-de-gasolina-tenso --preset posto_vazio --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete       --preset rodoviaria --hora dia --clima normal
 python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete-tenso --preset rodoviaria --hora dia --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/estrada         --preset estrada   --clima normal
+python3 -I $T/audio/ambiente.py $TMP/estrada-tenso   --preset estrada   --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/vila            --preset vila      --clima normal
+python3 -I $T/audio/ambiente.py $TMP/vila-tenso      --preset vila      --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/delegacia       --preset delegacia --hora dia --clima normal
+python3 -I $T/audio/ambiente.py $TMP/delegacia-tenso --preset delegacia --hora dia --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/menu      --preset menu     --clima tenso --seconds 48
 python3 -I $T/audio/ambiente.py $TMP/abertura  --preset abertura --clima tenso --seconds 48
 # camadas sem música que tocam por baixo da trilha (src/app/data/ambience-layers.ts)

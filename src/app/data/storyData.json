@@ -1147,6 +1147,10 @@
     "cap1_a_descida": {
       "id": "cap1_a_descida",
       "location": "Estrada de Terra - Limite da Vila",
+      "image": "estrada-de-terra.webp",
+      "ambience": "estrada.ogg",
+      "imageTenso": "estrada-de-terra-tenso.webp",
+      "ambienceTenso": "estrada-tenso.ogg",
       "baseDescription": "A carroça para abruptamente. O cavalo refuga, paralisado de terror, e o carroceiro faz um sinal frenético para que desçam. O sol cai de uma vez. A estrada de terra escurece. De repente, os sons dos grilos e do vento não apenas param, mas parecem deixar de existir. A ausência de estímulos esmaga seus tímpanos. Apenas uma luz fraca brilha no fim da rua principal da vila abandonada.",
       "variants": [
         {
@@ -1263,6 +1267,10 @@
     "cap2_start": {
       "id": "cap2_start",
       "location": "Vila da Tia Maria",
+      "image": "vila.webp",
+      "ambience": "vila.ogg",
+      "imageTenso": "vila-tenso.webp",
+      "ambienceTenso": "vila-tenso.ogg",
       "baseDescription": "Fim do Capítulo 1.\n\nO Capítulo 2 ainda está sendo escrito. O que você fez até aqui ficou guardado e vai pesar quando a vila acordar.",
       "variants": [
         {
@@ -1338,6 +1346,10 @@
     "cap1_delegacia": {
       "id": "cap1_delegacia",
       "location": "Delegacia do Butantã",
+      "image": "delegacia.webp",
+      "ambience": "delegacia.ogg",
+      "imageTenso": "delegacia-tenso.webp",
+      "ambienceTenso": "delegacia-tenso.ogg",
       "baseDescription": "Três dias sem notícia. O plantonista mal levanta os olhos do jornal: com o sequestro do pai do Romário, ninguém tem tempo para um estudante sumido. 'Universitário some, depois aparece. Volta amanhã.' Você sai com o revólver raspado do seu pai pesando na mochila e nenhuma pista.",
       "variants": [
         {

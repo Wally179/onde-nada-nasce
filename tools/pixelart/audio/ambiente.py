@@ -41,6 +41,14 @@ PRESETS = {
     "estrada": dict(wind=0.7, gust=0.8, whistle=0.35, hum=0.0, crickets=0.5,
                     drone=("F1", "C2", "Ab2"), bells=("F4", "Ab4", "C5", "Db5"), bell_every=8.0,
                     music=0.4, seed=33),
+    # vila da tia Maria à noite: vento fraco entre as casas, poucos grilos, drone menor e sinos lentos
+    "vila": dict(wind=0.35, gust=0.5, whistle=0.15, hum=0.0, crickets=0.25,
+                 drone=("D1", "A1", "F2"), bells=("D4", "F4", "A4", "Eb5"), bell_every=7.0,
+                 music=0.4, seed=1932),
+    # delegacia de dia: ventilador de parede, zumbido de fluorescente, conversa abafada e trânsito
+    "delegacia": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.3, crickets=0.0, murmur=0.3, traffic=0.35,
+                      fan=0.35, fan_hz=1.5, drone=("G2", "D3", "Bb3"), bells=("G4", "Bb4", "D5", "F5"),
+                      bell_every=8.0, music=0.3, seed=1994),
     # menu/título: noite na cidade lá longe, vento fino, drone menor e um tema de sinos lento
     "menu": dict(wind=0.25, gust=0.4, whistle=0.1, hum=0.05, crickets=0.0, traffic=0.2,
                  drone=("A1", "E2", "C3"), bells=("A4", "C5", "E5", "B4", "G4"), bell_every=4.5,
