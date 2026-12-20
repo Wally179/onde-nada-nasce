@@ -68,6 +68,8 @@ npm run dev:all
 
 Abra [http://localhost:4200](http://localhost:4200) no navegador, crie uma conta e jogue.
 
+**No celular (mesmo Wi-Fi):** o `ng serve` escuta na rede e repassa `/api` para o backend (`proxy.conf.json`), então basta abrir `http://IP-DO-PC:4200` no celular (o IP aparece na linha `Network:` ao iniciar o `npm run dev`). Se não abrir, libere a porta 4200 no Firewall do Windows.
+
 ## 📁 Estrutura do Projeto
 
 - `/src`: Código do frontend (componentes React, páginas do Next.js, store do Zustand).
