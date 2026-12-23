@@ -45,3 +45,4 @@ __pycache__/
 # build e testes
 /dist
 /out-tsc
+/.angular/
