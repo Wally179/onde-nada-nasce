@@ -51,7 +51,7 @@ function editOptions(state: EngineState, node: StoryNode, review: SceneReview): 
 
 export function applyReview(state: EngineState, node: StoryNode, review: SceneReview): ChoiceResult {
   const achieved = openGoals(node, state).filter(g => review.goals.includes(g.id));
-  const next = applyEffects(state, { set: achieved.flatMap(g => g.set ?? []) });
+  const next = achieved.reduce((s, g) => applyEffects(applyEffects(s, { set: g.set }), g.effects), state);
   const log = achieved.flatMap(g => g.result ?? []);
   const nextId = achieved.find(g => g.nextId)?.nextId ?? null;
   if (node.chase || nextId) return { state: next, log, nextId };

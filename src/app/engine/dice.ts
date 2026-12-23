@@ -14,7 +14,7 @@ export const DC_HARD = 16;
 export const DC_DESPERATE = 20;
 /** Faltar até isto ainda é conseguir, com um preço. */
 export const PRICE_MARGIN = 4;
-/** Fôlego gasto para rolar de novo. */
+/** Fôlego que quem joga o dado gasta para insistir ou para ajudar. */
 export const REROLL_STAMINA = 20;
 /** Abaixo desta confiança o companheiro hesita e a dificuldade sobe um degrau. */
 export const HESITATION_TRUST = 30;
@@ -35,19 +35,21 @@ export type RollRequest = {
   sanity: number;
 };
 
-export type RollResult = RollRequest & {
+export type RollOutcome = {
   die: number;
   blanks: number;
   total: number;
   tier: RollTier;
 };
 
+export type RollResult = RollRequest & RollOutcome;
+
 /** Quantas faces (de 1 para cima) já não têm número. */
 export function blankFaces(sanity: number): number {
   return BLANKS_BY_SANITY.find(b => sanity <= b.upTo)?.blanks ?? MIN_BLANKS;
 }
 
-export function judge(die: number, request: RollRequest): RollResult {
+export function judge<R extends RollRequest>(die: number, request: R): R & RollOutcome {
   if (!Number.isInteger(die) || die < 1 || die > DICE_FACES) throw new Error(`Face inválida: ${die}`);
   const blanks = blankFaces(request.sanity);
   const total = die + request.bonus;

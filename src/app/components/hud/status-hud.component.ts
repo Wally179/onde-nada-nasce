@@ -1,9 +1,9 @@
 import { Component, inject, computed, output } from '@angular/core';
 import { GameService } from '../../services/game.service';
 import { StatusHUDItemComponent } from './status-hud-item.component';
-import { npcProfiles } from '../../data/npcProfiles';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { npcName } from '../../data/npcs';
+import { vitalsOf } from '../../engine/companion';
 
 const COMPANION_PORTRAITS: Record<string, string> = {
   mecanica: '/assets/characters/mecanica/portrait.png',
@@ -44,7 +44,7 @@ type CompanionHud = {
           [portraitSrc]="c.portraitSrc"
           [bodySrc]="c.bodySrc"
           [clickable]="true"
-          [clickLabel]="'Conversar com ' + c.name"
+          [clickLabel]="'Ver mochila e ficha: ' + c.name"
           (portraitClick)="companionClick.emit(c.id)"
         />
       }
@@ -54,7 +54,7 @@ type CompanionHud = {
 export class StatusHUDComponent {
   readonly game = inject(GameService);
   readonly mood = inject(HudMoodService);
-  /** Clique no retrato de um companheiro do grupo (abre a conversa com ele). */
+  /** Clique no retrato de um companheiro do grupo (abre a mochila e a ficha dele). */
   readonly companionClick = output<string>();
 
   readonly hpPercent = computed(() => (this.game.stats().hp / this.game.stats().maxHp) * 100);
@@ -63,16 +63,15 @@ export class StatusHUDComponent {
 
   readonly companions = computed<CompanionHud[]>(() =>
     this.game.party().map(id => {
-      const attrs = npcProfiles[id]?.atributos;
-      const harm = this.game.world().companionHarm[id] ?? { hp: 0, sanity: 0 };
+      const v = vitalsOf(this.game.engineState(), id);
       return {
         id,
         name: npcName(id),
         portraitSrc: this.mood.hasHud(id) ? this.mood.faceSrc(id) : (COMPANION_PORTRAITS[id] ?? ''),
         bodySrc: this.mood.bodySrc(id),
-        hpPercent: attrs ? (Math.max(0, attrs.hp - harm.hp) / attrs.maxHp) * 100 : 0,
-        staminaPercent: attrs?.stamina ?? 0,
-        sanityPercent: Math.max(0, (attrs?.sanity ?? 0) - harm.sanity),
+        hpPercent: v.maxHp ? (v.hp / v.maxHp) * 100 : 0,
+        staminaPercent: v.stamina,
+        sanityPercent: v.sanity,
       };
     }),
   );

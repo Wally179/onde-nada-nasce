@@ -28,8 +28,11 @@ function sanitizeTest(raw, presentIds) {
   return { stat: raw.stat, dc, who: presentIds.includes(raw.who) ? raw.who : null };
 }
 
+/** Só ids que podiam estar ali, sem repetir. */
+const knownIds = (raw, allowed) => (Array.isArray(raw) ? allowed.filter(id => raw.includes(id)) : []);
+
 /** O que uma ação pode mudar no jogo, com limites. Serve para a ação sem teste e para cada desfecho. */
-function sanitizeConsequences(raw, { maxHpDamage, sanitizeFacts }) {
+function sanitizeConsequences(raw, { maxHpDamage, sanitizeFacts, callable = [], refusing = [], guests = [] }) {
   return {
     narrative: textOrNull(raw?.narrative) ?? 'Nada acontece.',
     sanityCost: clampInt(raw?.sanityCost, 0, 20),
@@ -40,6 +43,10 @@ function sanitizeConsequences(raw, { maxHpDamage, sanitizeFacts }) {
     hiddenPathFound: textOrNull(raw?.hiddenPathFound),
     vazioPerturba: raw?.vazioPerturba === true,
     npcFacts: sanitizeFacts(raw?.npcFacts),
+    arrived: knownIds(raw?.arrived, callable),
+    // Quem não vem de primeira conta como recusa mesmo se a IA errar o campo
+    refused: knownIds([].concat(raw?.refused ?? [], raw?.arrived ?? []), refusing),
+    left: knownIds(raw?.left, guests),
   };
 }
 
@@ -71,12 +78,12 @@ Você NÃO decide se uma ação arriscada dá certo: um d20 decide. Quando a aç
   - "falha": não consegue e a situação fica pior ou mais apertada, sem travar a história. Nunca ganha item nem caminho.
   - "apagado": pior que falhar. Algo deixa de existir: um som, uma lembrança, o motivo da ação. Sem gritos nem monstros. Não ganha nada.
 - Com teste, "narrative" na raiz é UMA frase curta só com a tentativa, sem o resultado, e os custos da raiz ficam em 0.
-- Itens escondidos, caminhos, custos e "npcFacts" vão dentro do desfecho certo.
+- Itens escondidos, caminhos, custos, "arrived", "refused", "left" e "npcFacts" vão dentro do desfecho certo.
 NÃO peça teste (deixe "test" e "outcomes" como null) para ação trivial ou sem risco, gesto de carinho, conversa, ação impossível ou proibida, ou ação da cena (sceneActionId): aí vale o resto do JSON, como sempre.`;
 
 const FREE_ACTION_SCHEMA = `  "test": { "stat": "strength|agility|intelligence|charisma", "risk": "arriscado|dificil|desesperador", "who": "id do companheiro que age, ou null" } ou null,
   "outcomes": {
-    "sucesso": { "narrative": "...", "sanityCost": 0, "staminaCost": 0, "hpDamage": 0, "itemFound": null, "itemLost": null, "hiddenPathFound": null, "npcFacts": {}, "vazioPerturba": false },
+    "sucesso": { "narrative": "...", "sanityCost": 0, "staminaCost": 0, "hpDamage": 0, "itemFound": null, "itemLost": null, "hiddenPathFound": null, "arrived": [], "refused": [], "left": [], "npcFacts": {}, "vazioPerturba": false },
     "preco": { mesmos campos }, "falha": { mesmos campos }, "apagado": { mesmos campos }
   } ou null,`;
 

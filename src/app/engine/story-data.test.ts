@@ -9,9 +9,10 @@ import { join } from 'node:path';
 import type { ExplorePoint, StoryNode, StoryOption } from '../types/game';
 import type { Condition, Effects, OptionOutcome } from '../types/world';
 import { findItem } from '../data/items';
+import { BACK_TO_CHASE } from './chase-events';
 import { DC_DESPERATE, DC_HARD, DC_RISKY } from './dice';
 import { BACKPACK_SLOTS, spaceUsed } from './backpack';
-import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, buttonOptions, createWorld } from './story-engine';
+import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, buttonOptions, createWorld, moveGuests, refuseCall, visibleOptions } from './story-engine';
 
 const SPECIAL_TARGETS = new Set(['__menu__', 'death']);
 const KNOWN_NPCS = new Set(['muro', 'mecanica']);
@@ -40,8 +41,10 @@ function conditionsOf(node: StoryNode): Condition[] {
     (c.any ?? []).forEach(push);
   };
   (node.variants ?? []).forEach(v => push(v.when));
+  for (const g of node.goals ?? []) push(g.when);
   for (const o of node.options) {
     push(o.requires);
+    push(o.hideWhen);
     outcomesOf(o).forEach(oc => push(oc.when));
     (o.check?.mods ?? []).forEach(m => push(m.when));
   }
@@ -51,7 +54,8 @@ function conditionsOf(node: StoryNode): Condition[] {
 function effectsOf(node: StoryNode): Effects[] {
   const out: Effects[] = [];
   if (node.onEnter) out.push(node.onEnter);
-  for (const g of node.goals ?? []) if (g.set) out.push({ set: g.set });
+  for (const c of Object.values(node.callable ?? {})) if (c.resists) out.push({ set: [c.resists.flag] });
+  for (const g of node.goals ?? []) out.push({ set: g.set }, g.effects ?? {});
   for (const o of node.options) {
     if (o.effects) out.push(o.effects);
     outcomesOf(o).forEach(oc => oc.effects && out.push(oc.effects));
@@ -66,7 +70,7 @@ test('toda cena referenciada existe', () => {
   for (const node of Object.values(nodes)) {
     for (const o of node.options) {
       const targets = [o.nextId, ...outcomesOf(o).map(oc => oc.nextId)].filter((t): t is string => !!t);
-      for (const t of targets) if (!nodes[t] && !SPECIAL_TARGETS.has(t)) missing.push(`${node.id} -> ${t}`);
+      for (const t of targets) if (t === BACK_TO_CHASE ? !node.chase : !nodes[t] && !SPECIAL_TARGETS.has(t)) missing.push(`${node.id} -> ${t}`);
     }
   }
   assert.deepEqual(missing, []);
@@ -92,8 +96,8 @@ test('todo item citado existe no catálogo', () => {
 
 test('relações e grupo só citam NPCs conhecidos', () => {
   const ids = sources.flatMap(n => [
-    ...conditionsOf(n).flatMap(c => [...Object.keys(c.rel ?? {}), c.inParty, c.notInParty]),
-    ...effectsOf(n).flatMap(e => [...Object.keys(e.rel ?? {}), ...(e.party ?? []), ...(e.joinParty ?? []), ...(e.leaveParty ?? [])]),
+    ...conditionsOf(n).flatMap(c => [...Object.keys(c.rel ?? {}), c.inParty, c.notInParty, c.guest, ...list(c.notGuest)]),
+    ...effectsOf(n).flatMap(e => [...Object.keys(e.rel ?? {}), ...(e.party ?? []), ...(e.joinParty ?? []), ...(e.leaveParty ?? []), ...(e.joinGuests ?? [])]),
   ]).filter((x): x is string => !!x);
   assert.deepEqual(ids.filter(id => !KNOWN_NPCS.has(id)), []);
 });
@@ -114,9 +118,12 @@ test(`nenhuma cena mostra mais de ${MAX_BUTTON_OPTIONS} botões, em qualquer gru
         world: createWorld(), inventory, tokens: 3,
         stats: { hp: 20, maxHp: 20, sanity: 100, stamina: 100, strength: 3, agility: 3, intelligence: 10, charisma: 3 },
       };
-      const state = applyEffects(base, { party });
+      const inParty = applyEffects(base, { party });
       for (const node of Object.values(nodes)) {
-        const n = buttonOptions(node, state).length;
+        // Inclui os casos em que alguém foi chamado: um veio e o outro reclamou, ou vieram todos
+        const called = Object.keys(node.callable ?? {});
+        const refused = moveGuests(refuseCall(inParty, node, called), node, ['muro'], []);
+        const n = Math.max(...[inParty, refused, moveGuests(refused, node, called, [])].map(s => buttonOptions(node, s).length));
         if (n > MAX_BUTTON_OPTIONS) tooMany.push(`${node.id} [${party.join('+') || 'sozinho'}${inventory.length ? '' : ', sem carta'}]: ${n}`);
       }
     }
@@ -154,6 +161,32 @@ test('o lugar de cada cena existe, e cada ponto tem nome, texto e some depois de
   }
 });
 
+test('todo mini game tem um desfecho garantido para cada jeito de terminar', () => {
+  const canLose = ['braco', 'truco'];
+  for (const place of Object.values(places)) {
+    for (const p of place.options) {
+      if (!p.minigame) continue;
+      const { id, results } = p.minigame;
+      for (const end of ['venceu', 'pulou', ...(canLose.includes(id) ? ['perdeu'] : [])] as const) {
+        const list = [(results as Record<string, OptionOutcome | OptionOutcome[]>)[end] ?? []].flat();
+        const last = list[list.length - 1];
+        assert.ok(last?.result && !last.when, `${id}: ${end}`);
+      }
+    }
+  }
+});
+
+test('os jogos do Muro só aparecem com ele por perto, no grupo ou chamado', () => {
+  const base: EngineState = {
+    world: createWorld(), inventory: [], tokens: 0,
+    stats: { hp: 20, maxHp: 20, sanity: 100, stamina: 100, strength: 3, agility: 3, intelligence: 10, charisma: 3 },
+  };
+  const games = (s: EngineState) => visibleOptions(places['sala'], s).filter(v => v.option.minigame).length;
+  assert.equal(games(base), 0);
+  assert.equal(games(applyEffects(base, { joinParty: ['muro'] })), 2);
+  assert.equal(games(applyEffects(base, { joinGuests: ['muro'] })), 2);
+});
+
 test('explorar nunca custa vida, sanidade ou fôlego, nem pede dado', () => {
   for (const place of Object.values(places)) {
     assert.ok(place.options.every(o => !o.check));
@@ -165,7 +198,7 @@ test('objetivos levam a algo, e quem vai embora estava na cena', () => {
   const written = new Set(sources.flatMap(n => effectsOf(n).flatMap(e => e.set ?? [])));
   for (const node of Object.values(nodes)) {
     for (const g of node.goals ?? []) {
-      assert.ok(g.text && (g.set?.length || g.nextId), `${node.id}:${g.id}`);
+      assert.ok(g.text && (g.set?.length || g.effects || g.nextId), `${node.id}:${g.id}`);
       assert.ok(!g.nextId || nodes[g.nextId], `${node.id}:${g.id}`);
     }
     for (const [npc, flag] of Object.entries(node.leavesOn ?? {})) {

@@ -14,16 +14,22 @@ export type ChaseState = {
   distance: number;
   /** Sanidade que o jogador já perdeu desde que a fuga começou. */
   sanityLost: number;
+  /** Imprevistos que já aconteceram nesta fuga (ids das cenas). */
+  events?: string[];
+  /** Durante um imprevisto: a cena da fuga que vem depois dele. */
+  returnTo?: string;
 };
 
 /** O que um companheiro já perdeu (o máximo dele está no perfil do NPC). */
-export type CompanionHarm = { hp: number; sanity: number };
+export type CompanionHarm = { hp: number; sanity: number; stamina?: number };
 
 export type WorldState = {
   /** Fatos que aconteceram: "mostrou_carta_trio", "ligou_pro_irmao"... */
   flags: Record<string, boolean>;
   /** Quem está viajando com o jogador (ids de NPC: "muro", "mecanica"). */
   party: string[];
+  /** Quem veio até o jogador sem ser do grupo da viagem: está presente enquanto ele não sai dali. */
+  guests: string[];
   /** Como cada NPC se sente em relação ao jogador (0 a 100). */
   relations: Record<string, Relationship>;
   /** Cenas já visitadas, em ordem. */
@@ -55,6 +61,9 @@ export type Condition = {
   notFlag?: string | string[];
   inParty?: string;
   notInParty?: string;
+  /** Está aqui porque foi chamado, sem ser do grupo da viagem. */
+  guest?: string;
+  notGuest?: string | string[];
   partySize?: Comparison;
   rel?: Record<string, Partial<Record<RelAxis, Comparison>>>;
   stat?: Partial<Record<StatKey, Comparison>>;
@@ -74,6 +83,8 @@ export type Effects = {
   party?: string[];
   joinParty?: string[];
   leaveParty?: string[];
+  /** Alguém por perto vem até o jogador, sem entrar no grupo. */
+  joinGuests?: string[];
   addItem?: string[];
   removeItem?: string[];
   /** Separa itens para a mala (ver engine/backpack.ts). */
@@ -113,6 +124,13 @@ export type NpcBreak = {
   after: string;
 };
 
+/** Alguém por perto que o jogador pode chamar. `where` e `insisted` são para o Mestre (IA). */
+export type CallableNpc = {
+  where: string;
+  /** Não vem no primeiro chamado: reclama (`reply`, narrado), grava `flag` e só vem se o jogador insistir. */
+  resists?: { flag: string; reply: string; insisted: string };
+};
+
 /** Troca onde a cena acontece (nome, imagem, som) conforme o estado. A primeira que bater vale. */
 export type SettingVariant = {
   when?: Condition;
@@ -132,6 +150,8 @@ export type SceneGoal = {
   text: string;
   /** Fatos gravados; com todos eles no mundo, o objetivo já foi cumprido. */
   set?: string[];
+  /** Outras mudanças ao ser alcançado (alguém aceitar entrar no grupo, por exemplo). */
+  effects?: Effects;
   /** Narrado ao ser alcançado (algo que o jogador não pode deixar de saber). */
   result?: string;
   /** Na fuga: conseguir isto já leva à próxima cena. */
@@ -171,12 +191,12 @@ export type OptionCheck = {
   results: Record<RollTier, OptionOutcome | OptionOutcome[]>;
 };
 
-/** Como um mini game terminou: não existe derrota, só jogar até o fim ou deixar para lá. */
-export type MinigameResult = 'venceu' | 'pulou';
+/** Como um mini game terminou. Perder só rende piada, e nem todo mini game tem como perder. */
+export type MinigameResult = 'venceu' | 'perdeu' | 'pulou';
 
 /** Opção que abre um mini game antes de aplicar o resultado. */
 export type OptionMinigame = {
-  id: 'radio';
+  id: 'radio' | 'braco' | 'truco';
   /** Um resultado por desfecho; numa lista, vale o primeiro cuja condição bater. */
-  results: Record<MinigameResult, OptionOutcome | OptionOutcome[]>;
+  results: Record<'venceu' | 'pulou', OptionOutcome | OptionOutcome[]> & { perdeu?: OptionOutcome | OptionOutcome[] };
 };

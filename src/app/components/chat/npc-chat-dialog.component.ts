@@ -6,12 +6,13 @@ import { HudMoodService } from '../../services/hud-mood.service';
 import { DiceService, describeSum } from '../../services/dice.service';
 import { RollTier, TIER_LABELS } from '../../engine/dice';
 import { buildRoll } from '../../engine/option-check';
-import { npcProfiles } from '../../data/npcProfiles';
+import { profileForMaster } from '../../engine/companion';
 import { NPC_NAMES, npcName } from '../../data/npcs';
 import { getNode } from '../../data/story';
 import { describeWorldForAI, presentNpcs, relationOf, resolveDescription } from '../../engine/story-engine';
 import { OpeningLine, npcSceneStates, pendingBreak } from '../../engine/npc-initiative';
-import { RelAxis } from '../../types/game';
+import { splitJustSaid } from '../../engine/narrated-speech';
+import { DialogueMessage, RelAxis } from '../../types/game';
 
 /** Quantas falas antigas aparecem ao abrir a conversa (o NPC lembra de mais via resumo). */
 const HISTORY_ON_OPEN = 8;
@@ -242,15 +243,22 @@ export class NpcChatDialogComponent {
   private readonly history = computed<ChatLine[]>(() => {
     const memory = this.game.npcMemories()[this.npcIds()[0]];
     const previous = (memory?.recentMessages ?? []).filter(m => m.role !== 'event').slice(-HISTORY_ON_OPEN);
-    if (!previous.length) return [];
+    // O que acabou de ser dito na narração já faz parte do "agora"
+    const { before, justSaid } = splitJustSaid(previous);
+    if (!before.length) return justSaid.map(m => this.toLine(m));
     return [
       { kind: 'divider', text: 'da última vez' },
-      ...previous.map((m): ChatLine => m.role === 'user'
-        ? { kind: 'player', text: m.content }
-        : { kind: 'npc', speaker: npcName(m.speaker ?? this.npcIds()[0]), text: m.content }),
+      ...before.map(m => this.toLine(m)),
       { kind: 'divider', text: 'agora' },
+      ...justSaid.map(m => this.toLine(m)),
     ];
   });
+
+  private toLine(m: DialogueMessage): ChatLine {
+    return m.role === 'user'
+      ? { kind: 'player', text: m.content }
+      : { kind: 'npc', speaker: npcName(m.speaker ?? this.npcIds()[0]), text: m.content };
+  }
 
   private readonly openingHistory = signal<ChatLine[] | null>(null);
 
@@ -343,7 +351,7 @@ export class NpcChatDialogComponent {
       this.session.update(l => [...l, { kind: 'divider', text: `você já tentou ${test.kind} aqui; insistir não muda nada` }]);
       return 'falha';
     }
-    const roll = await this.dice.roll(TALK_TITLES[test.kind] + ' ' + this.title(), buildRoll(this.game.engineState(), 'charisma', test.dc));
+    const roll = await this.dice.roll(TALK_TITLES[test.kind] + ' ' + this.title(), buildRoll(this.game.engineState(), 'charisma', test.dc), this.npcIds());
     this.session.update(l => [...l, { kind: 'divider', text: `d20: ${describeSum(roll)} · ${TIER_LABELS[roll.tier]}` }]);
     if (roll.tier === 'falha' || roll.tier === 'apagado') this.dice.rememberFailedTalk(attempt);
     if (roll.tier === 'apagado') this.game.takeSanityDamage(ERASED_TALK_SANITY);
@@ -357,7 +365,7 @@ export class NpcChatDialogComponent {
     const body: Record<string, unknown> = {
       npcIds: ids,
       npcNames: NPC_NAMES,
-      npcProfiles: Object.fromEntries(ids.map(id => [id, npcProfiles[id] ?? null])),
+      npcProfiles: Object.fromEntries(ids.map(id => [id, profileForMaster(id)])),
       memoryContexts: Object.fromEntries(ids.map(id => [id, memories[id] ?? null])),
       npcStates: node ? npcSceneStates(node, state.world, ids) : {},
       message,

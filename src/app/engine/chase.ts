@@ -36,6 +36,7 @@ const FALLEN_TEXT: Record<string, string> = {
 const RUNNER_FLAGS = [
   'furou_fila', 'afastou_cambistas', 'segurou_a_mao_do_muro', 'segurou_a_mao_da_mecanica', 'releu_carta_na_descida', 'viu_o_nada', 'muro_exausto', 'largou_a_carta_na_fuga',
   'atirou_no_nada', 'apagou_a_foto', 'tocou_a_fita', 'chamou_muro_pelo_nome', 'chamou_mecanica_pelo_nome', 'disse_o_proprio_nome', 'encarou_o_nada',
+  'ficou_sem_sapato', 'perdeu_a_sombra', 'abriu_a_mochila', 'ignorou_a_mochila', 'soltou_o_cachorro', 'deixou_o_cachorro', 'deixou_o_muro_no_chao',
   'perdeu_muro', 'perdeu_mecanica', 'abandonou_muro', 'abandonou_mecanica', 'chegou_na_casa_da_tocha',
 ];
 
@@ -53,6 +54,7 @@ export function enterChase(current: ChaseState | null, rule: StoryNode['chase'])
 export function moveChase(chase: ChaseState | null, delta: number, sanityLost: number): ChaseState | null {
   if (!chase) return null;
   return {
+    ...chase,
     distance: Math.min(CHASE_MAX_DISTANCE, Math.max(0, chase.distance + delta)),
     sanityLost: chase.sanityLost + sanityLost,
   };
@@ -68,7 +70,7 @@ export function resolveTouch(state: EngineState): { state: EngineState; log: str
   const harm: Record<string, CompanionHarm> = { ...state.world.companionHarm };
   for (const id of party) {
     const before = harm[id] ?? { hp: 0, sanity: 0 };
-    harm[id] = { hp: before.hp + hpLoss, sanity: Math.min(100, before.sanity + TOUCH_SANITY) };
+    harm[id] = { ...before, hp: before.hp + hpLoss, sanity: Math.min(100, before.sanity + TOUCH_SANITY) };
   }
   const fallen = party.filter(id => harm[id].hp >= (COMPANION_MAX_HP[id] ?? Infinity));
   const lostFlags = Object.fromEntries(fallen.map(id => [`perdeu_${id}`, true]));
@@ -87,7 +89,7 @@ export function resolveTouch(state: EngineState): { state: EngineState; log: str
         flags: { ...state.world.flags, ...lostFlags },
         party: party.filter(id => !fallen.includes(id)),
         companionHarm: harm,
-        chase: { distance: DISTANCE_AFTER_TOUCH, sanityLost: chase.sanityLost + TOUCH_SANITY },
+        chase: { ...chase, distance: DISTANCE_AFTER_TOUCH, sanityLost: chase.sanityLost + TOUCH_SANITY },
       },
     },
     log: [party.length ? text.group : text.alone, ...fallen.map(id => FALLEN_TEXT[id] ?? '').filter(Boolean)],

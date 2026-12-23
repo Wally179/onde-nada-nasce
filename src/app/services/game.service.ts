@@ -3,11 +3,12 @@ import {
   GameState, PlayerStats, DialogueMessage, PlayerProfile, PlayerCharacter, RelAxis, StoryNode, StoryOption, WorldState,
 } from '../types/game';
 import {
-  ChoiceResult, EngineState, OptionSource, Verdict, applyEffects, chaseAfterFreeAction, chooseOption, createWorld, enterNode, normalizeWorld,
+  ChoiceResult, EngineState, OptionSource, Verdict, applyEffects, chaseAfterFreeAction, chooseOption, createWorld, enterNode, moveGuests, refuseCall, normalizeWorld,
 } from '../engine/story-engine';
 import type { RollTier } from '../engine/dice';
 import { PLAYER_ATTRIBUTES, withCurrentAttributes } from '../engine/attributes';
 import { handOverChaseFlags } from '../engine/chase';
+import { nextScene } from '../engine/chase-events';
 import { markOpened } from '../engine/npc-initiative';
 import { SceneReview, applyReview } from '../engine/scene-review';
 import { packBackpack, useItem } from '../engine/backpack';
@@ -15,7 +16,9 @@ import { canonicalItemName } from '../data/items';
 import {
   NpcMemories, addFacts, appendMessages, describeEvent, mergeMemories, normalizeMemories, setSummaries,
 } from '../engine/npc-memory';
-import { PARTY_HP_BONUS, getNode } from '../data/story';
+import { rememberNarration } from '../engine/narrated-speech';
+import { changeStamina } from '../engine/stamina';
+import { PARTY_HP_BONUS, getNode, storyNodes } from '../data/story';
 
 const BASE_MAX_HP = 20;
 /** Quantas linhas da narrativa vão no save (o suficiente para lembrar onde você estava). */
@@ -114,6 +117,11 @@ export class GameService {
     return result;
   }
 
+  /** Alguém chamado chegou, reclamou sem vir, ou foi embora. */
+  moveGuests(node: StoryNode, { arrived, refused, left }: { arrived: string[]; refused: string[]; left: string[] }): void {
+    this.commitEngineState(refuseCall(moveGuests(this.engineState(), node, arrived, left), node, refused));
+  }
+
   /** Fecha a mochila com os itens escolhidos; o resto fica em casa. */
   pack(chosen: string[]): void {
     this.commitEngineState(packBackpack(this.engineState(), chosen));
@@ -134,10 +142,12 @@ export class GameService {
     return result.log;
   }
 
-  goToNode(nodeId: string): void {
+  goToNode(target: string): void {
+    // na fuga, um imprevisto sorteado pode entrar na frente
+    const { state, nodeId } = nextScene(this.engineState(), target, storyNodes);
     this.currentNodeId.set(nodeId);
     const node = getNode(nodeId);
-    if (node) this.commitEngineState(enterNode(this.engineState(), node));
+    if (node) this.commitEngineState(enterNode(state, node));
   }
 
   /** Registra fatos vindos de fora das opções (ex.: uma ação livre que destruiu um item). */
@@ -149,6 +159,17 @@ export class GameService {
   appendLog(...lines: string[]): void {
     if (!lines.length) return;
     this.narrativeLog.update(l => [...l, ...lines]);
+  }
+
+  /** Narra a história: vai para o texto, e quem falou ou ouviu ali lembra das falas no chat. */
+  narrate(...lines: string[]): void {
+    this.appendLog(...lines);
+    this.npcMemories.update(m => rememberNarration(m, lines, [...this.party(), ...this.world().guests]));
+  }
+
+  /** Save de antes de as falas da narração virarem memória: completa com o que está na tela. */
+  recallNarration(lines: string[]): void {
+    this.npcMemories.update(m => rememberNarration(m, lines, this.party(), true));
   }
 
   // --- Actions ---
@@ -179,11 +200,9 @@ export class GameService {
     this.commitEngineState(applyEffects(this.engineState(), { sanity: -amount }));
   }
 
-  drainStamina(amount: number): void {
-    this.stats.update(s => ({
-      ...s,
-      stamina: Math.max(0, s.stamina - amount),
-    }));
+  /** Cansa quem fez a força: um companheiro, ou o jogador (null). */
+  drainStamina(amount: number, who: string | null = null): void {
+    this.commitEngineState(changeStamina(this.engineState(), who, -amount));
   }
 
   usePayphoneToken(): boolean {
@@ -223,7 +242,7 @@ export class GameService {
 
     this.activeCharacter.set('Cacula');
     this.stats.set(withCurrentAttributes(initialStats, 'Cacula'));
-    this.world.update(w => ({ ...w, party: [], stash: [], companionHarm: {}, sceneEdits: {}, flags: handOverChaseFlags(w.flags) }));
+    this.world.update(w => ({ ...w, party: [], guests: [], stash: [], companionHarm: {}, sceneEdits: {}, flags: handOverChaseFlags(w.flags) }));
     const notes = this.world().flags['ligou_pro_irmao'] ? ['Anotações do Orelhão'] : [];
     this.inventory.set(['Revólver .38 raspado (6 balas)', ...notes]);
     this.appendLog('[ Três dias depois. Você é o irmão caçula. ]');

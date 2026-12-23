@@ -4,9 +4,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { StoryNode, StoryOption } from '../types/game';
 import { REROLL_STAMINA, RollTier, canReroll, judge, rollDie } from './dice';
+import { betterResult, helpersFor } from './dice-help';
+import { changeStamina, staminaOf } from './stamina';
 import { rollForOption } from './option-check';
 import { PLAYER_ATTRIBUTES } from './attributes';
 import { npcProfiles } from '../data/npcProfiles';
+import { nextScene } from './chase-events';
 import { COMPANION_MAX_HP, enterChase, handOverChaseFlags, resolveTouch } from './chase';
 import {
   EngineState, applyEffects, chaseAfterFreeAction, chooseOption, createWorld, enterNode, normalizeWorld, visibleOptions,
@@ -103,8 +106,8 @@ test('todo fato gravado nas cenas de fuga é tratado na troca de personagem', ()
   for (const f of written) assert.deepEqual(handOverChaseFlags({ [f]: true }), { [`irmao_${f}`]: true }, f);
 });
 
-/** `touches`: quantas vezes o Nada alcançou o grupo. */
-type Ending = { alive: boolean; hp: number; party: number; touches: number };
+/** `touches`: quantas vezes o Nada alcançou o grupo. `events`: imprevistos que apareceram. */
+type Ending = { alive: boolean; hp: number; party: number; touches: number; events?: string[] };
 const TIERS: RollTier[] = ['sucesso', 'preco', 'falha', 'apagado'];
 
 function playable(node: StoryNode, state: EngineState): StoryOption[] {
@@ -115,7 +118,7 @@ const enter = (state: EngineState, nextId: string): EngineState => (nextId === '
 
 const touchesIn = (log: string[]): number => log.filter(l => /^Ele (te )?alcança/.test(l)).length;
 
-/** Joga todos os caminhos possíveis pelos botões, com todos os resultados do dado. */
+/** Joga todos os caminhos das cenas fixas pelos botões, com todos os resultados do dado (sem imprevistos). */
 function allEndings(start: EngineState): Ending[] {
   const out: Ending[] = [];
   const walk = (state: EngineState, id: string, touches: number) => {
@@ -172,11 +175,12 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** Uma fuga com dados de verdade, escolhendo ao acaso; insiste nas falhas se tiver fôlego. */
+/** Uma fuga com dados de verdade, escolhendo ao acaso; nas falhas insiste e depois pede ajuda, enquanto houver fôlego. */
 function simulate(start: EngineState, random: () => number): Ending {
   let id = START;
   let state = enterNode(start, nodes[START]);
   let touches = 0;
+  let events: string[] = [];
   while (id !== SAFE && id !== 'death') {
     const options = playable(nodes[id], state);
     const option = options[Math.floor(random() * options.length)];
@@ -184,18 +188,25 @@ function simulate(start: EngineState, random: () => number): Ending {
     if (option.check) {
       const roll = rollForOption(option.check, state);
       let result = judge(rollDie(random), roll);
-      if (result.tier === 'falha' && canReroll(result, state.stats.stamina)) {
-        state = applyEffects(state, { stamina: -REROLL_STAMINA });
+      if (result.tier === 'falha' && canReroll(result, staminaOf(state, roll.who))) {
+        state = changeStamina(state, roll.who, -REROLL_STAMINA);
         result = judge(rollDie(random), roll);
+      }
+      for (const helper of helpersFor(state, roll, result, [])) {
+        if (result.tier !== 'falha' || helper.tired) continue;
+        state = changeStamina(state, helper.id, -REROLL_STAMINA);
+        result = betterResult(result, judge(rollDie(random), helper.check));
       }
       tier = result.tier;
     }
     const r = chooseOption(state, nodes[id], option, tier);
     touches += touchesIn(r.log);
-    id = r.nextId!;
-    state = enter(r.state, id);
+    events = r.state.world.chase?.events ?? events;
+    const next = nextScene(r.state, r.nextId!, nodes, random);
+    id = next.nodeId;
+    state = enter(next.state, id);
   }
-  return { alive: id === SAFE, hp: state.stats.hp, party: state.world.party.length, touches };
+  return { alive: id === SAFE, hp: state.stats.hp, party: state.world.party.length, touches, events };
 }
 
 const RUNS = 4000;
@@ -207,6 +218,7 @@ for (const [name, start] of CASES) {
     const alive = share(e => e.alive);
     const untouched = share(e => e.touches === 0);
     if (process.env['FUGA_STATS']) console.log(name, 'vivos', alive.toFixed(2), 'intocados', untouched.toFixed(2), 'rasgados', share(e => e.touches > 1).toFixed(2), 'grupo', share(e => e.alive && e.party === start.world.party.length).toFixed(2));
+    assert.ok(ends.filter(e => e.alive).every(e => new Set(e.events).size === 3 && e.events!.length === 3), 'cada fuga tem 3 imprevistos diferentes');
     assert.ok(alive >= 0.7, `só ${alive} chegam vivos`);
     assert.ok(untouched <= 0.6, `${untouched} nunca são alcançados`);
   });

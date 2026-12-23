@@ -10,6 +10,8 @@ const MAX_RECENT_IN_ACTION = 12;
 const MAX_NEW_FACTS = 3;
 const MAX_FACT_CHARS = 200;
 const MAX_ACTION_HP_DAMAGE = 5;
+/** Modelo que não responde nesse tempo é trocado pelo próximo, para o jogador não ficar preso esperando. */
+const MODEL_TIMEOUT_MS = 15000;
 
 const { FREE_ACTION_RULES, FREE_ACTION_SCHEMA, sanitizeConsequences, sanitizeOutcomes, sanitizeTest } = require('../diceTest');
 
@@ -59,12 +61,14 @@ Sempre julgue a intenção do jogador cruzando com quem o está acompanhando.
 3. Se a ação envolve um item escondido ou um caminho oculto listado no contexto da cena, e a dedução foi inteligente, APROVE.
 4. NUNCA permita que o jogador mate NPCs aliados sem consequências irreversíveis.
 5. DESSENSIBILIZAÇÃO E SANIDADE: Avalie a Sanidade atual do jogador. Quanto MENOR a sanidade, mais ele alucina e mais influenciado pela anomalia ele é nas descrições. PORÉM, ele sofre CADA VEZ MENOS dano de sanidade em eventos assustadores comuns (ele já se machucou tanto que está dormente). Só aplique danos altos (5+) em situações de horror extremo.
-6. COERÊNCIA COM O ESTADO DO MUNDO: Respeite o grupo atual, as relações e o inventário informados. O jogador NÃO tem itens fora do inventário (se ele destruiu a carta, ela não existe mais). Companheiros fora do grupo NÃO estão na cena. Use as relações (confiança, afeto, tensão) para dosar como cada NPC reage.
+6. COERÊNCIA COM O ESTADO DO MUNDO: Respeite o grupo atual, as relações e o inventário informados. O jogador NÃO tem itens fora do inventário (se ele destruiu a carta, ela não existe mais). Quem não está em "NPCs presentes" NÃO está na cena; só entra pela regra 12. Use as relações (confiança, afeto, tensão) para dosar como cada NPC reage.
 7. AÇÕES DA CENA: o contexto pode listar ações da cena com id. Se o que o jogador escreveu corresponde claramente a uma delas (mesmo com outras palavras), preencha "sceneActionId" com o id e, em "narrative", escreva UMA frase curta só com o gesto do jogador (ex.: "Você bate na porta do quarto ao lado e chama os dois."), sem descrever o resultado nem a cena seguinte: o jogo já narra isso logo depois. Se a ação estiver marcada como indisponível, NÃO preencha sceneActionId; narre por que não funciona agora. Se a ação da cena diz QUEM age (ex.: "Deixar a Mecânica observar..."), só corresponde se o jogador pediu que essa pessoa aja; se é o jogador ou outra pessoa que faz, NÃO corresponde: julgue normalmente. Ação marcada com MUDA DE CENA só corresponde se o jogador disse que faz exatamente aquilo agora; na dúvida, ela não corresponde.
 8. NOMES DE ITENS: em "itemFound" use só o nome do item antes dos parênteses da lista de itens escondidos (ex.: "Canivete suíço"). Em "itemLost" use o nome exato como aparece no inventário.
 9. RIGOR MECÂNICO (IMPORTANTE): Se a sua narrativa revela que o jogador percebeu, pegou ou ganhou um item da lista de itens escondidos, VOCÊ DEVE OBRIGATORIAMENTE preencher o campo "itemFound" com o nome do item. Não deixe null. Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
 10. CONVERSA: se o jogador só quer puxar conversa com quem já está na cena (ex.: "conversar com o Muro", "falar com os dois", "perguntar à Mecânica como ela está"), preencha "talkTo" com os ids desses NPCs (da lista de NPCs presentes) e narre em uma frase o jogador se aproximando; o próprio jogador abre a conversa depois. Observar, analisar, examinar, seguir, tocar ou sacudir alguém NÃO é conversa: "talkTo" fica [] e a ação tem resultado (com teste, se puder dar errado). Chamar alguém para OUTRO lugar (ex.: "chamar o Muro e a Mecânica pro quarto pra conversar") NÃO é conversa: é trazer a pessoa; use a ação da cena correspondente, se houver, e narre só a chegada, sem diálogo.
 11. MEMÓRIA DOS PERSONAGENS: o contexto traz o que cada personagem presente lembra (conversas, promessas, o que viu o jogador fazer). Os NPCs reagem coerentes com isso: se acabaram de combinar algo na conversa, agem de acordo; se o jogador prometeu e não cumpriu, eles cobram. Em "npcFacts" registre, para cada personagem presente que VIU ou PARTICIPOU desta ação, só o que for marcante e que ele vai lembrar para sempre (uma frase curta em terceira pessoa); lista vazia se nada marcante.
+12. QUEM ENTRA E QUEM SAI: a cena mostra na tela só quem está nela, então o texto e os campos têm de bater. O jogador só pode trazer quem está em "Pessoas por perto que ele pode chamar". Se ele chama, grita por, acorda, bate na porta ou vai buscar uma delas, ela SEMPRE reage (sem teste), mesmo que na mesma ação ele também chame ou fale com quem já está presente (aí "talkTo" fica []): se a lista diz VEM, narre a chegada em até duas frases e ponha o id em "arrived"; se diz NÃO VEM AINDA, ponha o id em "refused" e narre só o jogador chamando, em uma frase: a resposta dela já está escrita e o jogo mostra logo depois, então não diga que ela respondeu, calou ou apareceu. Isto vale mesmo que exista uma ação da cena INDISPONÍVEL parecida (bater na porta dela, por exemplo). Só citar o nome de alguém não é chamar. Qualquer outra pessoa chamada NÃO aparece: no máximo responde de longe ou ninguém ouve. Se ele pede que alguém de "Vieram a pedido do jogador" vá embora ou volte a dormir, narre a saída e ponha o id em "left". Vir até o jogador NÃO é aceitar viajar com ele: nunca narre que a pessoa entrou no grupo ou foi arrumar a mala.
+13. FALAS: quando um personagem falar em "narrative", escreva a fala em linha própria, com o nome em maiúsculas e aspas simples (ex.: MECÂNICA: 'Três livros? Sério?').
 
 ${FREE_ACTION_RULES}
 
@@ -81,6 +85,9 @@ Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM tex
   "hiddenPathFound": "ID do nó se um caminho secreto for descoberto e a ação tiver sido aprovada, senão null",
   "sceneActionId": "id de uma AÇÃO DA CENA (lista no contexto) se a ação do jogador corresponder claramente a ela, senão null",
   "talkTo": ["ids dos NPCs presentes com quem o jogador quer conversar (regra 10), senão []"],
+  "arrived": ["ids de quem chegou à cena nesta ação (regra 12), senão []"],
+  "refused": ["ids de quem foi chamado e não vem ainda (regra 12), senão []"],
+  "left": ["ids de quem foi embora nesta ação (regra 12), senão []"],
 ${FREE_ACTION_SCHEMA}
   "npcFacts": { "id do personagem presente": ["lembrança marcante desta ação (regra 11)"] },
   "vazioPerturba": boolean (true SÓ quando a ação ou o resultado é perturbador o bastante para o Vazio invadir a mente do jogador: horror, desespero, algo muito tenso. A cena e o som ficam sombrios por alguns instantes. false em ações comuns)
@@ -167,6 +174,7 @@ async function callGemini(userPrompt, customKey, systemInstruction = SYSTEM_PROM
           systemInstruction,
           temperature,
           responseMimeType: 'application/json',
+          httpOptions: { timeout: MODEL_TIMEOUT_MS },
         },
       });
       console.log(`[gemini] ${model} responded in ${Date.now() - start}ms`);
@@ -219,6 +227,9 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'action e nodeContext são obrigatórios.' });
     }
 
+    const nearby = (Array.isArray(nodeContext.npcsPorPerto) ? nodeContext.npcsPorPerto : []).filter(n => n && typeof n.id === 'string');
+    const guests = (Array.isArray(nodeContext.npcsDeVisita) ? nodeContext.npcsDeVisita : []).filter(id => typeof id === 'string');
+
     // Build the user prompt with full scene context
     const userPrompt = `CONTEXTO DA CENA:
 - Local: ${nodeContext.location}
@@ -229,6 +240,8 @@ router.post('/', async (req, res) => {
 - Ações proibidas: ${JSON.stringify(nodeContext.freeActionContext?.forbiddenActions || [])}
 - Caminhos ocultos: ${JSON.stringify(nodeContext.freeActionContext?.hiddenPaths || [])}
 - NPCs presentes: ${JSON.stringify(nodeContext.npcsPresentes || [])}
+- Pessoas por perto que ele pode chamar: ${nearby.map(n => `${n.name} (id: ${n.id}), ${n.where}. ${n.refuses ? 'NÃO VEM AINDA' : 'VEM'}${n.how ? ': ' + n.how : ''}`).join('; ') || 'ninguém'}
+- Vieram a pedido do jogador: ${guests.join(', ') || 'ninguém'}
 - Restrições do nó: ${nodeContext.fourthOptionConstraints || 'Nenhuma'}
 - Ações da cena: ${actions.length ? actions.map(a => `[${a.id}] ${a.text}${a.leaves && !nodeContext.chase ? ' (MUDA DE CENA)' : ''}${a.available ? '' : ' (INDISPONÍVEL: ' + (a.hint || 'ainda não') + ')'}`).join('; ') : 'nenhuma'}
 
@@ -275,6 +288,9 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
     const limits = {
       maxHpDamage: nodeContext.chase || nodeContext.combate ? MAX_ACTION_HP_DAMAGE : 0,
       sanitizeFacts: raw => sanitizeNpcFacts(raw, Object.keys(req.body.npcMemories || {})),
+      callable: nearby.filter(n => !n.refuses).map(n => n.id),
+      refusing: nearby.filter(n => n.refuses).map(n => n.id),
+      guests,
     };
     // Um teste só vale com os quatro desfechos escritos; sem eles, a ação segue sem dado
     const outcomes = sanitizeOutcomes(result.outcomes, limits);

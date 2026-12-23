@@ -1,4 +1,4 @@
-import type { Condition, Effects, NpcBreak, NpcOpener, OptionCheck, SceneGoal, OptionMinigame, OptionOutcome, SettingVariant, TextVariant, WorldState } from './world';
+import type { Condition, Effects, NpcBreak, NpcOpener, OptionCheck, CallableNpc, SceneGoal, OptionMinigame, OptionOutcome, SettingVariant, TextVariant, WorldState } from './world';
 
 export * from './world';
 
@@ -53,6 +53,8 @@ export type DialogueMessage = {
   content: string;
   /** Quem falou (id do NPC), para conversas em grupo. */
   speaker?: string;
+  /** Dita na narração da cena, fora do chat. */
+  narrated?: boolean;
 };
 
 export type NpcMemory = {
@@ -98,6 +100,10 @@ export type StoryOption = {
   requires?: Condition;
   /** Se a condição falhar, a opção aparece apagada com este motivo em vez de sumir. */
   lockedHint?: string;
+  /** Quando é verdade, a opção some, mesmo tendo `lockedHint`. */
+  hideWhen?: Condition;
+  /** Bloqueada, esta opção é só uma forma de chamar esta pessoa: na ação livre vale o chamado. */
+  callsNpc?: string;
   /** O que muda no mundo ao escolher. */
   effects?: Effects;
   /** Texto narrado ao escolher (útil com stay). */
@@ -157,6 +163,8 @@ export type StoryNode = {
   npcsPresentes: string[]; // IDs dos NPCs presentes fisicamente nesta cena
   /** NPC da cena que vai embora quando o fato acontece (id do NPC -> flag). */
   leavesOn?: Record<string, string>;
+  /** Quem está por perto e pode ser chamado, por id. */
+  callable?: Record<string, CallableNpc>;
   /** O que dá para conseguir aqui por qualquer caminho, inclusive ação livre e conversa. */
   goals?: SceneGoal[];
   /** Quem puxa conversa com o jogador ao chegar na cena. */
@@ -171,5 +179,7 @@ export type StoryNode = {
   packBefore?: boolean;
   /** Cena de fuga: o Nada vem atrás (ver engine/chase.ts). `start` = distância ao começar a fuga. */
   chase?: { start?: number };
+  /** Imprevisto da fuga, sorteado entre as cenas dela (ver engine/chase-events.ts). `after` é narrado ao sair dele. */
+  event?: { when?: Condition; after?: string };
   combate?: boolean; // cena de confronto: rosto do HUD fica em expressão de combate
 };

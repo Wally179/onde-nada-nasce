@@ -28,7 +28,7 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
         }
       </div>
 
-      <!-- Retrato clicável (companheiros): abre a conversa -->
+      <!-- Retrato clicável (companheiros): abre a mochila e a ficha -->
       @if (clickable()) {
         <button
           type="button"

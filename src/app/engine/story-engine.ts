@@ -8,6 +8,8 @@ import type {
 } from '../types/world';
 import type { RollTier } from './dice';
 import { CHASE_MAX_DISTANCE, enterChase, moveChase, resolveTouch } from './chase';
+import { changeStamina, restCompanions } from './stamina';
+import { describeBelongings } from './companion';
 
 export type EngineStats = Record<StatKey, number> & { maxHp: number };
 
@@ -56,6 +58,7 @@ export function createWorld(): WorldState {
   return {
     flags: {},
     party: [],
+    guests: [],
     relations: structuredCloneRelations(INITIAL_RELATIONS),
     visited: [],
     usedOptions: [],
@@ -73,6 +76,7 @@ export function normalizeWorld(world: Partial<WorldState> | null | undefined, le
   return {
     flags: { ...base.flags, ...(world?.flags ?? {}) },
     party: [...party],
+    guests: [...(world?.guests ?? [])],
     relations: { ...base.relations, ...structuredCloneRelations(world?.relations ?? {}) },
     visited: [...(world?.visited ?? [])],
     usedOptions: [...(world?.usedOptions ?? [])],
@@ -124,6 +128,8 @@ export function checkCondition(cond: Condition | undefined, state: EngineState):
   if (asList(cond.notFlag).some(f => world.flags[f] === true)) return false;
   if (cond.inParty !== undefined && !world.party.includes(cond.inParty)) return false;
   if (cond.notInParty !== undefined && world.party.includes(cond.notInParty)) return false;
+  if (cond.guest !== undefined && !world.guests.includes(cond.guest)) return false;
+  if (asList(cond.notGuest).some(g => world.guests.includes(g))) return false;
   if (cond.partySize !== undefined && !compare(world.party.length, cond.partySize)) return false;
   if (cond.tokens !== undefined && !compare(state.tokens, cond.tokens)) return false;
   if (cond.visited !== undefined && !world.visited.includes(cond.visited)) return false;
@@ -170,6 +176,8 @@ export function applyEffects(state: EngineState, effects: Effects | undefined): 
   party = unique([...party, ...(effects.joinParty ?? [])]);
   party = party.filter(p => !(effects.leaveParty ?? []).includes(p));
 
+  const guests = unique([...world.guests, ...(effects.joinGuests ?? [])]).filter(g => !party.includes(g));
+
   let inventory = unique([...state.inventory, ...(effects.addItem ?? [])]);
   inventory = inventory.filter(i => !(effects.removeItem ?? []).includes(i));
 
@@ -184,19 +192,55 @@ export function applyEffects(state: EngineState, effects: Effects | undefined): 
 
   const chase = moveChase(world.chase, effects.chase ?? 0, Math.max(0, state.stats.sanity - stats.sanity));
 
-  return { world: { ...world, flags, relations, party, chase, stash }, inventory, stats, tokens };
+  return { world: { ...world, flags, relations, party, guests, chase, stash }, inventory, stats, tokens };
+}
+
+/** Efeitos escritos numa cena: o cansaço é de quem fez a força (`doer`), e o descanso é de todo o grupo. */
+function applySceneEffects(state: EngineState, effects: Effects | undefined, doer: string | null = null): EngineState {
+  const stamina = effects?.stamina ?? 0;
+  if (doer && stamina < 0) return changeStamina(applyEffects(state, { ...effects, stamina: 0 }), doer, stamina);
+  return restCompanions(applyEffects(state, effects), stamina);
 }
 
 // ---------- Cenas ----------
+
+/** Quem está por perto e viria se fosse chamado agora. */
+export function callableNpcs(node: StoryNode, world: WorldState): string[] {
+  const present = presentNpcs(node, world);
+  return Object.keys(node.callable ?? {}).filter(id => !present.includes(id));
+}
+
+/** Quem ainda não vem de primeira: só reclama, e vem se o jogador insistir. */
+export function resistsCall(node: StoryNode, world: WorldState, id: string): boolean {
+  const flag = node.callable?.[id]?.resists?.flag;
+  return !!flag && !world.flags[flag];
+}
+
+/** Ela reclamou do chamado; da próxima vez, vem. */
+export function refuseCall(state: EngineState, node: StoryNode, refused: string[]): EngineState {
+  const flags = refused.filter(id => callableNpcs(node, state.world).includes(id)).flatMap(id => node.callable?.[id]?.resists?.flag ?? []);
+  return flags.length ? applyEffects(state, { set: flags }) : state;
+}
+
+/** Uma ação livre trouxe ou mandou embora alguém. Só entra quem a cena permite, e quem viaja junto não sai assim. */
+export function moveGuests(state: EngineState, node: StoryNode, arrived: string[], left: string[]): EngineState {
+  const allowed = callableNpcs(node, state.world).filter(id => !resistsCall(node, state.world, id));
+  const guests = unique([...state.world.guests, ...arrived.filter(id => allowed.includes(id))]).filter(id => !left.includes(id));
+  if (guests.length === state.world.guests.length && guests.every(id => state.world.guests.includes(id))) return state;
+  // A frase de "como a cena está agora" falava de quem estava aqui antes
+  const edits = state.world.sceneEdits[node.id];
+  const sceneEdits = edits ? { ...state.world.sceneEdits, [node.id]: { ...edits, now: null } } : state.world.sceneEdits;
+  return { ...state, world: { ...state.world, guests, sceneEdits } };
+}
 
 /** Marca a cena como visitada, começa/continua/encerra a fuga e aplica onEnter na primeira visita. */
 export function enterNode(state: EngineState, node: StoryNode): EngineState {
   const firstVisit = !state.world.visited.includes(node.id);
   const withVisit: EngineState = {
     ...state,
-    world: { ...state.world, visited: [...state.world.visited, node.id], chase: enterChase(state.world.chase, node.chase) },
+    world: { ...state.world, visited: [...state.world.visited, node.id], chase: enterChase(state.world.chase, node.chase), guests: state.world.guests.filter(id => node.callable?.[id]) },
   };
-  return firstVisit ? applyEffects(withVisit, node.onEnter) : withVisit;
+  return firstVisit ? applySceneEffects(withVisit, node.onEnter) : withVisit;
 }
 
 export function resolveDescription(node: StoryNode, state: EngineState): string {
@@ -228,6 +272,7 @@ export function visibleOptions(node: OptionSource, state: EngineState): VisibleO
   const out: VisibleOption[] = [];
   const edits = state.world.sceneEdits[node.id];
   for (const written of node.options) {
+    if (written.hideWhen && checkCondition(written.hideWhen, state)) continue;
     if (edits?.removed.includes(written.id)) continue;
     const text = edits?.texts[written.id];
     const option = text ? { ...written, text } : written;
@@ -248,7 +293,9 @@ const isBreakOption = (node: StoryNode, optionId: string) => (node.breaks ?? [])
 
 /** Tudo o que dá para escolher agora, com ou sem botão: escrever a ação vale o mesmo que apertar o botão. */
 export function sceneActions(node: StoryNode, state: EngineState): SceneAction[] {
+  const callable = callableNpcs(node, state.world);
   return visibleOptions(node, state)
+    .filter(({ option, locked }) => !(locked && option.callsNpc && callable.includes(option.callsNpc)))
     .map(({ option, locked }) => ({ id: option.id, text: option.text, available: !locked, hint: option.lockedHint, leaves: !option.stay }));
 }
 
@@ -269,15 +316,15 @@ export function decideOutcome(option: StoryOption, state: EngineState, verdict?:
   return (option.outcomes ?? []).find(o => checkCondition(o.when, state));
 }
 
-export function chooseOption(state: EngineState, node: OptionSource, option: StoryOption, verdict?: Verdict): ChoiceResult {
+export function chooseOption(state: EngineState, node: OptionSource & Pick<StoryNode, 'event'>, option: StoryOption, verdict?: Verdict): ChoiceResult {
   const log: string[] = [];
-  let next = applyEffects(state, option.effects);
+  let next = applySceneEffects(state, option.effects);
   if (option.result) log.push(option.result);
 
   let nextId: string | null = option.stay ? null : option.nextId ?? null;
   const outcome = decideOutcome(option, state, verdict);
   if (outcome) {
-    next = applyEffects(next, outcome.effects);
+    next = applySceneEffects(next, outcome.effects, option.check?.who);
     if (outcome.result) log.push(outcome.result);
     if (outcome.nextId) nextId = outcome.nextId;
   }
@@ -289,8 +336,9 @@ export function chooseOption(state: EngineState, node: OptionSource, option: Sto
     };
   }
   const touch = resolveTouch(next);
-  if (touch.log.length) return { state: touch.state, log: [...log, ...touch.log], nextId: touch.state.stats.hp <= 0 ? 'death' : nextId };
-  return { state: next, log, nextId: next.stats.hp <= 0 ? 'death' : nextId };
+  const after = node.event?.after && nextId && touch.state.stats.hp > 0 ? [node.event.after] : [];
+  if (touch.log.length) return { state: touch.state, log: [...log, ...touch.log, ...after], nextId: touch.state.stats.hp <= 0 ? 'death' : nextId };
+  return { state: next, log: [...log, ...after], nextId: next.stats.hp <= 0 ? 'death' : nextId };
 }
 
 /** Quanto cada desfecho do dado afasta (positivo) ou aproxima o Nada; número apagado = ele alcança. */
@@ -303,10 +351,10 @@ export function chaseAfterFreeAction(state: EngineState, approved: boolean, tier
   return resolveTouch(applyEffects(state, { chase }));
 }
 
-/** NPCs fisicamente na cena: os da cena que ainda não foram embora mais quem está no grupo do jogador. */
+/** NPCs fisicamente na cena: os da cena que ainda não foram embora, o grupo do jogador e quem ele chamou. */
 export function presentNpcs(node: StoryNode, world: WorldState): string[] {
   const stayed = node.npcsPresentes.filter(id => !world.flags[node.leavesOn?.[id] ?? '']);
-  return unique([...stayed, ...world.party]);
+  return unique([...stayed, ...world.party, ...world.guests]);
 }
 
 /** Resumo do estado em português para o Mestre (IA) não contradizer o que já aconteceu. */
@@ -318,10 +366,12 @@ export function describeWorldForAI(state: EngineState, npcNames: Record<string, 
     .map(([id, r]) => `${name(id)}: confiança ${r.confianca}, afeto ${r.afeto}, tensão ${r.tensao}`);
   return [
     `Grupo atual: ${party}.`,
+    ...(state.world.guests.length ? [`Veio até o jogador e está aqui, mas NÃO vai na viagem (não foi convidado): ${state.world.guests.map(name).join(' e ')}.`] : []),
     `Relações (0 a 100): ${relations.join('; ')}.`,
     ...(state.world.chase ? [`FUGA EM ANDAMENTO: o grupo corre e a ameaça está a ${state.world.chase.distance} passo(s). Não há tempo para nada demorado.`] : []),
     `Fatos que já aconteceram: ${flags.length ? flags.join(', ') : 'nenhum'}.`,
     `Inventário: ${state.inventory.join(', ') || 'vazio'}. Itens fora desta lista NÃO estão com o jogador.`,
+    ...describeBelongings(state, name),
     ...(state.world.stash.length ? [`Separado em casa para a mala, à mão do jogador: ${state.world.stash.join(', ')}.`] : []),
   ].join('\n');
 }

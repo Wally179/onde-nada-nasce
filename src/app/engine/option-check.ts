@@ -3,7 +3,7 @@
  */
 import type { OptionCheck } from '../types/world';
 import { npcProfiles } from '../data/npcProfiles';
-import { DiceStat, HESITATION_DC, HESITATION_TRUST, RollRequest } from './dice';
+import { DiceStat, HESITATION_DC, HESITATION_TRUST, RollOutcome, RollRequest } from './dice';
 import { EngineState, checkCondition } from './story-engine';
 
 export type CheckRoll = RollRequest & {
@@ -11,7 +11,13 @@ export type CheckRoll = RollRequest & {
   who: string | null;
   /** O companheiro confia pouco no jogador: a dificuldade já subiu por isso. */
   hesitates: boolean;
+  /** Dificuldade da tarefa em si, sem a hesitação de quem rola. */
+  taskDc: number;
+  /** Está jogando o dado para ajudar quem rolou primeiro. */
+  helping?: boolean;
 };
+
+export type CheckResult = CheckRoll & RollOutcome;
 
 /** Monta a rolagem. Um NPC sem ficha (ou ausente do catálogo) não rola: age o jogador. */
 export function buildRoll(state: EngineState, stat: DiceStat, dc: number, who?: string | null): CheckRoll {
@@ -25,6 +31,7 @@ export function buildRoll(state: EngineState, stat: DiceStat, dc: number, who?: 
     sanity: state.stats.sanity,
     who: npc ? who! : null,
     hesitates,
+    taskDc: dc,
   };
 }
 

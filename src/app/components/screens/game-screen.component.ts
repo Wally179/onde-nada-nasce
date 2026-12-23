@@ -16,13 +16,17 @@ import { CutsceneData } from '../../types/cutscene';
 import { ExplorePoint, OptionCheck, StoryNode, StoryOption } from '../../types/game';
 import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
+import { COMPANIONS } from '../../data/companions';
 import { MENU_NODE_ID, getNode, getPlace } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
 import { DiceService, logLine } from '../../services/dice.service';
 import { ExploreHotspotsComponent } from '../explore/explore-hotspots.component';
+import { CompanionDialogComponent } from '../companion/companion-dialog.component';
 import { PackDialogComponent } from '../inventory/pack-dialog.component';
 import { RadioDialogComponent } from '../minigames/radio-dialog.component';
+import { ArmWrestlingDialogComponent } from '../minigames/arm-wrestling-dialog.component';
+import { TrucoDialogComponent } from '../minigames/truco-dialog.component';
 import { needsPacking } from '../../engine/backpack';
 import type { MinigameResult } from '../../types/world';
 import { DiceOverlayComponent } from '../dice/dice-overlay.component';
@@ -32,8 +36,9 @@ import { SfxService } from '../../services/sfx.service';
 import { AMBIENCE_LAYERS, AMBIENCE_LAYER_GAIN } from '../../data/ambience-layers';
 import { OpeningLine, pendingBreak, pendingOpening } from '../../engine/npc-initiative';
 import { CHASE_MAX_DISTANCE } from '../../engine/chase';
+import { staminaOf } from '../../engine/stamina';
 import {
-  EngineState, OptionSource, Verdict, SceneAction, buttonOptions, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
+  EngineState, OptionSource, Verdict, SceneAction, buttonOptions, callableNpcs, resistsCall, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
   suggestedAction, visibleOptions,
 } from '../../engine/story-engine';
 import { SceneReview, needsReview, openGoals } from '../../engine/scene-review';
@@ -99,7 +104,10 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
     DiceOverlayComponent,
     ExploreHotspotsComponent,
     PackDialogComponent,
+    CompanionDialogComponent,
     RadioDialogComponent,
+    ArmWrestlingDialogComponent,
+    TrucoDialogComponent,
   ],
   template: `
     <!-- Abaixo de 1024 px tudo empilha: botões, barras, cena e texto -->
@@ -148,7 +156,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
       <!-- Top Left: HUDs -->
       <div class="relative lg:absolute lg:top-4 lg:left-6 z-50 pointer-events-none mb-2 lg:mb-0 shrink-0">
-        <app-status-hud (companionClick)="openChat([$event])" />
+        <app-status-hud (companionClick)="openCompanion($event)" />
       </div>
 
       <!-- Main Content Area: Scene + Text -->
@@ -325,14 +333,23 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
         <app-inventory-dialog (close)="isInventoryOpen.set(false)" (rereadLetter)="openLetter()" (use)="useItem($event)" />
       }
 
+      <!-- Mochila, ficha e passado de um companheiro -->
+      @if (companionSheet(); as id) {
+        <app-companion-dialog [npcId]="id" (closed)="companionSheet.set(null)" />
+      }
+
       <!-- Arrumar a mochila antes de sair de casa -->
       @if (packingFor()) {
         <app-pack-dialog (done)="finishPacking($event)" />
       }
 
-      <!-- Mini game: o rádio da Mecânica -->
-      @if (radioFor(); as option) {
-        <app-radio-dialog (finished)="finishRadio(option, $event)" (closed)="radioFor.set(null)" />
+      <!-- Mini games: o rádio da Mecânica, a queda de braço e o truco com o Muro -->
+      @if (minigameFor(); as option) {
+        @switch (option.minigame?.id) {
+          @case ('radio') { <app-radio-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('braco') { <app-arm-wrestling-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('truco') { <app-truco-dialog [npcs]="trucoPlayers()" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+        }
       }
 
       <!-- Settings Modal -->
@@ -370,6 +387,8 @@ export class GameScreenComponent {
   readonly freeActionAttemptsRemaining = signal(FREE_ACTION_ATTEMPTS);
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
+  /** Companheiro cuja mochila e ficha estão na tela (null = nenhum). */
+  readonly companionSheet = signal<string | null>(null);
   /** NPCs da conversa aberta (null = nenhuma). */
   readonly chatWith = signal<string[] | null>(null);
   /** Fala de quem puxou a conversa aberta (null = foi o jogador). */
@@ -379,10 +398,12 @@ export class GameScreenComponent {
   readonly voidDisturbed = signal(false);
   /** Cena que espera a mochila ser fechada (null = mochila já arrumada). */
   readonly packingFor = signal<string | null>(null);
-  /** Ponto que abriu o rádio (null = fechado). */
-  readonly radioFor = signal<ExplorePoint | null>(null);
+  /** Ponto que abriu o mini game (null = fechado). */
+  readonly minigameFor = signal<ExplorePoint | null>(null);
   /** Com o rádio ligado, a trilha da cena dá lugar a ele. */
-  readonly musicLevel = computed(() => (this.radioFor() ? RADIO_MUSIC_LEVEL : this.dice.musicLevel()));
+  readonly musicLevel = computed(() => (this.minigameFor()?.minigame?.id === 'radio' ? RADIO_MUSIC_LEVEL : this.dice.musicLevel()));
+  /** Quem senta para o truco: o Muro e, se ela estiver ali, a Mecânica. */
+  readonly trucoPlayers = computed(() => ['muro', 'mecanica'].filter(id => this.npcsInScene().includes(id)));
   /** Carta aberta para reler (null = fechada). */
   readonly letter = signal<CutsceneData | null>(null);
   /** Imagem da cena anterior, mantida por baixo durante o crossfade. */
@@ -570,7 +591,8 @@ export class GameScreenComponent {
         if (!cameBack) this.freeActionAttemptsRemaining.set(this.maxFreeActions());
         const desc = resolveDescription(node, this.game.engineState());
         const recent = this.game.narrativeLog().slice(-RECENT_LOG_WINDOW);
-        if (!recent.includes(desc)) this.game.appendLog(desc);
+        if (!recent.includes(desc)) this.game.narrate(desc);
+        else this.game.recallNarration(this.narratedSince(desc));
       });
     });
 
@@ -590,11 +612,18 @@ export class GameScreenComponent {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
     if (this.hasTaskOpen()) return;
-    if (this.chatWith() || this.letter() || this.dice.current()) return;
+    if (this.chatWith() || this.letter() || this.dice.current() || this.companionSheet()) return;
     if (event.key === 'i' || event.key === 'I') {
       if (!this.isInventoryOpen()) this.sfx.play('ziper', 0.6);
       this.isInventoryOpen.update(v => !v);
     }
+  }
+
+  /** O que foi narrado nesta cena desde a última conversa. */
+  private narratedSince(description: string): string[] {
+    const log = this.game.narrativeLog();
+    const lastChat = log.map(l => l.startsWith('[ Você conversou com')).lastIndexOf(true);
+    return log.slice(Math.max(log.lastIndexOf(description), lastChat + 1));
   }
 
   private onSceneChange(src: string, location: string | null) {
@@ -677,7 +706,7 @@ export class GameScreenComponent {
 
   private isBusy(): boolean {
     return !!this.chatWith() || !!this.letter() || !!this.dice.current() || this.isProcessingFreeAction()
-      || this.isInventoryOpen() || this.isSettingsOpen();
+      || this.isInventoryOpen() || this.isSettingsOpen() || !!this.companionSheet();
   }
 
   /** Um personagem puxa conversa com o jogador e com quem viaja com ele. */
@@ -734,8 +763,9 @@ export class GameScreenComponent {
         new Promise<null>(resolve => setTimeout(() => resolve(null), REVIEW_TIMEOUT_MS)),
       ]);
       if (!review || ticket !== this.lastReview || !stillHere()) return;
-      const { log, nextId } = this.game.applyReview(node, review);
-      this.game.appendLog(...log);
+      const before = this.game.engineState();
+      const { state: after, log, nextId } = this.game.applyReview(node, review);
+      this.game.narrate(...log, ...this.describeChanges(before, after));
       if (nextId) this.travelTo(nextId);
     } catch (e) {
       // Sem o Mestre, a cena fica com as condições escritas nela
@@ -745,8 +775,16 @@ export class GameScreenComponent {
     }
   }
 
+  /** Clique no rosto de um companheiro: mostra o que ele leva, a ficha e o passado. */
+  openCompanion(id: string) {
+    if (!COMPANIONS[id] || this.isBusy() || this.hasTaskOpen()) return;
+    this.sfx.play('ziper', 0.6);
+    this.companionSheet.set(id);
+  }
+
   /** Abre a conversa com quem está na cena (sem ações: só diálogo). */
   openChat(npcIds: string[]) {
+    if (this.hasTaskOpen()) return;
     if (this.dice.current() || this.isProcessingFreeAction()) return;
     if (this.chase()) return;
     const present = this.npcsInScene().map(canonicalNpcId);
@@ -756,9 +794,9 @@ export class GameScreenComponent {
     this.chatWith.set(ids);
   }
 
-  /** Mochila ou rádio na tela: a cena por trás espera. */
+  /** Mochila ou mini game na tela: a cena por trás espera. */
   private hasTaskOpen(): boolean {
-    return !!this.packingFor() || !!this.radioFor();
+    return !!this.packingFor() || !!this.minigameFor();
   }
 
   handleOptionClick(optionId: string) {
@@ -802,7 +840,7 @@ export class GameScreenComponent {
   private applyChoice(node: OptionSource, option: StoryOption, verdict?: Verdict) {
     const before = this.game.engineState();
     const choice = this.game.choose(node, option, verdict);
-    this.game.appendLog(...choice.log, ...this.describeChanges(before, choice.state));
+    this.game.narrate(...choice.log, ...this.describeChanges(before, choice.state));
 
     if (choice.nextId === MENU_NODE_ID) {
       this.returnToMenu.emit();
@@ -840,7 +878,7 @@ export class GameScreenComponent {
     const point = this.explorePoints().find(p => p.id === pointId);
     if (!place || !point || this.dice.current() || this.isProcessingFreeAction()) return;
     if (point.minigame) {
-      this.radioFor.set(point);
+      this.minigameFor.set(point);
       return;
     }
     this.game.appendLog('> ' + point.text);
@@ -848,9 +886,9 @@ export class GameScreenComponent {
     this.applyChoice(place, point);
   }
 
-  finishRadio(point: ExplorePoint, result: MinigameResult) {
+  finishMinigame(point: ExplorePoint, result: MinigameResult) {
     const place = this.place();
-    this.radioFor.set(null);
+    this.minigameFor.set(null);
     if (!place) return;
     this.game.appendLog('> ' + point.text);
     this.applyChoice(place, point, result);
@@ -862,7 +900,7 @@ export class GameScreenComponent {
     this.isInventoryOpen.set(false);
     const before = this.game.engineState();
     const text = this.game.useItem(name);
-    if (text) this.game.appendLog(text, ...this.describeChanges(before, this.game.engineState()));
+    if (text) this.game.narrate(text, ...this.describeChanges(before, this.game.engineState()));
   }
 
   /** Linhas curtas mostrando o que mudou de concreto: grupo, itens, sanidade, fichas. */
@@ -880,6 +918,10 @@ export class GameScreenComponent {
     const stamina = after.stats.stamina - before.stats.stamina;
     if (stamina > 0) lines.push('[+ ' + stamina + ' de Fôlego]');
     if (before.world.chase && stamina < 0) lines.push('[- ' + -stamina + ' de Fôlego]');
+    for (const id of after.world.party) {
+      const spent = staminaOf(before, id) - staminaOf(after, id);
+      if (before.world.chase && spent > 0) lines.push('[- ' + spent + ' de Fôlego: ' + name(id) + ']');
+    }
     const hp = after.stats.hp - before.stats.hp;
     if (hp < 0) lines.push('[- ' + -hp + ' de Vida]');
     if (hp > 0) lines.push('[+ ' + hp + ' de Vida]');
@@ -897,11 +939,19 @@ export class GameScreenComponent {
       location: this.setting()?.location ?? node.location,
       baseDescription: resolveDescription(node, this.game.engineState()),
       npcsPresentes: this.npcsInScene(),
+      npcsPorPerto: callableNpcs(node, this.game.world()).map(id => this.nearbyForAI(node, id)),
+      npcsDeVisita: this.game.world().guests,
       freeActionContext: ctx && {
         ...ctx,
         hiddenItems: ctx.hiddenItems.filter(h => !inventory.includes(canonicalItemName(h))),
       },
     };
+  }
+
+  private nearbyForAI(node: StoryNode, id: string) {
+    const { where, resists } = node.callable![id];
+    const refuses = resistsCall(node, this.game.world(), id);
+    return { id, name: npcName(id), where, refuses, how: refuses ? undefined : resists?.insisted };
   }
 
   private worldSummary(): string {
@@ -956,8 +1006,13 @@ export class GameScreenComponent {
       if (this.destroyed || this.game.currentNodeId() !== node.id) return;
       this.isProcessingFreeAction.set(false); // o Mestre já respondeu; agora é com o dado
       const data = await this.rollFreeAction(action, proposal);
-      this.rememberFreeAction(witnesses, action, data);
-      this.applyFreeActionResult(node, data);
+      const { arrived, refused, left } = this.moveGuests(node, data);
+      this.rememberFreeAction([...witnesses, ...arrived, ...refused], action, data);
+      this.applyFreeActionResult(node, data, arrived.length + refused.length + left.length > 0);
+      this.game.narrate(...refused.flatMap(id => node.callable?.[id]?.resists?.reply ?? []));
+      // Chamar alguém é como puxar conversa: não gasta tentativa
+      if (arrived.length + refused.length > 0) this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
+      this.game.appendLog(...arrived.map(id => '[ ' + npcName(id) + ' está aqui. ]'), ...left.map(id => '[ ' + npcName(id) + ' saiu. ]'));
     } catch (e) {
       this.game.appendLog('[- O universo não respondeu à sua ação. (Erro de API)]');
     } finally {
@@ -969,10 +1024,21 @@ export class GameScreenComponent {
   private async rollFreeAction(action: string, proposal: any): Promise<any> {
     const { test, outcomes } = proposal ?? {};
     if (!test || !outcomes || proposal.sceneActionId || proposal.talkTo?.length) return proposal;
-    if (typeof proposal.narrative === 'string') this.game.appendLog(proposal.narrative);
+    if (typeof proposal.narrative === 'string') this.game.narrate(proposal.narrative);
     const roll = await this.dice.roll(action, buildRoll(this.game.engineState(), test.stat, test.dc, test.who && canonicalNpcId(test.who)));
     this.game.appendLog(logLine(roll));
-    return { ...outcomes[roll.tier], tier: roll.tier, approved: roll.tier === 'sucesso' || roll.tier === 'preco' };
+    return { ...outcomes[roll.tier], doer: roll.who, tier: roll.tier, approved: roll.tier === 'sucesso' || roll.tier === 'preco' };
+  }
+
+  /** Quem a narração trouxe entra de verdade na cena; quem ela mandou embora sai. */
+  private moveGuests(node: StoryNode, data: any): { arrived: string[]; refused: string[]; left: string[] } {
+    const before = this.game.world().guests;
+    // Uma ação da cena já diz quem vem ou não
+    if (this.matchedSceneOption(node, data?.sceneActionId)) return { arrived: [], refused: [], left: [] };
+    const refused: string[] = data?.refused ?? [];
+    this.game.moveGuests(node, { arrived: data?.arrived ?? [], refused, left: data?.left ?? [] });
+    const after = this.game.world().guests;
+    return { arrived: after.filter(id => !before.includes(id)), refused, left: before.filter(id => !after.includes(id)) };
   }
 
   /** Quem estava na cena lembra do que o jogador fez (e das partes marcantes para sempre). */
@@ -984,7 +1050,8 @@ export class GameScreenComponent {
     }
   }
 
-  private applyFreeActionResult(node: StoryNode, data: any) {
+  /** `moved`: alguém chegou ou saiu, e a cena já tem texto e opções escritos para isso. */
+  private applyFreeActionResult(node: StoryNode, data: any, moved = false) {
     const point = this.explorePoints().find(p => EXAMINE_PREFIX + p.id === data.sceneActionId);
     if (point) {
       this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
@@ -996,17 +1063,19 @@ export class GameScreenComponent {
     if (sceneOption) {
       // A ação livre era uma das ações da cena: aplica as consequências escritas e não gasta tentativa.
       this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
-      if (data.narrative) this.game.appendLog(data.narrative);
+      if (data.narrative) this.game.narrate(data.narrative);
       // Quem foi chamado só chega; a conversa o jogador abre quando quiser.
       void this.runOption(node, sceneOption);
       return;
     }
 
     // O jogador só quis puxar conversa: não gasta tentativa nem abre o chat sozinho.
-    if (!node.chase && Array.isArray(data.talkTo) && data.talkTo.length) {
+    // (Quem ele mandou embora já não está aqui para conversar.)
+    const talkTo = (!moved && Array.isArray(data.talkTo) ? data.talkTo : []).map(canonicalNpcId).filter((id: string) => this.witnesses().includes(id));
+    if (!node.chase && talkTo.length) {
       this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
-      if (data.narrative) this.game.appendLog(data.narrative);
-      this.game.appendLog('[ Use "Conversar" para falar com ' + data.talkTo.map((id: string) => npcName(canonicalNpcId(id))).join(' e ') + '. ]');
+      if (data.narrative) this.game.narrate(data.narrative);
+      this.game.appendLog('[ Use "Conversar" para falar com ' + talkTo.map(npcName).join(' e ') + '. ]');
       return;
     }
 
@@ -1020,8 +1089,8 @@ export class GameScreenComponent {
       logs.push('[- ' + data.sanityCost + ' de Sanidade]');
     }
     if (data.staminaCost > 0) {
-      this.game.drainStamina(data.staminaCost);
-      logs.push('[- ' + data.staminaCost + ' de Fôlego]');
+      this.game.drainStamina(data.staminaCost, data.doer ?? null);
+      logs.push('[- ' + data.staminaCost + ' de Fôlego' + (data.doer ? ': ' + npcName(data.doer) : '') + ']');
     }
     if (data.hpDamage > 0) {
       this.game.updateStats({ hp: Math.max(0, this.game.stats().hp - data.hpDamage) });
@@ -1039,12 +1108,12 @@ export class GameScreenComponent {
         logs.push('[- Item perdido: ' + name + ']');
       }
     }
-    this.game.appendLog(...logs);
+    this.game.narrate(...logs);
 
     // Correndo, tentar e falhar custa tempo
     const before = this.game.engineState();
     const caught = this.game.spendChaseTime(data.approved === true, data.tier);
-    if (caught.length) this.game.appendLog(...caught, ...this.describeChanges(before, this.game.engineState()));
+    if (caught.length) this.game.narrate(...caught, ...this.describeChanges(before, this.game.engineState()));
     if (this.game.stats().hp <= 0) return;
 
     const allowedPaths = (node.freeActionContext?.hiddenPaths ?? []).map(p => p.nodeId);
@@ -1052,7 +1121,7 @@ export class GameScreenComponent {
       this.game.appendLog('[+ Você encontrou um novo caminho.]');
       this.game.goToNode(data.hiddenPathFound);
     }
-    void this.reviewScene(node, { failed: data.approved !== true });
+    if (!moved) void this.reviewScene(node, { failed: data.approved !== true });
   }
 
   /** O que o jogador pode escrever para valer como escolha: as opções da cena e o que dá para examinar. */
