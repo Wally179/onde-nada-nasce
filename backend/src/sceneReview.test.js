@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeItems, reviewPrompt, sanitizeReview } = require('./sceneReview');
+const { applyCheck, checkPrompt, normalizeItems, reviewPrompt, sanitizeReview } = require('./sceneReview');
 
 const GOALS = [{ id: 'observou', text: 'observar o vendedor', leaves: false }];
 const OPTIONS = [{ id: 'B', text: 'Deixar a Mecânica observar o vendedor.', leaves: false }, { id: 'D', text: 'Subir na carroça.', leaves: true }];
@@ -42,9 +42,33 @@ test('reescreve só com prova e texto curto', () => {
 });
 
 test('a frase nova só entra se corrige um trecho real da descrição', () => {
-  assert.equal(review({ outdated: 'cavalo está solto', now: 'O cavalo foi embora.' }).now, 'O cavalo foi embora.');
-  assert.equal(review({ outdated: 'trecho que não existe', now: 'O cavalo foi embora.' }).now, null);
-  assert.equal(review({ goals: ['observou'], outdated: 'cavalo está solto', now: 'O cavalo foi embora.' }).now, null);
+  const raw = { outdated: 'cavalo está solto', now: 'A carroça não anda mais.', nowProof: 'A carroça parou de vez.' };
+  assert.equal(review(raw).now, raw.now);
+  assert.equal(review({ ...raw, outdated: 'trecho que não existe' }).now, null);
+  assert.equal(review({ ...raw, nowProof: 'O cavalo foi embora.' }).now, null);
+  assert.equal(review({ ...raw, nowProof: null }).now, null);
+  assert.equal(review({ ...raw, goals: ['observou'] }).now, null);
+});
+
+test('texto novo e botão tirado só ficam se a segunda leitura aprovar', () => {
+  const draft = { goals: [], remove: ['B'], rewrite: { D: 'Seguir a pé.' }, now: 'A fila acabou.' };
+  const ok = id => ({ id, invented: null, contradicts: null, ok: true });
+  const gone = { id: 'B', why: 'já foi feito', stillPossible: false };
+  assert.deepEqual(applyCheck(draft, { checks: [ok('cena'), ok('D')], removed: [gone] }), draft);
+  assert.deepEqual(applyCheck(draft, { checks: [{ ...ok('cena'), contradicts: 'D' }, ok('D')], removed: [gone] }), { ...draft, now: null });
+  assert.deepEqual(applyCheck(draft, { checks: [ok('cena'), ok('D')], removed: [{ ...gone, stillPossible: true }] }), { ...draft, remove: [], now: null });
+  for (const raw of [null, {}, { checks: 'x' }, { checks: [null] }, { checks: [{ ...ok('cena'), invented: 'a fila acabou' }, { id: 'D', ok: 'sim' }] }]) {
+    assert.deepEqual(applyCheck(draft, raw), NOTHING);
+  }
+});
+
+test('a segunda leitura vê os botões como vão ficar, e nem é pedida sem mudança', () => {
+  const body = { recentLog: [HAPPENED], description: DESCRIPTION };
+  assert.equal(checkPrompt(body, OPTIONS, { ...NOTHING, goals: ['observou'] }), null);
+  const p = checkPrompt(body, OPTIONS, { goals: [], remove: ['B'], rewrite: { D: 'Seguir a pé.' }, now: 'A carroça parou.' });
+  assert.ok(p.includes('[cena] A carroça parou.') && p.includes('[D] Seguir a pé.') && p.includes('antes era "Subir na carroça."'));
+  const [onScreen, gone] = p.split('BOTÕES QUE VÃO SUMIR:');
+  assert.ok(!onScreen.includes('Deixar a Mecânica observar') && gone.includes('Deixar a Mecânica observar'));
 });
 
 test('o prompt leva narração, conversa, objetivos e quais opções avançam a história', () => {

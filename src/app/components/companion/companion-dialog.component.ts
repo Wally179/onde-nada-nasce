@@ -4,6 +4,7 @@ import { GameService } from '../../services/game.service';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { COMPANIONS, CompanionItem } from '../../data/companions';
 import { npcProfiles } from '../../data/npcProfiles';
+import { isDying } from '../../engine/chase';
 import { belongingsOf, vitalsOf } from '../../engine/companion';
 import { MAX_ATTRIBUTE } from '../../engine/attributes';
 import { DiceStat, STAT_LABELS } from '../../engine/dice';
@@ -37,7 +38,7 @@ const STATS = Object.keys(STAT_LABELS) as DiceStat[];
       >
         <div class="flex items-center gap-4 px-4 md:px-6 py-4 border-b-2 border-[#2b3028]">
           <img
-            [src]="mood.faceSrc(npcId())"
+            [src]="dying() ? mood.faceSrc(npcId(), 'dor') : mood.faceSrc(npcId())"
             alt=""
             class="w-16 h-16 shrink-0 object-cover object-top border-2 border-[#495845] bg-[#4E4A4E]"
             style="image-rendering: pixelated"
@@ -45,6 +46,9 @@ const STATS = Object.keys(STAT_LABELS) as DiceStat[];
           <div class="min-w-0">
             <h2 id="companion-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">{{ profile().codinome }}</h2>
             <p class="text-sm text-gray-400">{{ profile().nomeReal }}, {{ profile().idade }} anos</p>
+            @if (dying()) {
+              <p class="text-sm font-bold text-[#ff9b9b]">Morrendo. Os cortes são finos, mas o sangue não para.</p>
+            }
           </div>
         </div>
 
@@ -165,6 +169,7 @@ export class CompanionDialogComponent {
   readonly items = computed(() => belongingsOf(this.game.engineState(), this.npcId()));
   readonly current = computed(() => this.items().find(i => i.name === this.selected()) ?? (this.items()[0] as CompanionItem | undefined) ?? null);
 
+  readonly dying = computed(() => isDying(this.game.world(), this.npcId()));
   readonly vitals = computed(() => {
     const v = vitalsOf(this.game.engineState(), this.npcId());
     return [

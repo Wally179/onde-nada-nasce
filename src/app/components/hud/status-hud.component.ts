@@ -3,6 +3,7 @@ import { GameService } from '../../services/game.service';
 import { StatusHUDItemComponent } from './status-hud-item.component';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { npcName } from '../../data/npcs';
+import { isDying } from '../../engine/chase';
 import { vitalsOf } from '../../engine/companion';
 
 const COMPANION_PORTRAITS: Record<string, string> = {
@@ -18,6 +19,7 @@ type CompanionHud = {
   hpPercent: number;
   staminaPercent: number;
   sanityPercent: number;
+  dying: boolean;
 };
 
 @Component({
@@ -43,6 +45,7 @@ type CompanionHud = {
           [sanityPercent]="c.sanityPercent"
           [portraitSrc]="c.portraitSrc"
           [bodySrc]="c.bodySrc"
+          [dying]="c.dying"
           [clickable]="true"
           [clickLabel]="'Ver mochila e ficha: ' + c.name"
           (portraitClick)="companionClick.emit(c.id)"
@@ -64,11 +67,13 @@ export class StatusHUDComponent {
   readonly companions = computed<CompanionHud[]>(() =>
     this.game.party().map(id => {
       const v = vitalsOf(this.game.engineState(), id);
+      const dying = isDying(this.game.world(), id);
       return {
         id,
+        dying,
         name: npcName(id),
-        portraitSrc: this.mood.hasHud(id) ? this.mood.faceSrc(id) : (COMPANION_PORTRAITS[id] ?? ''),
-        bodySrc: this.mood.bodySrc(id),
+        portraitSrc: this.mood.hasHud(id) ? (dying ? this.mood.faceSrc(id, 'dor') : this.mood.faceSrc(id)) : (COMPANION_PORTRAITS[id] ?? ''),
+        bodySrc: dying ? '' : this.mood.bodySrc(id),
         hpPercent: v.maxHp ? (v.hp / v.maxHp) * 100 : 0,
         staminaPercent: v.stamina,
         sanityPercent: v.sanity,

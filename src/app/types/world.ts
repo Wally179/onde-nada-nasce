@@ -65,6 +65,8 @@ export type Condition = {
   guest?: string;
   notGuest?: string | string[];
   partySize?: Comparison;
+  /** Está no grupo com 0 de vida, esperando socorro. */
+  dying?: string;
   rel?: Record<string, Partial<Record<RelAxis, Comparison>>>;
   stat?: Partial<Record<StatKey, Comparison>>;
   tokens?: Comparison;
@@ -95,6 +97,8 @@ export type Effects = {
   tokens?: number;
   /** Numa fuga: quantos passos o Nada se afasta (positivo) ou se aproxima (negativo). */
   chase?: number;
+  /** Com quanta vida um companheiro fica (0 = morrendo, enquanto estiver no grupo). */
+  companionHp?: Record<string, number>;
 };
 
 /** Variação de texto de uma cena: substitui a descrição base ou é acrescentada a ela. */

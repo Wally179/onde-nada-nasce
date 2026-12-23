@@ -3,7 +3,7 @@
  * Quando ele alcança, tira sanidade de todos; de quem já perdeu demais, começa a ferir o corpo.
  */
 import type { StoryNode } from '../types/game';
-import type { ChaseState, CompanionHarm } from '../types/world';
+import type { ChaseState, CompanionHarm, WorldState } from '../types/world';
 import type { EngineState } from './story-engine';
 
 /** Distância máxima que dá para abrir do Nada. */
@@ -19,6 +19,17 @@ export const SANITY_LOST_TO_BLEED = 10;
 /** Vida máxima de cada companheiro (igual ao perfil do NPC). */
 export const COMPANION_MAX_HP: Record<string, number> = { muro: 30, mecanica: 20 };
 
+/** Com 0 de vida e ainda no grupo: voltou da névoa e precisa de socorro. */
+export function isDying(world: WorldState, id: string): boolean {
+  return world.party.includes(id) && (world.companionHarm[id]?.hp ?? 0) >= (COMPANION_MAX_HP[id] ?? Infinity);
+}
+
+/** Deixa os companheiros com a vida indicada, sem mexer no resto do estado deles. */
+export function setCompanionHp(harm: WorldState['companionHarm'], hp: Record<string, number>): WorldState['companionHarm'] {
+  const changed = Object.entries(hp).map(([id, left]) => [id, { ...(harm[id] ?? { sanity: 0 }), hp: (COMPANION_MAX_HP[id] ?? 0) - left }]);
+  return { ...harm, ...Object.fromEntries(changed) };
+}
+
 const TOUCH_TEXT = {
   alone: 'Ele te alcança. Não há dor. Por um instante você não lembra por que está correndo, nem de quem são essas pernas.',
   group: 'Ele alcança vocês. Não há dor. Por um instante ninguém lembra por que está correndo, nem de quem são essas pernas.',
@@ -28,8 +39,8 @@ const BLEED_TEXT = {
   group: 'Ele alcança vocês de novo, e agora o corpo sente. Uma nuvem fina de pétalas de rosa, afiadas como navalha, atravessa o grupo sem pressa. Quando passa, a pele se abre em dezenas de riscos. Só então vem o sangue.',
 };
 const FALLEN_TEXT: Record<string, string> = {
-  muro: 'O Muro cai de joelhos. As pétalas se fecham em volta dele, e quando se abrem não há ninguém ali.',
-  mecanica: 'A Mecânica solta um som curto, de surpresa. As pétalas se fecham em volta dela, e quando se abrem não há ninguém ali.',
+  muro: 'O Muro cai de joelhos. As pétalas se fecham em volta dele, e quando se abrem só há névoa.',
+  mecanica: 'A Mecânica solta um som curto, de surpresa. As pétalas se fecham em volta dela, e quando se abrem só há névoa.',
 };
 
 /** Fatos da rodoviária e da fuga que só valem para quem estava lá. */
@@ -37,6 +48,7 @@ const RUNNER_FLAGS = [
   'furou_fila', 'afastou_cambistas', 'segurou_a_mao_do_muro', 'segurou_a_mao_da_mecanica', 'releu_carta_na_descida', 'viu_o_nada', 'muro_exausto', 'largou_a_carta_na_fuga',
   'atirou_no_nada', 'apagou_a_foto', 'tocou_a_fita', 'chamou_muro_pelo_nome', 'chamou_mecanica_pelo_nome', 'disse_o_proprio_nome', 'encarou_o_nada',
   'ficou_sem_sapato', 'perdeu_a_sombra', 'abriu_a_mochila', 'ignorou_a_mochila', 'soltou_o_cachorro', 'deixou_o_cachorro', 'deixou_o_muro_no_chao',
+  'chamou_muro_na_casa', 'chamou_mecanica_na_casa', 'muro_salvo', 'mecanica_salva', 'muro_morreu', 'mecanica_morreu',
   'perdeu_muro', 'perdeu_mecanica', 'abandonou_muro', 'abandonou_mecanica', 'chegou_na_casa_da_tocha',
 ];
 

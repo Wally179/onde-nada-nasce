@@ -1690,14 +1690,22 @@
           "when": {
             "flag": "afastou_cambistas"
           },
-          "text": "Os cambistas sumiram do guichê. Sobrou um espaço vazio que a multidão demora a ocupar.",
+          "text": "Os cambistas largaram o guichê e foram incomodar outra gente.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "afastou_cambistas",
+            "notFlag": "furou_fila"
+          },
+          "text": "A fila da passagem não encurtou nada com isso.",
           "mode": "append"
         },
         {
           "when": {
             "flag": "furou_fila"
           },
-          "text": "A passagem para Botucatu já está no seu bolso. A fila continua lá, comprida, e não é mais problema seu.",
+          "text": "A passagem para Botucatu já está no seu bolso. A fila do guichê não é mais problema seu.",
           "mode": "append"
         }
       ],
@@ -1936,7 +1944,7 @@
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O jogador está na rodoviária caótica, com o grupo indicado no estado do mundo. A IA deve manter cada companheiro coerente com a relação atual: em público (1994), a Mecânica é contida e o Muro age como cão de guarda; carinho discreto é correspondido de forma sutil. Magia não existe. O cambista vende passagem para qualquer lugar, menos Botucatu: para lá ele não tem e não explica por quê. Ações que atrasem demais a viagem drenam sanidade. Se 'furou_fila' está nos fatos, as passagens já foram compradas e ninguém precisa mais da fila. Se 'afastou_cambistas' está nos fatos, os cambistas já foram embora.",
+      "fourthOptionConstraints": "O jogador está na rodoviária caótica, com o grupo indicado no estado do mundo. A IA deve manter cada companheiro coerente com a relação atual: em público (1994), a Mecânica é contida e o Muro age como cão de guarda; carinho discreto é correspondido de forma sutil. Magia não existe. O cambista vende passagem para qualquer lugar, menos Botucatu: para lá ele não tem e não explica por quê. Ações que atrasem demais a viagem drenam sanidade. Se 'furou_fila' está nos fatos, as passagens já foram compradas e ninguém precisa mais da fila. Se 'afastou_cambistas' está nos fatos, os cambistas já foram embora. Afastar os cambistas não mexe na fila do guichê: ela continua comprida, e quem quer passagem ainda precisa encará-la ou dar um jeito de passar na frente.",
       "freeActionContext": {
         "hiddenItems": [
           "Jornal dobrado (num banco, com manchete sobre desaparecimentos em Botucatu)"
@@ -4414,7 +4422,7 @@
             "stamina": -10,
             "chase": 1
           },
-          "result": "Você não para. Atrás de você há um passo a menos, e a rua fica mais longa. Você tenta lembrar o rosto dela, e consegue. Por enquanto.",
+          "result": "Você não para. Atrás de você há um passo a menos, e a rua fica mais longa. Quando olha por cima do ombro, uma névoa fina, cor de rosa velha, já se fechou onde ela estava. Você tenta lembrar o rosto dela, e consegue. Por enquanto.",
           "requires": {
             "inParty": "mecanica"
           },
@@ -4451,7 +4459,7 @@
             "stamina": -10,
             "chase": 1
           },
-          "result": "Você não para. Atrás de você há um passo a menos, o mais pesado. Você tenta lembrar a voz dele, e consegue. Por enquanto.",
+          "result": "Você não para. Atrás de você há um passo a menos, o mais pesado. Quando olha por cima do ombro, uma névoa fina, cor de rosa velha, já se fechou onde ele estava. Você tenta lembrar a voz dele, e consegue. Por enquanto.",
           "requires": {
             "inParty": "muro",
             "notInParty": "mecanica"
@@ -4916,7 +4924,7 @@
             "flag": "perdeu_mecanica",
             "notInParty": "mecanica"
           },
-          "text": "A Mecânica não entrou. Você repete o nome dela por dentro: Débora. Débora. Enquanto repetir, ela esteve lá.",
+          "text": "A Mecânica não entrou. Pela fresta da porta só se vê a névoa, fina e parada, como quem espera. O nome dela ainda está com você: Débora.",
           "mode": "append"
         },
         {
@@ -4924,7 +4932,7 @@
             "flag": "perdeu_muro",
             "notInParty": "muro"
           },
-          "text": "O Muro não entrou. Você repete o nome dele por dentro: Renan. Renan. Enquanto repetir, ele esteve lá.",
+          "text": "O Muro não entrou. Pela fresta da porta só se vê a névoa, fina e parada, como quem espera. O nome dele ainda está com você: Renan.",
           "mode": "append"
         },
         {
@@ -5004,7 +5012,19 @@
         {
           "id": "A",
           "text": "Recuperar o fôlego e olhar em volta. (Fim do Capítulo 1)",
-          "nextId": "cap2_start"
+          "nextId": "cap2_start",
+          "hideWhen": {
+            "any": [
+              {
+                "flag": "perdeu_mecanica",
+                "notInParty": "mecanica"
+              },
+              {
+                "flag": "perdeu_muro",
+                "notInParty": "muro"
+              }
+            ]
+          }
         },
         {
           "id": "B",
@@ -5023,14 +5043,926 @@
             ]
           },
           "result": "Você abre o zíper de uma vez, como quem arranca um curativo.\n\nSuas coisas. Só as suas coisas. Nada.\n\nVocê fecha. Depois abre de novo, só para ver se o nada ainda está lá."
+        },
+        {
+          "id": "C",
+          "text": "Chamar a Mecânica pelo nome: \"Débora!\"",
+          "requires": {
+            "flag": "perdeu_mecanica",
+            "notInParty": "mecanica"
+          },
+          "nextId": "cap1_casa_volta_mecanica",
+          "effects": {
+            "joinParty": [
+              "mecanica"
+            ],
+            "companionHp": {
+              "mecanica": 0
+            },
+            "unset": [
+              "perdeu_mecanica"
+            ],
+            "set": [
+              "chamou_mecanica_na_casa"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "result": "Você encosta a boca na fresta e chama. O nome sai inteiro, com as três sílabas, e entra na névoa. Nada responde.\n\nVocê chama de novo. E de novo. Os minutos passam. Você para de contar os minutos e continua contando as sílabas."
+        },
+        {
+          "id": "D",
+          "text": "Chamar o Muro pelo nome: \"Renan!\"",
+          "requires": {
+            "flag": "perdeu_muro",
+            "notInParty": "muro"
+          },
+          "nextId": "cap1_casa_volta_muro",
+          "effects": {
+            "joinParty": [
+              "muro"
+            ],
+            "companionHp": {
+              "muro": 0
+            },
+            "unset": [
+              "perdeu_muro"
+            ],
+            "set": [
+              "chamou_muro_na_casa"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              }
+            }
+          },
+          "result": "Você encosta a boca na fresta e chama. O nome sai inteiro, com as duas sílabas, e entra na névoa. Nada responde.\n\nVocê chama de novo. E de novo. Os minutos passam. Você para de contar os minutos e continua contando as sílabas."
+        },
+        {
+          "id": "E",
+          "text": "Não chamar ninguém. (Fim do Capítulo 1)",
+          "requires": {
+            "any": [
+              {
+                "flag": "perdeu_mecanica",
+                "notInParty": "mecanica"
+              },
+              {
+                "flag": "perdeu_muro",
+                "notInParty": "muro"
+              }
+            ]
+          },
+          "nextId": "cap2_start",
+          "effects": {
+            "sanity": -15
+          },
+          "result": "Você fecha a boca com a mão, para o nome não sair sozinho. A névoa espera mais um pouco. Depois vai embora, e leva o que veio buscar."
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O grupo acabou de escapar e está dentro da casa abandonada. Sair agora é impossível: a porta não abre.",
+      "fourthOptionConstraints": "O grupo acabou de escapar e está dentro da casa abandonada. Sair agora é impossível: a porta não abre. Quem ficou para trás só volta se o jogador chamar pelo nome: isso é a opção de chamar da cena. Não narre a volta por conta própria.",
       "freeActionContext": {
         "hiddenItems": [],
         "possibleActions": [
           "olhar pela fresta da porta",
+          "cuidar dos ferimentos",
+          "conferir a mochila",
+          "chamar pelo nome quem ficou na névoa"
+        ],
+        "forbiddenActions": [
+          "sair da casa"
+        ],
+        "environmentDetails": "Sala vazia, chão de tábuas, cheiro de cinza. A luz da tocha entra por baixo da porta."
+      }
+    },
+    "cap1_casa_volta_mecanica": {
+      "id": "cap1_casa_volta_mecanica",
+      "location": "Casa Abandonada",
+      "image": "fuga-porta.webp",
+      "ambience": "casa-da-tocha.ogg",
+      "imageTenso": "fuga-porta.webp",
+      "ambienceTenso": "casa-da-tocha.ogg",
+      "baseDescription": "Alguma coisa escorrega do outro lado da porta. A madeira que não abria abre um palmo.\n\nA Mecânica está de pé, e isso dura pouco. Os braços, o rosto e o pescoço dela estão riscados de cortes finos, dezenas, todos retos, como se alguém tivesse passado navalhas pelo ar e ela estivesse no caminho. Uma pétala de rosa está grudada no ombro.\n\nMECÂNICA: 'Engraçado. Quase não dói.'\n\nEntão ela olha para o chão e vê quanto sangue já é dela. Os joelhos dobram.",
+      "variants": [
+        {
+          "when": {
+            "flag": "abandonou_mecanica"
+          },
+          "text": "Ela não pergunta por que você não parou. MECÂNICA: 'Eu ouvi meu nome. Fui andando pra ele.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "muro"
+          },
+          "text": "O Muro segura ela antes do chão. MURO: 'Me diz o que fazer. Me diz o que fazer.'",
+          "mode": "append"
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "A",
+          "text": "Usar o Mertiolate e a gaze para estancar o sangue.",
+          "nextId": "cap1_casa_depois",
+          "requires": {
+            "hasItem": "Mertiolate",
+            "dying": "mecanica"
+          },
+          "effects": {
+            "removeItem": [
+              "Mertiolate"
+            ]
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "companionHp": {
+                    "mecanica": 8
+                  },
+                  "set": [
+                    "mecanica_salva"
+                  ],
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você para de olhar para os cortes e procura de onde vem o sangue. São três, só três, os que importam. Você aperta, dobra, amarra, aperta de novo. O pano escurece e depois para de escurecer.\n\nMECÂNICA: 'Onde você aprendeu isso?' Você não aprendeu. Ela ri, e o riso dói, e doer é um bom sinal."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10,
+                  "sanity": -5,
+                  "companionHp": {
+                    "mecanica": 3
+                  },
+                  "set": [
+                    "mecanica_salva"
+                  ],
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você amarra tudo o que consegue amarrar. O sangue atravessa o primeiro pano, e o segundo. No terceiro ele desiste. Ela está branca como a parede, mas a mão dela aperta a sua."
+              },
+              "falha": [
+                {
+                  "when": {
+                    "inParty": "muro"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do pescoço. Aperta o do pescoço, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMECÂNICA: 'Tá tudo bem. Nem dói.' Ela diz isso para você, não para ela. Depois não diz mais nada.\n\nO nome dela era Débora."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do pescoço. Aperta o do pescoço, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMECÂNICA: 'Tá tudo bem. Nem dói.' Ela diz isso para você, não para ela. Depois não diz mais nada.\n\nO nome dela era Débora."
+                }
+              ],
+              "apagado": [
+                {
+                  "when": {
+                    "inParty": "muro"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar a Mecânica, ela já está quieta há algum tempo.\n\nO nome dela era Débora."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar a Mecânica, ela já está quieta há algum tempo.\n\nO nome dela era Débora."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "B",
+          "text": "Rasgar a camisa e estancar o sangue.",
+          "nextId": "cap1_casa_depois",
+          "requires": {
+            "dying": "mecanica"
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 16,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "companionHp": {
+                    "mecanica": 8
+                  },
+                  "set": [
+                    "mecanica_salva"
+                  ],
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você para de olhar para os cortes e procura de onde vem o sangue. São três, só três, os que importam. Você aperta, dobra, amarra, aperta de novo. O pano escurece e depois para de escurecer.\n\nMECÂNICA: 'Onde você aprendeu isso?' Você não aprendeu. Ela ri, e o riso dói, e doer é um bom sinal."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10,
+                  "sanity": -5,
+                  "companionHp": {
+                    "mecanica": 3
+                  },
+                  "set": [
+                    "mecanica_salva"
+                  ],
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você amarra tudo o que consegue amarrar. O sangue atravessa o primeiro pano, e o segundo. No terceiro ele desiste. Ela está branca como a parede, mas a mão dela aperta a sua."
+              },
+              "falha": [
+                {
+                  "when": {
+                    "inParty": "muro"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do pescoço. Aperta o do pescoço, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMECÂNICA: 'Tá tudo bem. Nem dói.' Ela diz isso para você, não para ela. Depois não diz mais nada.\n\nO nome dela era Débora."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do pescoço. Aperta o do pescoço, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMECÂNICA: 'Tá tudo bem. Nem dói.' Ela diz isso para você, não para ela. Depois não diz mais nada.\n\nO nome dela era Débora."
+                }
+              ],
+              "apagado": [
+                {
+                  "when": {
+                    "inParty": "muro"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar a Mecânica, ela já está quieta há algum tempo.\n\nO nome dela era Débora."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "mecanica"
+                    ],
+                    "set": [
+                      "mecanica_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar a Mecânica, ela já está quieta há algum tempo.\n\nO nome dela era Débora."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "C",
+          "text": "Só segurar a mão dela.",
+          "nextId": "cap1_casa_depois",
+          "outcomes": [
+            {
+              "when": {
+                "inParty": "muro"
+              },
+              "effects": {
+                "sanity": -20,
+                "leaveParty": [
+                  "mecanica"
+                ],
+                "set": [
+                  "mecanica_morreu"
+                ],
+                "rel": {
+                  "muro": {
+                    "tensao": 15
+                  }
+                }
+              },
+              "result": "Você senta no chão e segura a mão dela. Ela não reclama. MECÂNICA: 'Fala alguma coisa boba.' Você fala. Fala a mais boba de todas, aquela do carvão do vizinho. Ela sorri antes do fim, e o fim ela não escuta.\n\nO nome dela era Débora."
+            },
+            {
+              "effects": {
+                "sanity": -20,
+                "leaveParty": [
+                  "mecanica"
+                ],
+                "set": [
+                  "mecanica_morreu"
+                ]
+              },
+              "result": "Você senta no chão e segura a mão dela. Ela não reclama. MECÂNICA: 'Fala alguma coisa boba.' Você fala. Fala a mais boba de todas, aquela do carvão do vizinho. Ela sorri antes do fim, e o fim ela não escuta.\n\nO nome dela era Débora."
+            }
+          ]
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Débora está MORRENDO e só um socorro bem feito salva. Qualquer tentativa de socorrer, estancar, amarrar ou tratar É a opção de estancar o sangue da cena: escolha essa opção (a do Mertiolate se o jogador citar o remédio ou a gaze). NUNCA narre que ela melhorou ou morreu por conta própria, nem que o sangue diminuiu ou parou, mesmo com sucesso no dado: rezar, esperar ou consolar pode acalmar, mas não trata. Sair da casa é impossível.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "falar com ela",
+          "olhar os cortes"
+        ],
+        "forbiddenActions": [
+          "sair da casa"
+        ],
+        "environmentDetails": "Sala vazia, chão de tábuas, cheiro de cinza. Débora está no chão, com dezenas de cortes finos feitos pela névoa de pétalas. Dói pouco e sangra muito."
+      }
+    },
+    "cap1_casa_volta_muro": {
+      "id": "cap1_casa_volta_muro",
+      "location": "Casa Abandonada",
+      "image": "fuga-porta.webp",
+      "ambience": "casa-da-tocha.ogg",
+      "imageTenso": "fuga-porta.webp",
+      "ambienceTenso": "casa-da-tocha.ogg",
+      "baseDescription": "Alguma coisa pesada escorrega do outro lado da porta. A madeira que não abria abre um palmo.\n\nO Muro ocupa o vão inteiro, e só por isso ainda está de pé. Os braços, o rosto e o peito dele estão riscados de cortes finos, dezenas, todos retos, como se alguém tivesse passado navalhas pelo ar e ele estivesse no caminho. A regata não é mais branca. Uma pétala de rosa está grudada no ombro.\n\nMURO: 'Nem doeu.'\n\nEntão ele olha para o chão e vê quanto sangue já é dele. O joelho da cicatriz dobra primeiro.",
+      "variants": [
+        {
+          "when": {
+            "flag": "abandonou_muro"
+          },
+          "text": "Ele não pergunta por que você não parou. MURO: 'Eu ouvi meu nome. Fui andando pra ele.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica já está de joelhos do lado dele, com as mãos no ar, sem saber onde pôr. MECÂNICA: 'São muitos. Onde eu aperto? Onde eu aperto?'",
+          "mode": "append"
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "A",
+          "text": "Usar o Mertiolate e a gaze para estancar o sangue.",
+          "nextId": "cap1_casa_depois",
+          "requires": {
+            "hasItem": "Mertiolate",
+            "dying": "muro"
+          },
+          "effects": {
+            "removeItem": [
+              "Mertiolate"
+            ]
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "companionHp": {
+                    "muro": 12
+                  },
+                  "set": [
+                    "muro_salvo"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você para de olhar para os cortes e procura de onde vem o sangue. São três, só três, os que importam. Você aperta, dobra, amarra, aperta de novo. O pano escurece e depois para de escurecer.\n\nMURO: 'Aperta mais.' Você aperta. Ele faz uma careta, e a careta é o melhor sinal da noite."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10,
+                  "sanity": -5,
+                  "companionHp": {
+                    "muro": 5
+                  },
+                  "set": [
+                    "muro_salvo"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você amarra tudo o que consegue amarrar. O sangue atravessa o primeiro pano, e o segundo. No terceiro ele desiste. O Muro está branco como a parede, mas a mão dele acha a sua e não solta."
+              },
+              "falha": [
+                {
+                  "when": {
+                    "inParty": "mecanica"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ],
+                    "rel": {
+                      "mecanica": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do peito. Aperta o do peito, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMURO: 'Deixa. Tá bom assim.' Ele conta baixinho, como sempre conta: um, dois. Não chega no três.\n\nO nome dele era Renan."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do peito. Aperta o do peito, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMURO: 'Deixa. Tá bom assim.' Ele conta baixinho, como sempre conta: um, dois. Não chega no três.\n\nO nome dele era Renan."
+                }
+              ],
+              "apagado": [
+                {
+                  "when": {
+                    "inParty": "mecanica"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ],
+                    "rel": {
+                      "mecanica": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar o Muro, ele já está quieto há algum tempo.\n\nO nome dele era Renan."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar o Muro, ele já está quieto há algum tempo.\n\nO nome dele era Renan."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "B",
+          "text": "Rasgar a camisa e estancar o sangue.",
+          "nextId": "cap1_casa_depois",
+          "requires": {
+            "dying": "muro"
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 16,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "companionHp": {
+                    "muro": 12
+                  },
+                  "set": [
+                    "muro_salvo"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você para de olhar para os cortes e procura de onde vem o sangue. São três, só três, os que importam. Você aperta, dobra, amarra, aperta de novo. O pano escurece e depois para de escurecer.\n\nMURO: 'Aperta mais.' Você aperta. Ele faz uma careta, e a careta é o melhor sinal da noite."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10,
+                  "sanity": -5,
+                  "companionHp": {
+                    "muro": 5
+                  },
+                  "set": [
+                    "muro_salvo"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "confianca": 15,
+                      "afeto": 10
+                    }
+                  }
+                },
+                "result": "Você amarra tudo o que consegue amarrar. O sangue atravessa o primeiro pano, e o segundo. No terceiro ele desiste. O Muro está branco como a parede, mas a mão dele acha a sua e não solta."
+              },
+              "falha": [
+                {
+                  "when": {
+                    "inParty": "mecanica"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ],
+                    "rel": {
+                      "mecanica": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do peito. Aperta o do peito, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMURO: 'Deixa. Tá bom assim.' Ele conta baixinho, como sempre conta: um, dois. Não chega no três.\n\nO nome dele era Renan."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o corte do braço, e o sangue vem do peito. Aperta o do peito, e vem de um que você não tinha visto. São muitos, são finos, e você só tem duas mãos.\n\nMURO: 'Deixa. Tá bom assim.' Ele conta baixinho, como sempre conta: um, dois. Não chega no três.\n\nO nome dele era Renan."
+                }
+              ],
+              "apagado": [
+                {
+                  "when": {
+                    "inParty": "mecanica"
+                  },
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ],
+                    "rel": {
+                      "mecanica": {
+                        "tensao": 15
+                      }
+                    }
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar o Muro, ele já está quieto há algum tempo.\n\nO nome dele era Renan."
+                },
+                {
+                  "effects": {
+                    "sanity": -20,
+                    "leaveParty": [
+                      "muro"
+                    ],
+                    "set": [
+                      "muro_morreu"
+                    ]
+                  },
+                  "result": "Você aperta o pano contra o corte. Olha de novo e o corte não está ali. Está ao lado. Depois não há corte, não há braço, há só o pano, molhado, na sua mão.\n\nQuando você volta a enxergar o Muro, ele já está quieto há algum tempo.\n\nO nome dele era Renan."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "C",
+          "text": "Só segurar a mão dele.",
+          "nextId": "cap1_casa_depois",
+          "outcomes": [
+            {
+              "when": {
+                "inParty": "mecanica"
+              },
+              "effects": {
+                "sanity": -20,
+                "leaveParty": [
+                  "muro"
+                ],
+                "set": [
+                  "muro_morreu"
+                ],
+                "rel": {
+                  "mecanica": {
+                    "tensao": 15
+                  }
+                }
+              },
+              "result": "Você senta no chão e segura a mão dele. Cabe a sua dentro, e sobra. MURO: 'Não solta.' Você não solta. Você continua não soltando muito depois de ele ter soltado.\n\nO nome dele era Renan."
+            },
+            {
+              "effects": {
+                "sanity": -20,
+                "leaveParty": [
+                  "muro"
+                ],
+                "set": [
+                  "muro_morreu"
+                ]
+              },
+              "result": "Você senta no chão e segura a mão dele. Cabe a sua dentro, e sobra. MURO: 'Não solta.' Você não solta. Você continua não soltando muito depois de ele ter soltado.\n\nO nome dele era Renan."
+            }
+          ]
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Renan está MORRENDO e só um socorro bem feito salva. Qualquer tentativa de socorrer, estancar, amarrar ou tratar É a opção de estancar o sangue da cena: escolha essa opção (a do Mertiolate se o jogador citar o remédio ou a gaze). NUNCA narre que ele melhorou ou morreu por conta própria, nem que o sangue diminuiu ou parou, mesmo com sucesso no dado: rezar, esperar ou consolar pode acalmar, mas não trata. Sair da casa é impossível.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "falar com ele",
+          "olhar os cortes"
+        ],
+        "forbiddenActions": [
+          "sair da casa"
+        ],
+        "environmentDetails": "Sala vazia, chão de tábuas, cheiro de cinza. Renan está no chão, com dezenas de cortes finos feitos pela névoa de pétalas. Dói pouco e sangra muito."
+      }
+    },
+    "cap1_casa_depois": {
+      "id": "cap1_casa_depois",
+      "location": "Casa Abandonada",
+      "image": "fuga-porta.webp",
+      "ambience": "casa-da-tocha.ogg",
+      "imageTenso": "fuga-porta.webp",
+      "ambienceTenso": "casa-da-tocha.ogg",
+      "baseDescription": "A porta voltou a ser uma porta que não abre. A luz da tocha entra por baixo, uma linha fina e firme. Alguém precisa respirar primeiro, e é você.",
+      "variants": [
+        {
+          "when": {
+            "flag": "mecanica_salva",
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica está sentada contra a parede, enrolada nos panos, contando os cortes do braço em voz baixa. MECÂNICA: 'Parei no quarenta.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_salvo",
+            "inParty": "muro"
+          },
+          "text": "O Muro está sentado contra a parede, enrolado nos panos, com os olhos abertos de propósito. MURO: 'Se eu dormir, me acorda.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "mecanica_morreu"
+          },
+          "text": "Você cobriu a Mecânica com o que tinha. Débora. O nome continua funcionando. Só não tem mais para onde ir.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_morreu"
+          },
+          "text": "Você cobriu o Muro com o que tinha. Não deu para cobrir tudo. Renan. O nome continua funcionando. Só não tem mais para onde ir.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "mecanica_morreu",
+            "inParty": "muro"
+          },
+          "text": "O Muro está de costas para você, com a mão na parede. Ele não chora fazendo barulho.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_morreu",
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica não fez piada nenhuma. É assim que você sabe.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "perdeu_mecanica",
+            "notInParty": "mecanica"
+          },
+          "text": "A Mecânica não entrou. Pela fresta da porta só se vê a névoa, fina e parada, como quem espera. O nome dela ainda está com você: Débora.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "perdeu_muro",
+            "notInParty": "muro"
+          },
+          "text": "O Muro não entrou. Pela fresta da porta só se vê a névoa, fina e parada, como quem espera. O nome dele ainda está com você: Renan.",
+          "mode": "append"
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "A",
+          "text": "Recuperar o fôlego e olhar em volta. (Fim do Capítulo 1)",
+          "hideWhen": {
+            "any": [
+              {
+                "flag": "perdeu_mecanica",
+                "notInParty": "mecanica"
+              },
+              {
+                "flag": "perdeu_muro",
+                "notInParty": "muro"
+              }
+            ]
+          },
+          "nextId": "cap2_start"
+        },
+        {
+          "id": "C",
+          "text": "Chamar a Mecânica pelo nome: \"Débora!\"",
+          "requires": {
+            "flag": "perdeu_mecanica",
+            "notInParty": "mecanica"
+          },
+          "nextId": "cap1_casa_volta_mecanica",
+          "effects": {
+            "joinParty": [
+              "mecanica"
+            ],
+            "companionHp": {
+              "mecanica": 0
+            },
+            "unset": [
+              "perdeu_mecanica"
+            ],
+            "set": [
+              "chamou_mecanica_na_casa"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 5
+              }
+            }
+          },
+          "result": "Você encosta a boca na fresta e chama. O nome sai inteiro, com as três sílabas, e entra na névoa. Nada responde.\n\nVocê chama de novo. E de novo. Os minutos passam. Você para de contar os minutos e continua contando as sílabas."
+        },
+        {
+          "id": "D",
+          "text": "Chamar o Muro pelo nome: \"Renan!\"",
+          "requires": {
+            "flag": "perdeu_muro",
+            "notInParty": "muro"
+          },
+          "nextId": "cap1_casa_volta_muro",
+          "effects": {
+            "joinParty": [
+              "muro"
+            ],
+            "companionHp": {
+              "muro": 0
+            },
+            "unset": [
+              "perdeu_muro"
+            ],
+            "set": [
+              "chamou_muro_na_casa"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 5
+              }
+            }
+          },
+          "result": "Você encosta a boca na fresta e chama. O nome sai inteiro, com as duas sílabas, e entra na névoa. Nada responde.\n\nVocê chama de novo. E de novo. Os minutos passam. Você para de contar os minutos e continua contando as sílabas."
+        },
+        {
+          "id": "E",
+          "text": "Não chamar ninguém. (Fim do Capítulo 1)",
+          "requires": {
+            "any": [
+              {
+                "flag": "perdeu_mecanica",
+                "notInParty": "mecanica"
+              },
+              {
+                "flag": "perdeu_muro",
+                "notInParty": "muro"
+              }
+            ]
+          },
+          "nextId": "cap2_start",
+          "effects": {
+            "sanity": -15
+          },
+          "result": "Você fecha a boca com a mão, para o nome não sair sozinho. A névoa espera mais um pouco. Depois vai embora, e leva o que veio buscar."
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "O grupo acabou de escapar e está dentro da casa abandonada. Sair agora é impossível: a porta não abre. Quem ficou para trás só volta se o jogador chamar pelo nome: isso é a opção de chamar da cena. Não narre a volta por conta própria. Quem morreu não volta.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
           "cuidar dos ferimentos",
           "conferir a mochila"
         ],
@@ -5098,6 +6030,52 @@
             "notFlag": "ligou_pro_irmao"
           },
           "text": "Ninguém em São Paulo sabe para onde você foi.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "mecanica_salva",
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica anda devagar, com os panos por baixo da roupa. Ela diz que não dói. É isso que preocupa.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_salvo",
+            "inParty": "muro"
+          },
+          "text": "O Muro anda devagar, com os panos por baixo da roupa. Ele diz que não dói. É isso que preocupa.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "mecanica_morreu"
+          },
+          "text": "A Mecânica ficou na casa da tocha. O nome dela era Débora.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_morreu"
+          },
+          "text": "O Muro ficou na casa da tocha. O nome dele era Renan.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "perdeu_mecanica",
+            "notInParty": "mecanica"
+          },
+          "text": "A Mecânica ficou na névoa. Você sabia o nome dela e não chamou.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "perdeu_muro",
+            "notInParty": "muro"
+          },
+          "text": "O Muro ficou na névoa. Você sabia o nome dele e não chamou.",
           "mode": "append"
         }
       ],

@@ -7,7 +7,7 @@ import type {
   Comparison, Condition, Effects, MinigameResult, OptionOutcome, RelAxis, Relationship, StatKey, WorldState,
 } from '../types/world';
 import type { RollTier } from './dice';
-import { CHASE_MAX_DISTANCE, enterChase, moveChase, resolveTouch } from './chase';
+import { CHASE_MAX_DISTANCE, enterChase, isDying, moveChase, resolveTouch, setCompanionHp } from './chase';
 import { changeStamina, restCompanions } from './stamina';
 import { describeBelongings } from './companion';
 
@@ -128,6 +128,7 @@ export function checkCondition(cond: Condition | undefined, state: EngineState):
   if (asList(cond.notFlag).some(f => world.flags[f] === true)) return false;
   if (cond.inParty !== undefined && !world.party.includes(cond.inParty)) return false;
   if (cond.notInParty !== undefined && world.party.includes(cond.notInParty)) return false;
+  if (cond.dying !== undefined && !isDying(world, cond.dying)) return false;
   if (cond.guest !== undefined && !world.guests.includes(cond.guest)) return false;
   if (asList(cond.notGuest).some(g => world.guests.includes(g))) return false;
   if (cond.partySize !== undefined && !compare(world.party.length, cond.partySize)) return false;
@@ -192,7 +193,9 @@ export function applyEffects(state: EngineState, effects: Effects | undefined): 
 
   const chase = moveChase(world.chase, effects.chase ?? 0, Math.max(0, state.stats.sanity - stats.sanity));
 
-  return { world: { ...world, flags, relations, party, guests, chase, stash }, inventory, stats, tokens };
+  const companionHarm = setCompanionHp(world.companionHarm, effects.companionHp ?? {});
+
+  return { world: { ...world, flags, relations, party, guests, chase, stash, companionHarm }, inventory, stats, tokens };
 }
 
 /** Efeitos escritos numa cena: o cansaço é de quem fez a força (`doer`), e o descanso é de todo o grupo. */
@@ -369,6 +372,8 @@ export function describeWorldForAI(state: EngineState, npcNames: Record<string, 
     ...(state.world.guests.length ? [`Veio até o jogador e está aqui, mas NÃO vai na viagem (não foi convidado): ${state.world.guests.map(name).join(' e ')}.`] : []),
     `Relações (0 a 100): ${relations.join('; ')}.`,
     ...(state.world.chase ? [`FUGA EM ANDAMENTO: o grupo corre e a ameaça está a ${state.world.chase.distance} passo(s). Não há tempo para nada demorado.`] : []),
+    ...state.world.party.filter(id => isDying(state.world, id)).map(id =>
+      `${name(id)} ESTÁ MORRENDO: 0 de vida, coberto(a) de cortes finos, perdendo muito sangue, quase sem dor. Mal fala e não fica de pé.`),
     `Fatos que já aconteceram: ${flags.length ? flags.join(', ') : 'nenhum'}.`,
     `Inventário: ${state.inventory.join(', ') || 'vazio'}. Itens fora desta lista NÃO estão com o jogador.`,
     ...describeBelongings(state, name),

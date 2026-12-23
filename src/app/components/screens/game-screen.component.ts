@@ -35,7 +35,8 @@ import { buildRoll, rollForOption } from '../../engine/option-check';
 import { SfxService } from '../../services/sfx.service';
 import { AMBIENCE_LAYERS, AMBIENCE_LAYER_GAIN } from '../../data/ambience-layers';
 import { OpeningLine, pendingBreak, pendingOpening } from '../../engine/npc-initiative';
-import { CHASE_MAX_DISTANCE } from '../../engine/chase';
+import { CHASE_MAX_DISTANCE, isDying } from '../../engine/chase';
+import { vitalsOf } from '../../engine/companion';
 import { staminaOf } from '../../engine/stamina';
 import {
   EngineState, OptionSource, Verdict, SceneAction, buttonOptions, callableNpcs, resistsCall, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
@@ -466,6 +467,8 @@ export class GameScreenComponent {
 
   readonly sceneBodies = computed(() =>
     this.npcsInScene()
+      // quem está morrendo está no chão, não de pé ao lado da cena
+      .filter(id => !isDying(this.game.world(), id))
       .map(canonicalNpcId)
       .filter((id, i, all) => all.indexOf(id) === i && !!this.mood.bodySrc(id) && BODY_NPCS.includes(id))
       .map(id => ({ id, name: NPC_NAMES[id] ?? id })),
@@ -739,7 +742,10 @@ export class GameScreenComponent {
     void this.reviewScene(node, { conversation });
   }
 
-  /** Depois do que o jogador fez, o Mestre confere se o texto e as opções da cena ainda fazem sentido. */
+  /**
+   * Depois de uma ação livre ou conversa, o Mestre confere se o texto e as opções da cena ainda fazem sentido.
+   * Depois de um botão, não: a cena já traz escrito o que ele muda, e a IA só teria o que inventar.
+   */
   private async reviewScene(node: StoryNode, { failed = false, conversation = [] }: { failed?: boolean; conversation?: string[] } = {}) {
     const stillHere = () => !this.destroyed && this.game.currentNodeId() === node.id && !this.packingFor() && this.game.stats().hp > 0;
     const state = this.game.engineState();
@@ -833,7 +839,6 @@ export class GameScreenComponent {
 
     if (node.breaks?.some(b => b.optionId === option.id)) this.triggerVoidDisturbance();
     this.applyChoice(node, option, roll?.tier);
-    void this.reviewScene(node, { failed: roll?.tier === 'falha' || roll?.tier === 'apagado' });
   }
 
   /** Aplica o resultado de uma opção (de cena ou de um ponto examinado), narra e segue para onde ela leva. */
@@ -921,6 +926,12 @@ export class GameScreenComponent {
     for (const id of after.world.party) {
       const spent = staminaOf(before, id) - staminaOf(after, id);
       if (before.world.chase && spent > 0) lines.push('[- ' + spent + ' de Fôlego: ' + name(id) + ']');
+    }
+    for (const id of after.world.party) {
+      const now = vitalsOf(after, id).hp;
+      const gained = now - vitalsOf(before, id).hp;
+      if (isDying(after.world, id) && !isDying(before.world, id)) lines.push('[- ' + name(id) + ' está morrendo: 0 de Vida.]');
+      else if (gained > 0) lines.push('[+ ' + gained + ' de Vida: ' + name(id) + ']');
     }
     const hp = after.stats.hp - before.stats.hp;
     if (hp < 0) lines.push('[- ' + -hp + ' de Vida]');

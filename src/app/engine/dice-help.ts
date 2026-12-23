@@ -3,6 +3,7 @@
  * A ajuda nunca piora: vale o melhor dos dois resultados.
  */
 import { npcProfiles } from '../data/npcProfiles';
+import { isDying } from './chase';
 import { REROLL_STAMINA, RollTier, canReroll } from './dice';
 import { CheckResult, CheckRoll, buildRoll } from './option-check';
 import { staminaOf } from './stamina';
@@ -16,7 +17,7 @@ export type Helper = { id: string; check: CheckRoll; tired: boolean };
 export function helpersFor(state: EngineState, check: CheckRoll, result: CheckResult, unavailable: string[]): Helper[] {
   if (!canReroll(result, REROLL_STAMINA)) return [];
   return [...new Set([...state.world.party, ...state.world.guests])]
-    .filter(id => npcProfiles[id] && id !== check.who && !unavailable.includes(id))
+    .filter(id => npcProfiles[id] && !isDying(state.world, id) && id !== check.who && !unavailable.includes(id))
     .map(id => ({ id, check: helperRoll(state, check, id), tired: staminaOf(state, id) < REROLL_STAMINA }));
 }
 

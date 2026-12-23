@@ -41,6 +41,10 @@ test('cambistas afastados saem da cena, do texto e não puxam conversa', () => {
   assert.ok(!presentNpcs(terminal, after.world).includes('cambistas'));
   assert.doesNotMatch(resolveDescription(terminal, after), /cambista de pochete/);
   assert.equal(pendingOpening(terminal, after), null);
+  // Sem cambista ainda há fila: a cena diz isso enquanto oferece furar ou encarar a fila
+  assert.ok(['B', 'E'].every(id => ids(terminal, after).includes(id)));
+  assert.match(resolveDescription(terminal, after), /fila da passagem não encurtou/);
+  assert.doesNotMatch(resolveDescription(terminal, choose(terminal, after, 'B', 'sucesso')), /não encurtou/);
   assert.ok(presentNpcs(terminal, choose(terminal, stateWith(TRIO), 'C', 'falha').world).includes('cambistas'));
 });
 

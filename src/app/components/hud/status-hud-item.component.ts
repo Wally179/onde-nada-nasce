@@ -51,6 +51,9 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
           [sanityPercent]="sanityPercent()"
         />
       </div>
+      @if (dying()) {
+        <p class="absolute z-20 left-[31%] top-full mt-1 px-2 py-0.5 bg-[#2a0f0f] border border-[#b04a4a] text-[#ff9b9b] font-mono font-bold text-xs uppercase tracking-widest">Morrendo</p>
+      }
     </div>
     @if (bodySrc()) {
       <!-- Corpinho ao lado das barras: respira, pisca, reage ao vento e treme com sanidade baixa -->
@@ -70,6 +73,7 @@ export class StatusHUDItemComponent {
   readonly sanityPercent = input<number>(100);
   readonly portraitSrc = input<string>('');
   readonly bodySrc = input<string>('');
+  readonly dying = input<boolean>(false);
   readonly clickable = input<boolean>(false);
   readonly clickLabel = input<string>('');
   readonly portraitClick = output<void>();
