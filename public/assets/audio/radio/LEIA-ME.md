@@ -12,7 +12,8 @@ Para trocar um som, ponha outro MP3 no lugar **com o mesmo nome**. O jogo já pa
 
 - A matéria começa do início na primeira vez que a estação pega, para quando o jogador sai dela e volta de onde parou. No fim, recomeça.
 - A estação 104.6 é muda de propósito.
-- Os arquivos que vêm aqui são sons originais do jogo, feitos por `tools/pixelart/audio/minigames.py`. As estações têm uma voz
-  sem palavras, provisória. Se um arquivo faltar, toca essa voz.
+- As quatro matérias que vêm aqui são originais do jogo: boletins escritos para ele e lidos por vozes de IA do Gemini
+  (89.5 Algenib, 92.1 Charon, 95.0 Gacrux, 100.7 Fenrir). Rádios e locutores são inventados. Os fatos são da semana de 2 de maio de 1994.
+- Se um arquivo faltar, toca uma voz provisória, sem palavras.
 - **Só vai para o git som original do jogo ou seu.** Gravação de rádio ou de outro artista fica só no seu PC. Para o git ignorar a troca:
   `git update-index --skip-worktree "public/assets/audio/radio/89.5-sequestro.mp3"` (um comando por arquivo trocado).
