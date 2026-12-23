@@ -763,25 +763,93 @@
         {
           "id": "K",
           "text": "Esperar os dois dormirem e sair escondido de madrugada.",
-          "effects": {
-            "party": [],
-            "set": [
-              "abandonou_os_dois",
-              "saiu_escondido"
-            ],
-            "rel": {
-              "muro": {
-                "tensao": 30,
-                "afeto": -10
+          "hidden": true,
+          "stay": true,
+          "check": {
+            "stat": "agility",
+            "dc": 12,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "party": [],
+                  "set": [
+                    "abandonou_os_dois",
+                    "saiu_escondido"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "tensao": 30,
+                      "afeto": -10
+                    },
+                    "mecanica": {
+                      "tensao": 30,
+                      "afeto": -10
+                    }
+                  }
+                },
+                "result": "Você desce contando os degraus e pula o terceiro, o que range. Ninguém acorda.",
+                "nextId": "cap1_rodoviaria"
               },
-              "mecanica": {
-                "tensao": 30,
-                "afeto": -10
+              "preco": {
+                "effects": {
+                  "party": [],
+                  "set": [
+                    "abandonou_os_dois",
+                    "saiu_escondido"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "tensao": 40,
+                      "afeto": -10
+                    },
+                    "mecanica": {
+                      "tensao": 40,
+                      "afeto": -10
+                    }
+                  }
+                },
+                "result": "O terceiro degrau range. Uma luz acende debaixo da porta, espera e apaga. Alguém ouviu. Ninguém veio atrás.",
+                "nextId": "cap1_rodoviaria"
+              },
+              "falha": {
+                "effects": {
+                  "rel": {
+                    "muro": {
+                      "confianca": -10,
+                      "tensao": 10
+                    },
+                    "mecanica": {
+                      "confianca": -10,
+                      "tensao": 10
+                    }
+                  }
+                },
+                "result": "O Muro está sentado no chão, encostado na porta da rua. MURO: 'Eu sabia.' A Mecânica acende a luz. Ninguém grita. Seria melhor."
+              },
+              "apagado": {
+                "effects": {
+                  "party": [],
+                  "set": [
+                    "abandonou_os_dois",
+                    "saiu_escondido"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "tensao": 30,
+                      "afeto": -10
+                    },
+                    "mecanica": {
+                      "tensao": 30,
+                      "afeto": -10
+                    }
+                  },
+                  "sanity": -8
+                },
+                "result": "Só na esquina você percebe que não lembra de ter descido a escada, nem se fechou a porta. Tenta lembrar dos dois dormindo, e vem só o quarto vazio.",
+                "nextId": "cap1_rodoviaria"
               }
             }
-          },
-          "nextId": "cap1_rodoviaria",
-          "hidden": true
+          }
         }
       ],
       "allowFourthOption": true,
@@ -926,18 +994,58 @@
             "inParty": "mecanica"
           },
           "stay": true,
-          "effects": {
-            "set": [
-              "furou_fila"
-            ],
-            "stamina": 10,
-            "rel": {
-              "mecanica": {
-                "afeto": 3
+          "check": {
+            "stat": "charisma",
+            "dc": 16,
+            "who": "mecanica",
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "set": [
+                    "furou_fila"
+                  ],
+                  "stamina": 10,
+                  "rel": {
+                    "mecanica": {
+                      "afeto": 3
+                    }
+                  }
+                },
+                "result": "Em dois minutos ela convence um senhor de que vocês vão perder o enterro da avó. Vocês embarcam primeiro, com os melhores lugares e fôlego de sobra."
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "furou_fila"
+                  ],
+                  "stamina": 5,
+                  "rel": {
+                    "mecanica": {
+                      "tensao": 3
+                    }
+                  }
+                },
+                "result": "O senhor deixa vocês passarem, mas conta do enterro para a fila inteira. Vocês esperam o ônibus recebendo pêsames. MECÂNICA: 'Nem um pio.'"
+              },
+              "falha": {
+                "effects": {
+                  "stamina": -5,
+                  "rel": {
+                    "mecanica": {
+                      "tensao": 3
+                    }
+                  }
+                },
+                "result": "O senhor escuta até o fim. 'Engraçado. A minha também morreu hoje.' Ele não sai do lugar. Vocês voltam para o fim da fila."
+              },
+              "apagado": {
+                "effects": {
+                  "sanity": -5
+                },
+                "result": "Ela abre a boca para contar do enterro da avó e para no meio. MECÂNICA: 'Eu tive uma avó?' Ela ri, mas demora. A fila andou sem vocês."
               }
             }
-          },
-          "result": "Em dois minutos ela convence um senhor de que vocês vão perder o enterro da avó. Vocês embarcam primeiro, com os melhores lugares e fôlego de sobra."
+          }
         },
         {
           "id": "C",
@@ -946,17 +1054,60 @@
             "inParty": "muro"
           },
           "stay": true,
-          "effects": {
-            "set": [
-              "afastou_cambistas"
-            ],
-            "rel": {
-              "muro": {
-                "confianca": 3
+          "check": {
+            "stat": "strength",
+            "dc": 12,
+            "who": "muro",
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "set": [
+                    "afastou_cambistas"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "confianca": 3
+                    }
+                  }
+                },
+                "result": "O Muro só fica parado ao seu lado. Os cambistas encontram outra pessoa pra incomodar. Um deles, saindo, cospe no chão e diz baixinho: 'Botucatu? Lá não tem nada, não.'"
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "afastou_cambistas"
+                  ],
+                  "stamina": -5,
+                  "rel": {
+                    "muro": {
+                      "confianca": 3
+                    }
+                  }
+                },
+                "result": "Um deles não entende o recado e empurra. O Muro não devolve, só não sai do lugar, e você fica preso entre os dois até alguém cansar. Saindo, o cambista cospe no chão e diz baixinho: 'Botucatu? Lá não tem nada, não.'"
+              },
+              "falha": {
+                "effects": {
+                  "stamina": -5,
+                  "rel": {
+                    "muro": {
+                      "tensao": 5
+                    }
+                  }
+                },
+                "result": "Eles são cinco. O Muro é um. Fecham a roda, riem, e só abrem quando aparece gente mais fácil. MURO: 'Da próxima eu...' Ele não termina."
+              },
+              "apagado": {
+                "effects": {
+                  "set": [
+                    "afastou_cambistas"
+                  ],
+                  "sanity": -5
+                },
+                "result": "O cambista da frente encara o Muro e não pisca. Os outros quatro também não. 'Botucatu', ele diz, sem que ninguém tenha falado em Botucatu. 'Lá não tem nada, não.' Os cinco viram as costas ao mesmo tempo."
               }
             }
-          },
-          "result": "O Muro só fica parado ao seu lado. Os cambistas encontram outra pessoa pra incomodar. Um deles, saindo, cospe no chão e diz baixinho: 'Botucatu? Lá não tem nada, não.'"
+          }
         },
         {
           "id": "D",
@@ -1085,7 +1236,38 @@
           "text": "Pressionar o vendedor: 'Como assim tem nada lá?'",
           "once": true,
           "stay": true,
-          "result": "VENDEDOR: 'Tem nada lá.' Ele sorri, mas o sorriso não chega aos olhos. Ele não pisca. Você conta até trinta e ele continua sem piscar."
+          "check": {
+            "stat": "charisma",
+            "dc": 12,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "set": [
+                    "vendedor_avisou"
+                  ]
+                },
+                "result": "Por um segundo, alguém volta para trás dos olhos dele. VENDEDOR: 'Ele para pra ver as coisas.' Diz depressa, como quem passa um bilhete. 'Tudo que cê larga, ele para pra ver.' Depois o sorriso volta, e a pessoa não."
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "vendedor_avisou"
+                  ],
+                  "sanity": -3
+                },
+                "result": "Ele segura o seu pulso por cima do balcão. VENDEDOR: 'Tudo que cê larga, ele para pra ver.' Solta, sorri, volta a passar o pano. O lugar onde os dedos dele estavam continua frio."
+              },
+              "falha": {
+                "result": "VENDEDOR: 'Tem nada lá.' Ele sorri, mas o sorriso não chega aos olhos. Ele não pisca. Você conta até trinta e ele continua sem piscar."
+              },
+              "apagado": {
+                "effects": {
+                  "sanity": -8
+                },
+                "result": "Ele responde. Você vê a boca se mexer e ouve as palavras, uma por uma. Quando ele termina, você não consegue repetir nenhuma. O balcão está limpo de novo."
+              }
+            }
+          }
         },
         {
           "id": "B",
@@ -1094,17 +1276,49 @@
             "inParty": "mecanica"
           },
           "stay": true,
-          "effects": {
-            "set": [
-              "mecanica_viu_o_vendedor"
-            ],
-            "rel": {
-              "mecanica": {
-                "confianca": 5
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "who": "mecanica",
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "set": [
+                    "mecanica_viu_o_vendedor"
+                  ],
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 5
+                    }
+                  }
+                },
+                "result": "Ela se debruça no balcão, finge pedir um chiclete, e volta mais pálida do que foi. MECÂNICA (baixinho): 'O relógio dele parou. E o dele não é de corda.' Pela primeira vez, ela não tem uma explicação."
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "mecanica_viu_o_vendedor"
+                  ],
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 3,
+                      "tensao": 5
+                    }
+                  }
+                },
+                "result": "Quando ela se vira para voltar, o vendedor segura o braço dela. Ela puxa. MECÂNICA (baixinho): 'O relógio dele parou. E o dele não é de corda.' Ela não para de esfregar o braço."
+              },
+              "falha": {
+                "result": "Ela finge pedir um chiclete, e ele entrega um chiclete. Só isso. MECÂNICA: 'É só um cara cansado.' Ela olha para trás duas vezes antes de chegar em você."
+              },
+              "apagado": {
+                "effects": {
+                  "sanity": -5
+                },
+                "result": "Ela se debruça no balcão e fica. Você chama uma vez, duas. Na terceira ela se vira. MECÂNICA: 'Que vendedor?'"
               }
             }
-          },
-          "result": "Ela se debruça no balcão, finge pedir um chiclete, e volta mais pálida do que foi. MECÂNICA (baixinho): 'O relógio dele parou. E o dele não é de corda.' Pela primeira vez, ela não tem uma explicação."
+          }
         },
         {
           "id": "C",
@@ -1113,13 +1327,47 @@
             "inParty": "muro"
           },
           "stay": true,
-          "effects": {
-            "set": [
-              "muro_sacudiu_vendedor"
-            ],
-            "sanity": -3
-          },
-          "result": "O Muro segura o homem pelos ombros. O corpo do vendedor não resiste, não reage, não pesa o que deveria pesar. O Muro solta rápido, limpando as mãos na bermuda. MURO: 'Ele tá oco, cara.'"
+          "check": {
+            "stat": "strength",
+            "dc": 16,
+            "who": "muro",
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "set": [
+                    "muro_sacudiu_vendedor"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "confianca": 5
+                    }
+                  }
+                },
+                "result": "O homem pisca. Uma vez. Respira como quem sai da água e olha para as próprias mãos. VENDEDOR: 'Que dia é hoje?' Antes que alguém responda, o olhar esvazia de novo. MURO: 'Ele tava ali. Cê viu que ele tava ali.'"
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "muro_sacudiu_vendedor"
+                  ],
+                  "sanity": -3
+                },
+                "result": "O Muro segura o homem pelos ombros. O corpo do vendedor não resiste, não reage, não pesa o que deveria pesar. O Muro solta rápido, limpando as mãos na bermuda. MURO: 'Ele tá oco, cara.'"
+              },
+              "falha": {
+                "effects": {
+                  "sanity": -5
+                },
+                "result": "É como sacudir um casaco no cabide. 'Tem nada lá', o vendedor repete, no ritmo do balanço, 'tem nada lá, tem nada lá'. O Muro solta e não encosta em mais ninguém até a saída."
+              },
+              "apagado": {
+                "effects": {
+                  "sanity": -8
+                },
+                "result": "O Muro segura o homem pelos ombros e para. Fica assim, com o olhar igual ao do outro. Você grita o nome dele. Só na terceira vez ele solta. MURO: 'Quanto tempo eu fiquei aí?'"
+              }
+            }
+          }
         },
         {
           "id": "D",
@@ -1149,15 +1397,15 @@
       "location": "Estrada de Terra - Limite da Vila",
       "image": "estrada-de-terra.webp",
       "ambience": "estrada.ogg",
-      "imageTenso": "estrada-de-terra-tenso.webp",
-      "ambienceTenso": "estrada-tenso.ogg",
-      "baseDescription": "A carroça para abruptamente. O cavalo refuga, paralisado de terror, e o carroceiro faz um sinal frenético para que desçam. O sol cai de uma vez. A estrada de terra escurece. De repente, os sons dos grilos e do vento não apenas param, mas parecem deixar de existir. A ausência de estímulos esmaga seus tímpanos. Apenas uma luz fraca brilha no fim da rua principal da vila abandonada.",
+      "imageTenso": "fuga-longe.webp",
+      "ambienceTenso": "fuga.ogg",
+      "baseDescription": "A carroça para de uma vez. O cavalo refuga, os olhos brancos, e o carroceiro faz sinal para descer. Você mal pisa na terra e ele já deu meia-volta. O sol cai como se alguém tivesse soltado a corda.\n\nPrimeiro vem o zumbido. Fino, dentro da cabeça. Depois a vista fica turva, e os grilos e o vento param de existir.\n\nNo horizonte sobra uma coisa só: uma casa abandonada no fim do quarteirão, a única com a tocha acesa. Em volta dela não há escuro. Há falta.\n\nVocê não decide correr. Suas pernas começam sozinhas, como se algo dentro de você implorasse: chega naquela casa. Chega logo.\n\nO nada está vindo.",
       "variants": [
         {
           "when": {
             "partySize": "==2"
           },
-          "text": "No escuro, você sente o ombro do Muro encostar no seu, e os dedos da Mecânica agarrando a manga da sua jaqueta. Ninguém fala nada. Ninguém precisa.",
+          "text": "O Muro corre do seu lado esquerdo. A Mecânica, do direito. Ninguém perguntou por quê.",
           "mode": "append"
         },
         {
@@ -1165,7 +1413,7 @@
             "partySize": "==1",
             "inParty": "muro"
           },
-          "text": "O Muro se coloca entre você e a escuridão, como se ela pudesse ser empurrada.",
+          "text": "O Muro corre meio passo atrás de você, entre as suas costas e o que vem vindo.",
           "mode": "append"
         },
         {
@@ -1173,14 +1421,14 @@
             "partySize": "==1",
             "inParty": "mecanica"
           },
-          "text": "A Mecânica acende o isqueiro. A chama está lá, mas não ilumina nada ao redor. Ela fecha o isqueiro devagar.",
+          "text": "A Mecânica acende o isqueiro sem parar de correr. A chama está lá, mas não ilumina nada em volta. Ela joga o isqueiro fora.",
           "mode": "append"
         },
         {
           "when": {
             "partySize": "==0"
           },
-          "text": "Você está sozinho. Pela primeira vez, isso pesa mais do que o escuro.",
+          "text": "Você está sozinho. Só há um par de passos na terra, e você torce para continuar assim.",
           "mode": "append"
         }
       ],
@@ -1189,16 +1437,18 @@
       "options": [
         {
           "id": "A",
-          "text": "Segurar a mão do Muro.",
+          "text": "Agarrar a mão do Muro e correr.",
           "requires": {
             "inParty": "muro"
           },
-          "stay": true,
+          "nextId": "cap1_fuga_som",
           "effects": {
             "set": [
               "segurou_maos_na_descida"
             ],
             "sanity": 5,
+            "stamina": -10,
+            "chase": -1,
             "rel": {
               "muro": {
                 "afeto": 5
@@ -1209,59 +1459,1188 @@
         },
         {
           "id": "D",
-          "text": "Segurar a mão da Mecânica.",
+          "text": "Agarrar a mão da Mecânica e correr.",
           "requires": {
             "inParty": "mecanica"
           },
-          "stay": true,
+          "nextId": "cap1_fuga_som",
           "effects": {
             "set": [
               "segurou_maos_na_descida"
             ],
             "sanity": 5,
+            "stamina": -10,
+            "chase": -1,
             "rel": {
               "mecanica": {
                 "afeto": 5
               }
             }
           },
-          "result": "Ela não diz nada, não faz piada. Só entrelaça os dedos nos seus e não solta."
+          "result": "Ela não faz piada. Só entrelaça os dedos nos seus e corre."
         },
         {
           "id": "B",
-          "text": "Reler a carta à luz que ainda resta.",
+          "text": "Correr dizendo em voz alta as palavras da carta.",
           "requires": {
             "hasItem": "Carta da Tia Maria"
           },
-          "stay": true,
+          "nextId": "cap1_fuga_som",
           "effects": {
             "set": [
               "releu_carta_na_descida"
             ],
-            "sanity": 5
+            "stamina": -10
           },
-          "result": "As letras estão lá, todas. Ler em voz alta, mesmo baixinho, faz o silêncio recuar um passo."
+          "check": {
+            "stat": "intelligence",
+            "dc": 20,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1,
+                  "sanity": 5
+                },
+                "result": "Você sabe a carta de cor. As palavras saem picadas pelo fôlego, e o silêncio atrás de você recua um passo, como quem escuta."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "Você sabe a carta quase de cor. Falta uma linha, e você queima ar procurando. O silêncio escuta mesmo assim."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1
+                },
+                "result": "As palavras se embaralham com a respiração. Você perde o fio, e perde tempo tentando achar."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Você diz a carta inteira. Só no fim percebe que a sua boca se mexeu e nenhuma das palavras existia."
+              }
+            }
+          }
         },
         {
           "id": "C",
-          "text": "Dar o primeiro passo na escuridão em direção à vila. (Fim do Capítulo 1)",
-          "nextId": "cap2_start"
+          "text": "Correr com tudo o que você tem.",
+          "nextId": "cap1_fuga_som",
+          "effects": {
+            "stamina": -20
+          },
+          "check": {
+            "stat": "agility",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "stat": {
+                    "stamina": "<30"
+                  }
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1
+                },
+                "result": "A estrada vira rua debaixo dos seus pés. Por alguns segundos só existe a tocha."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "A estrada vira rua debaixo dos seus pés, mas o ar entra rasgando. Você não vai aguentar muitas dessas."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1,
+                  "hp": -2
+                },
+                "result": "Você pede mais das pernas e elas não têm. O chão sobe de repente. Você rala as mãos e levanta sem saber como. O que vem atrás usou cada segundo."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Você corre. Demora a perceber que a tocha não chega mais perto, e que a estrada debaixo dos seus pés é sempre o mesmo palmo de terra."
+              }
+            }
+          }
+        },
+        {
+          "id": "E",
+          "text": "Segurar um ritmo que dê para manter até a casa.",
+          "nextId": "cap1_fuga_som",
+          "effects": {
+            "stamina": -10,
+            "chase": -1
+          },
+          "result": "Você acha um ritmo. O zumbido também.",
+          "requires": {
+            "lacksItem": "Carta da Tia Maria",
+            "partySize": "==0"
+          }
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O ambiente suprime a ação. Tentar usar lanternas resulta na luz sendo 'engolida' pela escuridão. O jogador não pode voltar; o cavalo fugiu.",
+      "fourthOptionConstraints": "Cena de FUGA: o jogador corre para a casa da tocha com algo vindo atrás. Só aprove ações rápidas, feitas correndo. Nada detém a ameaça de vez; no máximo ela hesita. Luz, tiro e grito são engolidos. NÃO narre a chegada à casa.",
       "freeActionContext": {
         "hiddenItems": [],
         "possibleActions": [
           "dar as mãos ao companheiro",
-          "respirar fundo",
-          "caminhar para frente"
+          "respirar fundo correndo",
+          "correr em zigue-zague"
         ],
         "forbiddenActions": [
           "voltar para o posto",
-          "fazer barulho alto"
+          "alcançar a carroça",
+          "lutar contra o que vem atrás"
         ],
-        "environmentDetails": "Escuridão opressiva. O conceito de som e eco não funciona mais. O peso existencial drena a Sanidade gradualmente."
+        "environmentDetails": "Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
+      },
+      "chase": {
+        "start": 1
+      }
+    },
+    "cap1_fuga_som": {
+      "id": "cap1_fuga_som",
+      "location": "Rua da Vila - A Fuga",
+      "image": "fuga-longe.webp",
+      "imageTenso": "fuga-longe.webp",
+      "baseDescription": "Seus passos param de fazer barulho.\n\nVocê continua correndo, sente a pedra bater na sola, mas a rua não responde. Nem a sua respiração. O zumbido também acabou, e a falta dele é pior.\n\nA tocha queima lá na frente, muda.",
+      "variants": [
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "O Muro está gritando alguma coisa. A Mecânica também. Você vê as bocas abrindo e fechando.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "muro"
+          },
+          "text": "O Muro grita alguma coisa para você. Você só vê a boca dele abrindo e fechando.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica grita alguma coisa para você. Você só vê a boca dela abrindo e fechando.",
+          "mode": "append"
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "chase": {},
+      "options": [
+        {
+          "id": "A",
+          "text": "Olhar para trás.",
+          "nextId": "cap1_fuga_mochila",
+          "effects": {
+            "set": [
+              "viu_o_nada"
+            ],
+            "sanity": -5,
+            "stamina": -5,
+            "chase": -1
+          },
+          "result": "Não há nada para ver, e esse é o problema. A carroça sumiu, e a estrada depois dela. Um portão some aos pedaços, com calma, como quem lê. Ele para em cada coisa antes de apagar. Você entende: enquanto tem o que apagar, ele demora."
+        },
+        {
+          "id": "B",
+          "text": "Seguir a Mecânica pelo beco entre as casas.",
+          "requires": {
+            "inParty": "mecanica"
+          },
+          "nextId": "cap1_fuga_mochila",
+          "effects": {
+            "stamina": -10
+          },
+          "check": {
+            "stat": "agility",
+            "dc": 16,
+            "who": "mecanica",
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1,
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 5
+                    }
+                  }
+                },
+                "result": "Ela aponta com o queixo e some entre dois muros. Você vai atrás. Um varal, um tanque, um quintal sem dono, e a rua de novo, mais perto da tocha."
+              },
+              "preco": {
+                "effects": {
+                  "hp": -3
+                },
+                "result": "Ela acha a passagem, mas o muro do fundo é mais alto do que parecia. Vocês pulam e caem de mau jeito do outro lado."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1
+                },
+                "result": "O beco não tem saída. Ela bate na parede com a mão aberta, sem som nenhum, e vocês voltam por onde vieram."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Vocês entram no beco. Ele continua. Continua. Quando a Mecânica olha para trás, a entrada nunca esteve lá."
+              }
+            }
+          }
+        },
+        {
+          "id": "C",
+          "text": "Correr com tudo o que você tem.",
+          "nextId": "cap1_fuga_mochila",
+          "effects": {
+            "stamina": -20
+          },
+          "check": {
+            "stat": "agility",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "stat": {
+                    "stamina": "<30"
+                  }
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1
+                },
+                "result": "Sem som, a corrida parece de outra pessoa. Você só acredita nela porque a casa cresce."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "A casa cresce. O seu peito dói num silêncio completo, como dor de outra pessoa."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1,
+                  "hp": -2
+                },
+                "result": "Você pede mais das pernas e elas não têm. O chão sobe de repente. Você rala as mãos e levanta sem saber como. O que vem atrás usou cada segundo."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Você corre sem ouvir os passos. Depois sem sentir os passos. Quando olha para baixo, demora a achar os pés."
+              }
+            }
+          }
+        },
+        {
+          "id": "D",
+          "text": "Segurar um ritmo que dê para manter até a casa.",
+          "nextId": "cap1_fuga_mochila",
+          "effects": {
+            "stamina": -10,
+            "chase": -1
+          },
+          "result": "Você conta os passos que não ouve. Perde a conta no quarenta."
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena de FUGA: o jogador corre para a casa da tocha com algo vindo atrás. Só aprove ações rápidas, feitas correndo. Nada detém a ameaça de vez; no máximo ela hesita. Luz, tiro e grito são engolidos. NÃO narre a chegada à casa.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "olhar para trás",
+          "fazer sinais com as mãos"
+        ],
+        "forbiddenActions": [
+          "voltar para o posto",
+          "lutar contra o que vem atrás",
+          "parar para conversar"
+        ],
+        "environmentDetails": "O som deixou de existir por completo: ninguém ouve ninguém. Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
+      }
+    },
+    "cap1_fuga_mochila": {
+      "id": "cap1_fuga_mochila",
+      "location": "Rua da Vila - A Fuga",
+      "image": "fuga-meio.webp",
+      "ambience": "fuga.ogg",
+      "imageTenso": "fuga-meio.webp",
+      "ambienceTenso": "fuga.ogg",
+      "baseDescription": "O som volta de uma vez, e com ele o zumbido.\n\nA mochila está leve demais. Você passa a mão por trás e o fundo não está gasto nem rasgado. Só não está. Ele já chegou nas suas coisas.",
+      "variants": [
+        {
+          "when": {
+            "any": [
+              {
+                "flag": "viu_o_nada"
+              },
+              {
+                "flag": "vendedor_avisou"
+              }
+            ]
+          },
+          "text": "Ele para em cada coisa antes de apagar. Você ainda tem coisas.",
+          "mode": "append"
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "chase": {},
+      "options": [
+        {
+          "id": "A",
+          "text": "Jogar o dinheiro para trás, nota por nota.",
+          "requires": {
+            "hasItem": "300 Cruzeiros Reais",
+            "any": [
+              {
+                "flag": "viu_o_nada"
+              },
+              {
+                "flag": "vendedor_avisou"
+              }
+            ]
+          },
+          "lockedHint": "Você não sabe o que faria aquilo parar, ou não tem o que jogar.",
+          "nextId": "cap1_fuga_nome",
+          "effects": {
+            "removeItem": [
+              "300 Cruzeiros Reais"
+            ],
+            "stamina": -5,
+            "chase": 1
+          },
+          "result": "As notas se abrem no ar. Uma por uma, perdem o número, depois a cor, depois o papel. Ele não pula nenhuma. Você ganha a rua inteira."
+        },
+        {
+          "id": "B",
+          "text": "Deixar o Muro puxar você pelo braço.",
+          "requires": {
+            "inParty": "muro"
+          },
+          "nextId": "cap1_fuga_nome",
+          "check": {
+            "stat": "strength",
+            "dc": 16,
+            "who": "muro",
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1,
+                  "rel": {
+                    "muro": {
+                      "confianca": 5
+                    }
+                  }
+                },
+                "result": "MURO: 'Só não solta.' Ele corre pelos dois. A casa chega mais perto a cada tranco."
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "muro_exausto"
+                  ],
+                  "rel": {
+                    "muro": {
+                      "confianca": 5
+                    }
+                  }
+                },
+                "result": "MURO: 'Só não solta.' Ele corre pelos dois, e a respiração dele vai virando um chiado."
+              },
+              "falha": {
+                "effects": {
+                  "set": [
+                    "muro_exausto"
+                  ],
+                  "chase": -1
+                },
+                "result": "O joelho da cicatriz falha. Vocês vão ao chão juntos, e ele levanta primeiro para levantar você."
+              },
+              "apagado": {
+                "effects": {
+                  "set": [
+                    "muro_exausto"
+                  ],
+                  "chase": -4
+                },
+                "result": "Ele puxa. Você sente a mão dele fechada no seu braço, a força toda, e mais nada. Vocês dois estão parados."
+              }
+            }
+          }
+        },
+        {
+          "id": "F",
+          "text": "Atirar no que vem atrás.",
+          "requires": {
+            "hasItem": "Revólver .38 raspado (6 balas)"
+          },
+          "nextId": "cap1_fuga_nome",
+          "effects": {
+            "set": [
+              "atirou_no_nada"
+            ],
+            "sanity": -5,
+            "stamina": -5,
+            "chase": -1
+          },
+          "result": "O coice sobe até o ombro. O clarão, não. A bala sai do cano e não chega a lugar nenhum, porque lá não tem lugar."
+        },
+        {
+          "id": "C",
+          "text": "Correr com tudo o que você tem.",
+          "nextId": "cap1_fuga_nome",
+          "effects": {
+            "stamina": -20
+          },
+          "check": {
+            "stat": "agility",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "stat": {
+                    "stamina": "<30"
+                  }
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1
+                },
+                "result": "Você joga o peso do corpo para a frente e deixa as pernas correrem atrás."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "Você ganha a rua e paga com o que restava do ar."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1,
+                  "hp": -2
+                },
+                "result": "Você pede mais das pernas e elas não têm. O chão sobe de repente. Você rala as mãos e levanta sem saber como. O que vem atrás usou cada segundo."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Você joga o peso do corpo para a frente, e por um instante não há frente."
+              }
+            }
+          }
+        },
+        {
+          "id": "D",
+          "text": "Segurar um ritmo que dê para manter até a casa.",
+          "nextId": "cap1_fuga_nome",
+          "effects": {
+            "stamina": -10,
+            "chase": -1
+          },
+          "result": "Você aperta a mochila contra o peito e mantém o passo.",
+          "requires": {
+            "notInParty": "muro"
+          }
+        },
+        {
+          "id": "E",
+          "text": "Largar a carta da Tia Maria para trás.",
+          "hidden": true,
+          "requires": {
+            "hasItem": "Carta da Tia Maria"
+          },
+          "nextId": "cap1_fuga_nome",
+          "effects": {
+            "set": [
+              "largou_a_carta_na_fuga"
+            ],
+            "removeItem": [
+              "Carta da Tia Maria"
+            ],
+            "sanity": -5,
+            "chase": 2
+          },
+          "result": "Ele para. Para de verdade. Lê a carta inteira, linha por linha, e quando chega em 'terá que temer nada' demora mais do que em todo o resto."
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena de FUGA: o jogador corre para a casa da tocha com algo vindo atrás. Só aprove ações rápidas, feitas correndo. Nada detém a ameaça de vez; no máximo ela hesita. Luz, tiro e grito são engolidos. NÃO narre a chegada à casa.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "jogar um objeto para trás",
+          "proteger a mochila"
+        ],
+        "forbiddenActions": [
+          "voltar para o posto",
+          "lutar contra o que vem atrás",
+          "parar para conversar"
+        ],
+        "environmentDetails": "Os objetos do jogador começam a ser apagados. O que vem atrás demora em cada coisa antes de apagar. Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
+      }
+    },
+    "cap1_fuga_nome": {
+      "id": "cap1_fuga_nome",
+      "location": "Rua da Vila - A Fuga",
+      "image": "fuga-meio.webp",
+      "ambience": "fuga.ogg",
+      "imageTenso": "fuga-meio.webp",
+      "ambienceTenso": "fuga.ogg",
+      "baseDescription": "Falta pouco. Dá para ver a porta.",
+      "variants": [
+        {
+          "when": {
+            "inParty": "mecanica"
+          },
+          "text": "Falta pouco. Dá para ver a porta.\n\nA Mecânica está parada no meio da rua. O rosto dela alisou, sem medo e sem pressa. Ela não pisca. Você abre a boca para chamar, e o apelido não vem. É como se nunca tivesse tido um.\n\nMas ela tem um nome de verdade."
+        },
+        {
+          "when": {
+            "inParty": "muro"
+          },
+          "text": "Falta pouco. Dá para ver a porta.\n\nO Muro está parado no meio da rua. O rosto dele alisou, sem medo e sem pressa. Ele não pisca. Você abre a boca para chamar, e o apelido não vem. É como se nunca tivesse tido um.\n\nMas ele tem um nome de verdade."
+        },
+        {
+          "when": {
+            "partySize": "==0"
+          },
+          "text": "Falta pouco. Dá para ver a porta.\n\nVocê tenta pensar no que vai fazer quando chegar, e percebe que a frase está sem dono. Quem vai chegar? Você procura o seu nome e acha só o lugar onde ele ficava."
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "chase": {},
+      "options": [
+        {
+          "id": "A",
+          "text": "Parar e chamar pelo nome: \"Débora!\"",
+          "nextId": "cap1_fuga_porta",
+          "effects": {
+            "set": [
+              "chamou_mecanica_pelo_nome"
+            ],
+            "stamina": -10,
+            "rel": {
+              "mecanica": {
+                "confianca": 10,
+                "afeto": 5
+              }
+            }
+          },
+          "outcomes": [
+            {
+              "when": {
+                "flag": "segurou_maos_na_descida"
+              },
+              "result": "A mão dela ainda sabe o caminho da sua. O nome termina o serviço. DÉBORA: 'Eu tava... eu tava aqui o tempo todo?'"
+            },
+            {
+              "effects": {
+                "chase": -1
+              },
+              "result": "Você volta três passos, os piores da sua vida, e grita o nome até ele fazer sentido. Ela pisca. DÉBORA: 'Não para. Não para, corre!'"
+            }
+          ],
+          "requires": {
+            "inParty": "mecanica"
+          }
+        },
+        {
+          "id": "B",
+          "text": "Parar e chamar pelo nome: \"Renan!\"",
+          "nextId": "cap1_fuga_porta",
+          "effects": {
+            "set": [
+              "chamou_muro_pelo_nome"
+            ],
+            "stamina": -10,
+            "rel": {
+              "muro": {
+                "confianca": 10,
+                "afeto": 5
+              }
+            }
+          },
+          "outcomes": [
+            {
+              "when": {
+                "flag": "segurou_maos_na_descida"
+              },
+              "result": "A mão dele ainda sabe o caminho da sua. O nome termina o serviço. Ele olha para você como quem acorda. MURO: 'Fala de novo.'"
+            },
+            {
+              "effects": {
+                "chase": -1
+              },
+              "result": "Você volta três passos, os piores da sua vida, e grita o nome até ele fazer sentido. Ele respira fundo, como quem sai da água, e volta a correr."
+            }
+          ],
+          "requires": {
+            "inParty": "muro",
+            "notInParty": "mecanica"
+          }
+        },
+        {
+          "id": "E",
+          "text": "Mandar o Muro buscar a Mecânica.",
+          "requires": {
+            "inParty": "muro",
+            "any": [
+              {
+                "inParty": "mecanica"
+              }
+            ]
+          },
+          "nextId": "cap1_fuga_porta",
+          "effects": {
+            "stamina": -5,
+            "rel": {
+              "muro": {
+                "confianca": 5
+              },
+              "mecanica": {
+                "afeto": 5
+              }
+            }
+          },
+          "check": {
+            "stat": "strength",
+            "dc": 16,
+            "who": "muro",
+            "mods": [
+              {
+                "when": {
+                  "flag": "muro_exausto"
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1
+                },
+                "result": "Ele nem espera você terminar. Volta, joga a Mecânica no ombro e passa por você correndo."
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "muro_exausto"
+                  ]
+                },
+                "result": "Ele volta e joga a Mecânica no ombro. Passa por você mancando, sem reclamar."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1
+                },
+                "result": "Ele demora para levantar ela do chão e demora para voltar. Quando os dois te alcançam, a rua atrás deles acabou."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Ele volta e para na frente dela. Por um tempo que você não sabe medir, os dois só se olham, com o mesmo rosto liso."
+              }
+            }
+          }
+        },
+        {
+          "id": "C",
+          "text": "Não parar.",
+          "nextId": "cap1_fuga_porta",
+          "effects": {
+            "set": [
+              "perdeu_mecanica",
+              "abandonou_mecanica"
+            ],
+            "leaveParty": [
+              "mecanica"
+            ],
+            "sanity": -15,
+            "stamina": -10,
+            "chase": 1
+          },
+          "result": "Você não para. Atrás de você há um passo a menos, e a rua fica mais longa. Você tenta lembrar o rosto dela, e consegue. Por enquanto.",
+          "requires": {
+            "inParty": "mecanica"
+          },
+          "outcomes": [
+            {
+              "when": {
+                "inParty": "muro"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "confianca": -30,
+                    "tensao": 30
+                  }
+                }
+              },
+              "result": "O Muro não diz nada. Ele viu que você viu."
+            }
+          ]
+        },
+        {
+          "id": "D",
+          "text": "Não parar.",
+          "nextId": "cap1_fuga_porta",
+          "effects": {
+            "set": [
+              "perdeu_muro",
+              "abandonou_muro"
+            ],
+            "leaveParty": [
+              "muro"
+            ],
+            "sanity": -15,
+            "stamina": -10,
+            "chase": 1
+          },
+          "result": "Você não para. Atrás de você há um passo a menos, o mais pesado. Você tenta lembrar a voz dele, e consegue. Por enquanto.",
+          "requires": {
+            "inParty": "muro",
+            "notInParty": "mecanica"
+          }
+        },
+        {
+          "id": "F",
+          "text": "Repetir o seu próprio nome, em voz alta, a cada passo.",
+          "requires": {
+            "partySize": "==0"
+          },
+          "nextId": "cap1_fuga_porta",
+          "effects": {
+            "set": [
+              "disse_o_proprio_nome"
+            ],
+            "stamina": -5
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 20,
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1
+                },
+                "result": "Na terceira vez ele soa como o nome de outra pessoa. Você diz mesmo assim. Na sexta, volta a ser seu."
+              },
+              "preco": {
+                "effects": {
+                  "sanity": -5
+                },
+                "result": "Você só acha metade dele. Agarra a metade e corre com ela na boca."
+              },
+              "falha": {
+                "effects": {
+                  "sanity": -5,
+                  "chase": -1
+                },
+                "result": "Você tenta três nomes. Todos servem. Nenhum é."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Você abre a boca para dizer quem é. Não há pergunta nenhuma do outro lado."
+              }
+            }
+          }
+        },
+        {
+          "id": "G",
+          "text": "Correr com tudo o que você tem.",
+          "nextId": "cap1_fuga_porta",
+          "requires": {
+            "partySize": "==0"
+          },
+          "effects": {
+            "stamina": -20
+          },
+          "check": {
+            "stat": "agility",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "stat": {
+                    "stamina": "<30"
+                  }
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "chase": 1
+                },
+                "result": "Você corre sem saber quem corre. Por enquanto, basta."
+              },
+              "preco": {
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "Você corre sem saber quem corre. Seja quem for, está no fim do fôlego."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1,
+                  "hp": -2
+                },
+                "result": "Você pede mais das pernas e elas não têm. O chão sobe de repente. Você rala as mãos e levanta sem saber como. O que vem atrás usou cada segundo."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Alguém corre numa rua escura. Você assiste, curioso, até lembrar que era você."
+              }
+            }
+          }
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena de FUGA: o jogador corre para a casa da tocha com algo vindo atrás. Só aprove ações rápidas, feitas correndo. Nada detém a ameaça de vez; no máximo ela hesita. Luz, tiro e grito são engolidos. NÃO narre a chegada à casa.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "chamar alguém pelo nome",
+          "puxar o companheiro pela mão"
+        ],
+        "forbiddenActions": [
+          "voltar para o posto",
+          "lutar contra o que vem atrás",
+          "parar para conversar"
+        ],
+        "environmentDetails": "A ameaça apaga nomes e pessoas. Quem está sendo apagado entra em dissociação e fica parado. Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
+      }
+    },
+    "cap1_fuga_porta": {
+      "id": "cap1_fuga_porta",
+      "location": "Casa Abandonada - A Porta",
+      "image": "fuga-porta.webp",
+      "ambience": "fuga.ogg",
+      "imageTenso": "fuga-porta.webp",
+      "ambienceTenso": "fuga.ogg",
+      "baseDescription": "A casa. De perto a madeira está podre, e a tocha queima sem gastar. O calor dela é a primeira coisa de verdade desde a carroça.\n\nA porta está aberta um palmo e emperrada. Atrás de você, o quarteirão terminou.",
+      "variants": [],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "chase": {},
+      "options": [
+        {
+          "id": "A",
+          "text": "Deixar o Muro arrombar a porta.",
+          "requires": {
+            "inParty": "muro"
+          },
+          "nextId": "cap1_casa_da_tocha",
+          "check": {
+            "stat": "strength",
+            "dc": 16,
+            "who": "muro",
+            "mods": [
+              {
+                "when": {
+                  "flag": "muro_exausto"
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "result": "Uma ombrada só. A porta abre como se tivesse medo dele."
+              },
+              "preco": {
+                "effects": {
+                  "rel": {
+                    "muro": {
+                      "confianca": 5
+                    }
+                  },
+                  "stamina": -5
+                },
+                "result": "A primeira não resolve. Na segunda a madeira cede, e o ombro dele também. Ele não diz nada."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1
+                },
+                "result": "A primeira ombrada não tem força. A segunda também não. Na terceira a madeira cede, e ele cai para dentro junto com ela."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Ele bate com tudo. A porta não faz barulho, não treme, não está lá. Ele bate de novo no mesmo lugar, e só então ela volta a existir, aberta."
+              }
+            }
+          }
+        },
+        {
+          "id": "B",
+          "text": "Dar o canivete para a Mecânica soltar a dobradiça.",
+          "requires": {
+            "hasItem": "Canivete suíço",
+            "inParty": "mecanica"
+          },
+          "nextId": "cap1_casa_da_tocha",
+          "check": {
+            "stat": "agility",
+            "dc": 12,
+            "who": "mecanica",
+            "results": {
+              "sucesso": {
+                "result": "A Mecânica tira o canivete da sua mão. Dois giros, um estalo. A porta pende e abre."
+              },
+              "preco": {
+                "effects": {
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 5
+                    }
+                  },
+                  "stamina": -5
+                },
+                "result": "A lâmina escapa e abre a palma da mão dela. MECÂNICA: 'Tô bem, tô bem.' A dobradiça solta."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1
+                },
+                "result": "O parafuso está comido de ferrugem. Ela xinga baixinho, uma vez, duas. Na terceira ele gira."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Ela gira o parafuso. Gira. Gira. Você olha a mão dela e não há canivete nenhum. Depois há de novo, e a porta está aberta."
+              }
+            }
+          }
+        },
+        {
+          "id": "E",
+          "text": "Soltar a dobradiça com o canivete.",
+          "requires": {
+            "hasItem": "Canivete suíço",
+            "notInParty": "mecanica"
+          },
+          "nextId": "cap1_casa_da_tocha",
+          "check": {
+            "stat": "intelligence",
+            "dc": 16,
+            "results": {
+              "sucesso": {
+                "result": "Você encaixa a lâmina onde a madeira está mais podre e faz força para o lado certo. A dobradiça salta."
+              },
+              "preco": {
+                "effects": {
+                  "hp": -3
+                },
+                "result": "A lâmina escapa e abre a sua mão. A dobradiça solta mesmo assim."
+              },
+              "falha": {
+                "effects": {
+                  "chase": -1
+                },
+                "result": "O parafuso está comido de ferrugem. Sua mão treme, a lâmina escapa duas vezes. Na terceira ele gira."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Você gira o parafuso. Gira. Gira. Olha a sua mão e não há canivete nenhum. Depois há de novo, e a porta está aberta."
+              }
+            }
+          }
+        },
+        {
+          "id": "C",
+          "text": "Jogar o corpo contra a porta.",
+          "nextId": "cap1_casa_da_tocha",
+          "effects": {
+            "stamina": -10
+          },
+          "check": {
+            "stat": "strength",
+            "dc": 12,
+            "results": {
+              "sucesso": {
+                "result": "O ombro estala, a madeira também. A porta abre."
+              },
+              "preco": {
+                "effects": {
+                  "hp": -4
+                },
+                "result": "Uma, duas vezes. Alguma coisa cede, e por um momento você não sabe se foi a porta ou o ombro."
+              },
+              "falha": {
+                "effects": {
+                  "hp": -4,
+                  "chase": -1
+                },
+                "result": "Uma, duas, três vezes. A porta só abre quando você já desistiu dela."
+              },
+              "apagado": {
+                "effects": {
+                  "chase": -4
+                },
+                "result": "Você se joga. Não há porta, não há batida, não há ombro. Você cai um tempo comprido demais para um palmo de vão."
+              }
+            }
+          }
+        },
+        {
+          "id": "D",
+          "text": "Arrancar a tocha da parede e encarar o que vem.",
+          "nextId": "cap1_casa_da_tocha",
+          "effects": {
+            "set": [
+              "encarou_o_nada"
+            ],
+            "sanity": -15
+          },
+          "result": "Você vira com o fogo na mão. A luz vai até certo ponto e para, reta, como numa parede. Do outro lado, alguma coisa que não está lá presta atenção em você. A porta range e abre atrás das suas costas. Você não encostou nela."
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena de FUGA: o jogador corre para a casa da tocha com algo vindo atrás. Só aprove ações rápidas, feitas correndo. Nada detém a ameaça de vez; no máximo ela hesita. Luz, tiro e grito são engolidos. NÃO narre a chegada à casa. A porta só abre pelas opções da cena.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "gritar para dentro da casa",
+          "aquecer as mãos na tocha"
+        ],
+        "forbiddenActions": [
+          "voltar para o posto",
+          "lutar contra o que vem atrás",
+          "parar para conversar"
+        ],
+        "environmentDetails": "Porta emperrada da casa abandonada, tocha acesa na parede. Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
+      }
+    },
+    "cap1_casa_da_tocha": {
+      "id": "cap1_casa_da_tocha",
+      "location": "Casa Abandonada",
+      "image": "fuga-porta.webp",
+      "ambience": "casa-da-tocha.ogg",
+      "imageTenso": "fuga-porta.webp",
+      "ambienceTenso": "casa-da-tocha.ogg",
+      "baseDescription": "A porta bate. O zumbido corta no meio.\n\nLá fora não há batida, nem passo, nem vento. A tocha continua acesa do outro lado: a luz entra por baixo da porta, uma linha fina e firme. Nada cruza a linha.",
+      "variants": [
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "Vocês três estão no chão, respirando como quem reaprende. O Muro conta em voz baixa: um, dois, três. E conta de novo.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "muro"
+          },
+          "text": "O Muro encosta as costas na porta e escorrega até o chão. A mão dele procura a sua e não solta.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica ri, um riso curto, sem graça nenhuma. MECÂNICA: 'Demência da velha. Eu falei demência.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0"
+          },
+          "text": "Você está sozinho com o som da sua respiração. Nunca gostou tanto de um barulho.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "perdeu_mecanica",
+            "notInParty": "mecanica"
+          },
+          "text": "A Mecânica não entrou. Você repete o nome dela por dentro: Débora. Débora. Enquanto repetir, ela esteve lá.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "perdeu_muro",
+            "notInParty": "muro"
+          },
+          "text": "O Muro não entrou. Você repete o nome dele por dentro: Renan. Renan. Enquanto repetir, ele esteve lá.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "encarou_o_nada"
+          },
+          "text": "A tocha voltou para a parede. Você não lembra de ter posto ela lá.",
+          "mode": "append"
+        }
+      ],
+      "onEnter": {
+        "set": [
+          "chegou_na_casa_da_tocha"
+        ],
+        "stamina": 20
+      },
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "A",
+          "text": "Recuperar o fôlego e olhar em volta. (Fim do Capítulo 1)",
+          "nextId": "cap2_start"
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "O grupo acabou de escapar e está dentro da casa abandonada. Sair agora é impossível: a porta não abre.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "olhar pela fresta da porta",
+          "cuidar dos ferimentos",
+          "conferir a mochila"
+        ],
+        "forbiddenActions": [
+          "sair da casa"
+        ],
+        "environmentDetails": "Sala vazia, chão de tábuas, cheiro de cinza. A luz da tocha entra por baixo da porta."
       }
     },
     "cap2_start": {
@@ -1277,7 +2656,7 @@
           "when": {
             "partySize": "==2"
           },
-          "text": "Vocês três entram na vila juntos.",
+          "text": "Vocês três chegaram à vila juntos.",
           "mode": "append"
         },
         {
@@ -1285,7 +2664,7 @@
             "partySize": "==1",
             "inParty": "muro"
           },
-          "text": "Você entra na vila com o Muro.",
+          "text": "Você chegou à vila com o Muro.",
           "mode": "append"
         },
         {
@@ -1293,14 +2672,14 @@
             "partySize": "==1",
             "inParty": "mecanica"
           },
-          "text": "Você entra na vila com a Mecânica.",
+          "text": "Você chegou à vila com a Mecânica.",
           "mode": "append"
         },
         {
           "when": {
             "partySize": "==0"
           },
-          "text": "Você entra na vila sozinho.",
+          "text": "Você chegou à vila sozinho.",
           "mode": "append"
         },
         {

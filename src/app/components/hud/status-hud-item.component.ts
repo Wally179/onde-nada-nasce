@@ -5,9 +5,11 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
   selector: 'app-status-hud-item',
   standalone: true,
   imports: [StatusBarsSVGComponent],
+  // encolhe junto com o grupo, para as barras não cobrirem os botões do topo
+  host: { class: 'min-w-0' },
   template: `
     <div class="flex items-end gap-2">
-    <div class="relative w-[320px] max-w-[320px] pointer-events-auto">
+    <div class="relative w-[45vw] max-w-[220px] lg:w-[320px] lg:max-w-[320px] lg:min-w-0 pointer-events-auto">
       <!-- Portrait behind SVG -->
       <div
         class="absolute overflow-hidden rounded-full z-0 bg-[#4E4A4E]"
@@ -55,7 +57,7 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
       <img
         [src]="bodySrc()"
         alt=""
-        class="h-[92px] w-auto pointer-events-none drop-shadow-md"
+        class="hidden xl:block shrink-0 h-[92px] w-auto pointer-events-none drop-shadow-md"
         style="image-rendering: pixelated"
       />
     }

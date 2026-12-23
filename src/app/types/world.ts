@@ -3,8 +3,21 @@
  * Mantido sem dependências do Angular para o motor (engine/story-engine.ts) ser testável em Node.
  */
 
+import type { DiceStat, RollTier } from '../engine/dice';
+
 export type RelAxis = 'confianca' | 'afeto' | 'tensao';
 export type Relationship = Record<RelAxis, number>;
+
+/** Fuga em andamento: o Nada vem atrás e o grupo corre. */
+export type ChaseState = {
+  /** Passos entre o grupo e o Nada; em 0 ele alcança. */
+  distance: number;
+  /** Sanidade que o jogador já perdeu desde que a fuga começou. */
+  sanityLost: number;
+};
+
+/** O que um companheiro já perdeu (o máximo dele está no perfil do NPC). */
+export type CompanionHarm = { hp: number; sanity: number };
 
 export type WorldState = {
   /** Fatos que aconteceram: "mostrou_carta_trio", "ligou_pro_irmao"... */
@@ -17,6 +30,10 @@ export type WorldState = {
   visited: string[];
   /** Opções de uso único já escolhidas ("nodeId:optionId"). */
   usedOptions: string[];
+  /** null fora de uma fuga. */
+  chase: ChaseState | null;
+  /** Ferimentos dos companheiros, por id. */
+  companionHarm: Record<string, CompanionHarm>;
 };
 
 export type StatKey = 'hp' | 'sanity' | 'stamina' | 'strength' | 'agility' | 'intelligence' | 'charisma';
@@ -54,9 +71,12 @@ export type Effects = {
   leaveParty?: string[];
   addItem?: string[];
   removeItem?: string[];
+  hp?: number;
   sanity?: number;
   stamina?: number;
   tokens?: number;
+  /** Numa fuga: quantos passos o Nada se afasta (positivo) ou se aproxima (negativo). */
+  chase?: number;
 };
 
 /** Variação de texto de uma cena: substitui a descrição base ou é acrescentada a ela. */
@@ -82,4 +102,19 @@ export type OptionOutcome = {
   effects?: Effects;
   result?: string;
   nextId?: string;
+};
+
+/**
+ * Opção com risco: rola um d20 + atributo contra a dificuldade (12 arriscado, 16 difícil, 20 desesperador).
+ * Os `effects`/`result` da opção valem sempre; depois soma-se o resultado que o dado deu.
+ */
+export type OptionCheck = {
+  stat: DiceStat;
+  dc: number;
+  /** Id do companheiro que age; sem isto, quem rola é o jogador. */
+  who?: string;
+  /** Ajustes na dificuldade conforme o estado (positivo = mais difícil). */
+  mods?: { when: Condition; dc: number }[];
+  /** Um resultado por desfecho; numa lista, vale o primeiro cuja condição bater. */
+  results: Record<RollTier, OptionOutcome | OptionOutcome[]>;
 };

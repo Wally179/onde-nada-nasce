@@ -32,6 +32,11 @@ python3 -I $T/scenes/vila.py      $A/vila.png      $TMP/vila-tenso      --clima 
 python3 -I $T/scenes/delegacia.py $A/delegacia.png $TMP/delegacia
 python3 -I $T/scenes/delegacia.py $A/delegacia.png $TMP/delegacia-tenso --clima tenso
 cp $TMP/estrada-de-terra.webp $TMP/estrada-de-terra-tenso.webp $TMP/vila.webp $TMP/vila-tenso.webp $TMP/delegacia.webp $TMP/delegacia-tenso.webp $LOC/
+# fuga (fim do capítulo 1): a mesma rua, só com a casa abandonada e a tocha
+for e in longe meio porta; do
+  python3 -I $T/scenes/fuga.py $A/vila.png $TMP/fuga-$e --etapa $e
+  cp $TMP/fuga-$e.webp $LOC/
+done
 # abertura: a casa da tia-avó na beira do rio (fundo dos slides sobre a Maria)
 python3 -I $T/scenes/casa_do_rio.py art/cenas/antigravity/casa-do-rio.png $TMP/casa-do-rio --clima normal
 mkdir -p public/assets/cutscene && cp $TMP/casa-do-rio.webp public/assets/cutscene/
@@ -51,6 +56,9 @@ python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete       --preset rodoviaria 
 python3 -I $T/audio/ambiente.py $TMP/rodoviaria-tiete-tenso --preset rodoviaria --hora dia --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/estrada         --preset estrada   --clima normal
 python3 -I $T/audio/ambiente.py $TMP/estrada-tenso   --preset estrada   --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/fuga            --preset fuga      --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/casa-da-tocha   --preset casa_tocha --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/dado-tensao     --preset dado      --clima tenso --seconds 8
 python3 -I $T/audio/ambiente.py $TMP/vila            --preset vila      --clima normal
 python3 -I $T/audio/ambiente.py $TMP/vila-tenso      --preset vila      --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/delegacia       --preset delegacia --hora dia --clima normal

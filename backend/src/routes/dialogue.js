@@ -2,6 +2,8 @@ const express = require('express');
 const { callGemini } = require('./freeAction');
 const { memoryText } = require('../memoryPrompt');
 
+const { TALK_RULES, sanitizeTalkTest, talkResultText } = require('../diceTest');
+
 const router = express.Router();
 
 const MAX_MESSAGE_CHARS = 600;
@@ -32,8 +34,11 @@ REGRAS:
    - tensao: sobe com provocação, pressão, tomar partido contra ele; cai com pedido de desculpas e acalmar os ânimos.
    Papo comum muda pouco ou nada (0). Reserve ±3 para falas marcantes. Um personagem pode gostar do que outro detestou.
 
+${TALK_RULES}
+
 Responda EXCLUSIVAMENTE com um objeto JSON válido:
 {
+  "test": { "kind": "mentir|convencer|intimidar", "risk": "arriscado|dificil|desesperador" } ou null,
   "replies": [ { "npcId": "id do personagem", "reply": "a fala dele" } ],
   "relChanges": { "id do personagem": { "confianca": 0, "afeto": 0, "tensao": 0 } },
   "summaries": { "id do personagem": "resumo atualizado, em até 6 frases, em terceira pessoa (ex.: 'O jogador agradeceu ao Muro por ir junto; o Muro desconversou, mas ficou tocado.'), de tudo o que este personagem já conversou e viu com o jogador; junte o resumo anterior com o que aconteceu agora, sem perder nada importante" },
@@ -146,6 +151,8 @@ ${profileText(profiles[id], id)}
 
 ${memoryText(memories[id], names[id] || id, names)}`).join('\n\n');
 
+  const diceText = talkResultText(body.diceResult);
+
   const userPrompt = `PERSONAGENS NA CONVERSA (${npcIds.length > 1 ? 'conversa em grupo' : 'conversa a sós'}):
 ${participants}
 
@@ -163,6 +170,7 @@ ${gameContext?.worldSummary || 'Sem registros.'}
 
 O JOGADOR DIZ AGORA: "${message.slice(0, MAX_MESSAGE_CHARS)}"
 
+${diceText ? `\n${diceText}\n` : ''}
 Responda APENAS com o JSON especificado. Use só estes ids: ${npcIds.join(', ')}.`;
 
   let result;
@@ -174,6 +182,9 @@ Responda APENAS com o JSON especificado. Use só estes ids: ${npcIds.join(', ')}
     } catch (parseErr) {
       console.error('[dialogue] Resposta não é JSON:', text);
     }
+    // Uma tentativa de mentir, convencer ou intimidar espera o dado antes de alguém responder
+    const test = diceText ? null : sanitizeTalkTest(parsed?.test);
+    if (test) return res.json({ test, replies: [] });
     result = sanitize(parsed, npcIds);
   } catch (err) {
     console.error('[dialogue] Erro:', err);

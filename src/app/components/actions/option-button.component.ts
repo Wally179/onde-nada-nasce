@@ -7,6 +7,8 @@ export type DisplayOption = {
   text: string;
   locked: boolean;
   hint?: string;
+  /** Teste de dado que a opção pede, já em texto. */
+  check?: string;
 };
 
 @Component({
@@ -22,6 +24,9 @@ export type DisplayOption = {
       <span class="text-terminal-green font-bold">[{{ option().label }}]</span>
       <span class="flex-1">
         {{ option().text }}
+        @if (option().check && !option().locked) {
+          <span class="block normal-case text-[11px] text-[#c9a45c] mt-0.5">{{ option().check }}</span>
+        }
         @if (option().locked && option().hint) {
           <span class="block normal-case text-[11px] text-gray-500 mt-0.5">{{ option().hint }}</span>
         }

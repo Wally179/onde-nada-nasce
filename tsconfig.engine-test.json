@@ -8,5 +8,5 @@
     "types": ["node"],
     "noEmit": false
   },
-  "include": ["src/app/engine/**/*.ts", "src/app/types/**/*.ts", "src/app/data/items.ts"]
+  "include": ["src/app/engine/**/*.ts", "src/app/types/**/*.ts", "src/app/data/items.ts", "src/app/data/npcProfiles.ts"]
 }

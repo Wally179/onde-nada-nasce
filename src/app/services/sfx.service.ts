@@ -5,7 +5,9 @@ import { SettingsService } from './settings.service';
 export type SfxName =
   | 'carta-abrir' | 'papel' | 'tecla' | 'transicao' | 'clique'
   | 'ficha' | 'ziper' | 'item' | 'sanidade' | 'dano' | 'respiracao'
-  | 'sussurro-esq' | 'sussurro-dir';
+  | 'sussurro-esq' | 'sussurro-dir'
+  | 'dado-arremesso' | 'dado-mesa-1' | 'dado-mesa-2' | 'dado-mesa-3' | 'dado-parede'
+  | 'dado-sucesso' | 'dado-vinte' | 'dado-preco' | 'dado-falha' | 'dado-apagado';
 
 const SFX_DIR = '/assets/audio/sfx/';
 
@@ -20,14 +22,23 @@ export class SfxService {
 
   play(name: SfxName, volume = 1): void {
     if (typeof Audio === 'undefined') return;
-    let base = this.cache.get(name);
-    if (!base) {
-      base = new Audio(SFX_DIR + name + '.ogg');
-      base.preload = 'auto';
-      this.cache.set(name, base);
-    }
-    const a = base.cloneNode(true) as HTMLAudioElement;
+    const a = this.load(name).cloneNode(true) as HTMLAudioElement;
     a.volume = Math.min(1, Math.max(0, this.settings.sfxVolume() * volume));
     a.play().catch(() => {}); // antes do primeiro clique o navegador pode recusar; tudo bem
+  }
+
+  /** Carrega antes de precisar: a batida do dado não pode chegar atrasada em relação à imagem. */
+  preload(names: SfxName[]): void {
+    if (typeof Audio === 'undefined') return;
+    names.forEach(name => this.load(name).load());
+  }
+
+  private load(name: SfxName): HTMLAudioElement {
+    const cached = this.cache.get(name);
+    if (cached) return cached;
+    const audio = new Audio(SFX_DIR + name + '.ogg');
+    audio.preload = 'auto';
+    this.cache.set(name, audio);
+    return audio;
   }
 }

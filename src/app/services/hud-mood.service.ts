@@ -63,6 +63,7 @@ export class HudMoodService {
   readonly expression = computed<HudExpression>(() => {
     const r = this.reacao();
     if (r) return r;
+    if (this.node()?.chase) return this.game.stats().stamina <= 25 ? 'cansado' : 'medo';
     if (this.node()?.combate) return 'combate';
     const { sanity, stamina } = this.game.stats();
     const hp = this.game.hpPercent();

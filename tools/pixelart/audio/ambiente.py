@@ -41,6 +41,15 @@ PRESETS = {
     "estrada": dict(wind=0.7, gust=0.8, whistle=0.35, hum=0.0, crickets=0.5,
                     drone=("F1", "C2", "Ab2"), bells=("F4", "Ab4", "C5", "Db5"), bell_every=8.0,
                     music=0.4, seed=33),
+    # fuga na rua da vila: sem vento nem grilos, zumbido no ouvido, coração disparado, drone que aperta
+    "fuga": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.0, crickets=0.0, ringing=0.5, heart=0.9,
+                 drone=("D1", "A1", "Eb2"), bells=("Eb5",), bell_every=99.0, music=0.35, seed=666),
+    # o d20 rolando: coração, zumbido fino e um drone apertado que não resolve (toca por cima da cena abafada)
+    "dado": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.0, crickets=0.0, ringing=0.3, heart=0.7,
+                 drone=("A1", "Bb1", "E2"), bells=("Bb5",), bell_every=99.0, music=0.5, seed=20),
+    # dentro da casa da tocha: fogo baixo do outro lado da porta, madeira que estala; lá fora não há som nenhum
+    "casa_tocha": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.0, crickets=0.0, fire=0.6, creak=0.5,
+                       drone=("D1", "A1", "F2"), bells=("D4", "A3", "F4"), bell_every=11.0, music=0.3, seed=1932),
     # vila da tia Maria à noite: vento fraco entre as casas, poucos grilos, drone menor e sinos lentos
     "vila": dict(wind=0.35, gust=0.5, whistle=0.15, hum=0.0, crickets=0.25,
                  drone=("D1", "A1", "F2"), bells=("D4", "F4", "A4", "Eb5"), bell_every=7.0,
@@ -228,11 +237,45 @@ def render(p, seconds):
         L[0] += (flow + bub * 0.25) * p["river"]
         L[1] += (np.roll(flow, SR // 7) + np.roll(bub, SR // 11) * 0.25) * p["river"]
 
+    # ---- fogo: sopro grave que ondula + estalinhos secos espalhados
+    if p.get("fire"):
+        sopro = looped_noise(n, rng, butter(2, [60, 420], "band", fs=SR, output="sos"))
+        sopro = sopro / (np.abs(sopro).max() + 1e-9) * (0.5 + 0.5 * periodic_env(t, seconds, rng, (5, 9, 14)))
+        estalos = np.zeros(n)
+        for _ in range(int(seconds * 5)):
+            c = int(rng.uniform(0, n)); d = int(rng.uniform(0.004, 0.02) * SR)
+            estalos[(c + np.arange(d)) % n] += rng.standard_normal(d) * np.exp(-np.arange(d) / d * 5) * rng.uniform(0.1, 1) ** 2
+        estalos /= np.abs(estalos).max() + 1e-9
+        L[0] += (sopro * 0.5 + estalos * 0.14) * p["fire"]
+        L[1] += (np.roll(sopro, SR // 9) * 0.5 + estalos * 0.1) * p["fire"]
+    # ---- madeira velha: rangidos raros, graves, feitos de pulsos que desaceleram
+    if p.get("creak"):
+        for k in range(int(seconds // 8)):
+            d = int(rng.uniform(0.5, 0.9) * SR); tt = np.arange(d) / SR
+            pulso = np.sin(2 * np.pi * np.cumsum(np.linspace(55, 24, d)) / SR) > 0.93
+            rang = sosfilt(butter(2, [250, 1100], "band", fs=SR, output="sos"), pulso.astype(float)) * np.hanning(d)
+            idx = (int((k * 8 + rng.uniform(1.5, 6)) * SR) + np.arange(d)) % n
+            lado = rng.uniform(0.25, 0.75)
+            rang = rang / (np.abs(rang).max() + 1e-9) * p["creak"] * rng.uniform(0.2, 0.5)
+            L[0, idx] += rang * lado; L[1, idx] += rang * (1 - lado)
+
     # ---- zumbido elétrico (lâmpada fluorescente / TV)
     if p["hum"]:
         hum = sum(np.sin(2 * np.pi * 60 * k * t) / k ** 1.5 for k in (1, 2, 3, 4))
         hum *= 0.7 + 0.3 * np.sin(2 * np.pi * t * 4 / seconds) ** 2
         L += hum / 2 * p["hum"] * 0.5
+
+    # ---- zumbido no ouvido (acúfeno): dois tons agudos quase iguais que batem entre si
+    if p.get("ringing"):
+        f0 = round(3150 * seconds) / seconds
+        sw = 0.6 + 0.4 * np.sin(2 * np.pi * t * 3 / seconds)
+        L[0] += np.sin(2 * np.pi * f0 * t) * sw * p["ringing"] * 0.10
+        L[1] += np.sin(2 * np.pi * (f0 + 6 / seconds) * t) * sw * p["ringing"] * 0.10
+    # ---- coração disparado: tum-tum a 2 por segundo
+    if p.get("heart"):
+        ph = (t * 2) % 1
+        beat = np.sin(2 * np.pi * 52 * t) * (np.exp(-((ph - 0.2) / 0.06) ** 2) + 0.6 * np.exp(-((ph - 0.45) / 0.05) ** 2))
+        L += beat * p["heart"] * 0.6
 
     # ---- TV: chiado agudo + "noticiário" abafado (ruído de voz com sílabas, sem palavras)
     if p.get("tv"):

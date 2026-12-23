@@ -6,13 +6,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { StoryNode } from '../types/game';
-import type { Condition, Effects } from '../types/world';
+import type { StoryNode, StoryOption } from '../types/game';
+import type { Condition, Effects, OptionOutcome } from '../types/world';
 import { findItem } from '../data/items';
+import { DC_DESPERATE, DC_HARD, DC_RISKY } from './dice';
 import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, buttonOptions, createWorld } from './story-engine';
 
 const SPECIAL_TARGETS = new Set(['__menu__', 'death']);
 const KNOWN_NPCS = new Set(['muro', 'mecanica']);
+
+const TIERS = ['sucesso', 'preco', 'falha', 'apagado'] as const;
+
+/** Todos os desfechos possíveis de uma opção: os condicionais e os do dado. */
+const outcomesOf = (o: StoryOption): OptionOutcome[] => [
+  ...(o.outcomes ?? []),
+  ...Object.values(o.check?.results ?? {}).flat(),
+];
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), 'src/app/data/storyData.json'), 'utf-8'));
 const nodes = raw.nodes as Record<string, StoryNode>;
@@ -27,7 +36,8 @@ function conditionsOf(node: StoryNode): Condition[] {
   (node.variants ?? []).forEach(v => push(v.when));
   for (const o of node.options) {
     push(o.requires);
-    (o.outcomes ?? []).forEach(oc => push(oc.when));
+    outcomesOf(o).forEach(oc => push(oc.when));
+    (o.check?.mods ?? []).forEach(m => push(m.when));
   }
   return out;
 }
@@ -37,7 +47,7 @@ function effectsOf(node: StoryNode): Effects[] {
   if (node.onEnter) out.push(node.onEnter);
   for (const o of node.options) {
     if (o.effects) out.push(o.effects);
-    (o.outcomes ?? []).forEach(oc => oc.effects && out.push(oc.effects));
+    outcomesOf(o).forEach(oc => oc.effects && out.push(oc.effects));
   }
   return out;
 }
@@ -48,7 +58,7 @@ test('toda cena referenciada existe', () => {
   const missing: string[] = [];
   for (const node of Object.values(nodes)) {
     for (const o of node.options) {
-      const targets = [o.nextId, ...(o.outcomes ?? []).map(oc => oc.nextId)].filter((t): t is string => !!t);
+      const targets = [o.nextId, ...outcomesOf(o).map(oc => oc.nextId)].filter((t): t is string => !!t);
       for (const t of targets) if (!nodes[t] && !SPECIAL_TARGETS.has(t)) missing.push(`${node.id} -> ${t}`);
     }
   }
@@ -105,4 +115,23 @@ test(`nenhuma cena mostra mais de ${MAX_BUTTON_OPTIONS} botões, em qualquer gru
     }
   }
   assert.deepEqual(tooMany, []);
+});
+
+test('opções com dado têm os quatro desfechos, dificuldade conhecida e quem rola está presente', () => {
+  const problems: string[] = [];
+  for (const node of Object.values(nodes)) {
+    for (const o of node.options) {
+      if (!o.check) continue;
+      const where = `${node.id}:${o.id}`;
+      if (o.outcomes) problems.push(`${where} mistura outcomes e check`);
+      if (![DC_RISKY, DC_HARD, DC_DESPERATE].includes(o.check.dc)) problems.push(`${where} dificuldade ${o.check.dc}`);
+      if (o.check.who && o.requires?.inParty !== o.check.who) problems.push(`${where} não exige ${o.check.who} no grupo`);
+      for (const tier of TIERS) {
+        const list = [o.check.results[tier] ?? []].flat();
+        const last = list[list.length - 1];
+        if (!last?.result || last.when) problems.push(`${where} sem desfecho garantido para ${tier}`);
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
 });

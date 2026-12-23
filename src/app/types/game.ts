@@ -1,4 +1,4 @@
-import type { Condition, Effects, OptionOutcome, SettingVariant, TextVariant, WorldState } from './world';
+import type { Condition, Effects, OptionCheck, OptionOutcome, SettingVariant, TextVariant, WorldState } from './world';
 
 export * from './world';
 
@@ -104,6 +104,8 @@ export type StoryOption = {
   result?: string;
   /** Resultados condicionais; o primeiro que bater soma seus efeitos e texto. */
   outcomes?: OptionOutcome[];
+  /** Ação com risco: o d20 decide entre os desfechos (no lugar de `outcomes`). */
+  check?: OptionCheck;
   /** Fica na cena depois de escolher (cenas-hub). Opções com stay são de uso único. */
   stay?: boolean;
   /** Some depois de escolhida uma vez. */
@@ -144,5 +146,7 @@ export type StoryNode = {
   npcsPresentes: string[]; // IDs dos NPCs presentes fisicamente nesta cena
   freeActionContext?: FreeActionContext;
   vento?: boolean; // cena com vento: cabelo e roupa dos personagens do HUD balançam
+  /** Cena de fuga: o Nada vem atrás (ver engine/chase.ts). `start` = distância ao começar a fuga. */
+  chase?: { start?: number };
   combate?: boolean; // cena de confronto: rosto do HUD fica em expressão de combate
 };

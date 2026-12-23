@@ -9,6 +9,9 @@ const MAX_MEMORY_NPCS = 6;
 const MAX_RECENT_IN_ACTION = 12;
 const MAX_NEW_FACTS = 3;
 const MAX_FACT_CHARS = 200;
+const MAX_ACTION_HP_DAMAGE = 5;
+
+const { FREE_ACTION_RULES, FREE_ACTION_SCHEMA, sanitizeConsequences, sanitizeOutcomes, sanitizeTest } = require('../diceTest');
 
 // Get configured AI instance
 const getAI = (customKey) => {
@@ -63,6 +66,8 @@ Sempre julgue a intenção do jogador cruzando com quem o está acompanhando.
 10. CONVERSA: se o jogador só quer puxar conversa com quem já está na cena (ex.: "conversar com o Muro", "falar com os dois", "perguntar à Mecânica como ela está"), preencha "talkTo" com os ids desses NPCs (da lista de NPCs presentes) e narre em uma frase o jogador se aproximando; o próprio jogador abre a conversa depois. Chamar alguém para OUTRO lugar (ex.: "chamar o Muro e a Mecânica pro quarto pra conversar") NÃO é conversa: é trazer a pessoa; use a ação da cena correspondente, se houver, e narre só a chegada, sem diálogo.
 11. MEMÓRIA DOS PERSONAGENS: o contexto traz o que cada personagem presente lembra (conversas, promessas, o que viu o jogador fazer). Os NPCs reagem coerentes com isso: se acabaram de combinar algo na conversa, agem de acordo; se o jogador prometeu e não cumpriu, eles cobram. Em "npcFacts" registre, para cada personagem presente que VIU ou PARTICIPOU desta ação, só o que for marcante e que ele vai lembrar para sempre (uma frase curta em terceira pessoa); lista vazia se nada marcante.
 
+${FREE_ACTION_RULES}
+
 [FORMATO DE SAÍDA OBRIGATÓRIO]
 Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM texto fora do JSON é permitido. Use este schema exato:
 {
@@ -70,11 +75,13 @@ Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM tex
   "narrative": "A descrição imersiva do resultado, mantendo o tom opressivo e sutil. Se approved for false, explique imersivamente por que falhou.",
   "sanityCost": inteiro (0 para neutro, número positivo (ex: 5) para dano mental em falhas. NUNCA aplique cura de sanidade, o Vazio não cura),
   "staminaCost": inteiro (custo de energia para ações físicas, ex: 1 a 10),
+  "hpDamage": inteiro (0 quase sempre; de 1 a 5 SÓ em cena de fuga ou confronto, quando a ação machuca o corpo do jogador),
   "itemFound": "nome do item ganho/encontrado, se houver, senão null",
   "itemLost": "nome do item perdido, se houver, senão null",
   "hiddenPathFound": "ID do nó se um caminho secreto for descoberto e a ação tiver sido aprovada, senão null",
   "sceneActionId": "id de uma AÇÃO DA CENA (lista no contexto) se a ação do jogador corresponder claramente a ela, senão null",
   "talkTo": ["ids dos NPCs presentes com quem o jogador quer conversar (regra 10), senão []"],
+${FREE_ACTION_SCHEMA}
   "npcFacts": { "id do personagem presente": ["lembrança marcante desta ação (regra 11)"] },
   "vazioPerturba": boolean (true SÓ quando a ação ou o resultado é perturbador o bastante para o Vazio invadir a mente do jogador: horror, desespero, algo muito tenso. A cena e o som ficam sombrios por alguns instantes. false em ações comuns)
 }`;
@@ -264,21 +271,25 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
       };
     }
 
+    // Só cenas de perigo ferem o corpo; nas outras a IA não pode tirar vida
+    const limits = {
+      maxHpDamage: nodeContext.chase || nodeContext.combate ? MAX_ACTION_HP_DAMAGE : 0,
+      sanitizeFacts: raw => sanitizeNpcFacts(raw, Object.keys(req.body.npcMemories || {})),
+    };
+    // Um teste só vale com os quatro desfechos escritos; sem eles, a ação segue sem dado
+    const outcomes = sanitizeOutcomes(result.outcomes, limits);
+    const test = outcomes && sanitizeTest(result.test, nodeContext.npcsPresentes || []);
+
     // Validate and sanitize the response
     const sanitizedResult = {
       approved: !!result.approved,
-      narrative: typeof result.narrative === 'string' ? result.narrative : 'Nada acontece.',
-      sanityCost: Math.min(Math.max(Number(result.sanityCost) || 0, 0), 20),
-      staminaCost: Math.min(Math.max(Number(result.staminaCost) || 0, 0), 30),
-      itemFound: typeof result.itemFound === 'string' ? result.itemFound : null,
-      itemLost: typeof result.itemLost === 'string' ? result.itemLost : null,
-      hiddenPathFound: typeof result.hiddenPathFound === 'string' ? result.hiddenPathFound : null,
-      vazioPerturba: result.vazioPerturba === true,
+      ...sanitizeConsequences(result, limits),
+      test,
+      outcomes: test ? outcomes : null,
       talkTo: Array.isArray(result.talkTo)
         ? result.talkTo.filter((id, i, all) => typeof id === 'string' && (nodeContext.npcsPresentes || []).includes(id) && all.indexOf(id) === i).slice(0, 4)
         : [],
       sceneActionId: actions.some(a => a.available && a.id === result.sceneActionId) ? result.sceneActionId : null,
-      npcFacts: sanitizeNpcFacts(result.npcFacts, Object.keys(req.body.npcMemories || {})),
     };
 
     res.json(sanitizedResult);

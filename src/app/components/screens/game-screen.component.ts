@@ -13,14 +13,19 @@ import { NpcChatDialogComponent } from '../chat/npc-chat-dialog.component';
 import { CutsceneEngineComponent } from '../cutscene/cutscene-engine.component';
 import { buildLetterCutscene } from '../../data/cutscenes/intro';
 import { CutsceneData } from '../../types/cutscene';
-import { StoryNode, StoryOption } from '../../types/game';
+import { OptionCheck, StoryNode, StoryOption } from '../../types/game';
 import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
 import { MENU_NODE_ID, getNode } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
+import { DiceService, logLine } from '../../services/dice.service';
+import { DiceOverlayComponent } from '../dice/dice-overlay.component';
+import { STAT_LABELS, riskLabel } from '../../engine/dice';
+import { buildRoll, rollForOption } from '../../engine/option-check';
 import { SfxService } from '../../services/sfx.service';
 import { AMBIENCE_LAYERS, AMBIENCE_LAYER_GAIN } from '../../data/ambience-layers';
+import { CHASE_MAX_DISTANCE } from '../../engine/chase';
 import {
   EngineState, buttonOptions, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
 } from '../../engine/story-engine';
@@ -35,6 +40,11 @@ const VOID_LOW_SANITY = 30;
 const FREE_ACTION_ATTEMPTS = 3;
 // Quantas linhas recentes conferir antes de repetir a descrição da cena (ao carregar um save)
 const RECENT_LOG_WINDOW = 8;
+
+// Na fuga não há tempo para insistir: uma ação livre por cena
+const CHASE_FREE_ACTION_ATTEMPTS = 1;
+// Visão turva na fuga: desfoque da imagem (px) conforme a distância do Nada (0 a 3 passos)
+const CHASE_BLUR_PX = [2.4, 2.4, 1.2, 0.5];
 
 const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Silêncio antes da trilha virar a versão tensa (ms): a música some e volta já sombria
@@ -63,12 +73,14 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
     InventoryDialogComponent,
     NpcChatDialogComponent,
     CutsceneEngineComponent,
+    DiceOverlayComponent,
   ],
   template: `
-    <div class="w-full h-full relative font-mono text-gray-300 game-screen-enter" [class.feedback-shake]="feedback.flash() === 'dano'">
+    <!-- Abaixo de 1024 px tudo empilha: botões, barras, cena e texto -->
+    <div class="w-full h-full relative font-mono text-gray-300 game-screen-enter max-lg:flex max-lg:flex-col max-lg:p-2" [class.feedback-shake]="feedback.flash() === 'dano'">
 
-      <app-ambience-player [src]="ambienceSrc()" />
-      <app-ambience-player [src]="ambienceLayerSrc()" [gain]="layerGain" />
+      <app-ambience-player [src]="ambienceSrc()" [gain]="dice.musicLevel()" />
+      <app-ambience-player [src]="ambienceLayerSrc()" [gain]="layerGain * dice.musicLevel()" />
 
       <!-- Bordas escurecendo conforme a sanidade cai, e o clarão curto de dano/sanidade -->
       <div class="fixed inset-0 pointer-events-none z-40 transition-[box-shadow] duration-[1500ms]"
@@ -83,11 +95,11 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
       }
 
       <!-- Top Controls -->
-      <div class="absolute top-4 right-6 z-50 flex gap-4">
+      <div class="relative lg:absolute lg:top-4 lg:right-6 z-50 flex justify-end gap-2 mb-2 lg:gap-4 lg:mb-0 shrink-0">
         <button
           (click)="openInventory()"
           [class.item-glow]="feedback.itemGlow()"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
           title="Mochila (I)"
         >
           [ MOCHILA ] ({{ game.inventory().length }})
@@ -102,29 +114,30 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
         <button 
           (click)="saveGame()"
           [disabled]="auth.isLoading() || isProcessingFreeAction()"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] px-4 py-2 text-xs uppercase tracking-widest hover:bg-[#495845] hover:text-white transition-colors disabled:opacity-50 disabled:pointer-events-none"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors disabled:opacity-50 disabled:pointer-events-none"
         >
           [ SALVAR ] Orelhão ({{ game.payphoneTokens() }})
         </button>
       </div>
 
       <!-- Top Left: HUDs -->
-      <div class="absolute top-4 left-6 z-50 pointer-events-none">
+      <div class="relative lg:absolute lg:top-4 lg:left-6 z-50 pointer-events-none mb-2 lg:mb-0 shrink-0">
         <app-status-hud (companionClick)="openChat([$event])" />
       </div>
 
       <!-- Main Content Area: Scene + Text -->
-      <div class="absolute top-[15vh] left-6 bottom-[15vh] w-[75vw] max-w-[1400px] flex items-stretch z-10">
+      <div class="relative flex-1 min-h-0 lg:absolute lg:top-[15vh] lg:bottom-[15vh] lg:left-6 lg:w-[75vw] lg:max-w-[1400px] flex flex-col md:flex-row items-stretch z-10">
         
         <!-- Left Panel: Scene Image -->
-        <div class="hidden md:block w-[45%] border-[4px] border-[#2b3028] border-r-0 bg-[#0d0f0c] shadow-2xl relative overflow-hidden shrink-0">
+        <div class="h-[18vh] md:h-auto w-full md:w-[45%] border-[4px] border-[#2b3028] max-md:border-b-0 md:border-r-0 bg-[#0d0f0c] shadow-2xl relative overflow-hidden shrink-0">
           <div class="absolute inset-0 bg-[#2d372b]/20 flex flex-col items-center justify-center text-[#495845] font-bold text-xl uppercase tracking-widest text-center px-4">
             <span>[Cena do Local]</span>
             <span class="text-sm mt-2 opacity-50">{{ setting()?.location || 'Desconhecido' }}</span>
           </div>
 
           <!-- Imagem da cena: zoom bem lento enquanto se lê; ao trocar de cena, a anterior some por baixo -->
-          <div class="absolute inset-0 z-10 scene-kenburns" [class.scene-color-split]="colorSplit()">
+          <div class="absolute inset-0 z-10 scene-kenburns" [class.scene-color-split]="colorSplit()"
+               [class.chase-blur]="!!chase()" [style.--chase-blur]="chaseBlur()">
             @if (previousImageSrc(); as prev) {
               <img [src]="prev" alt="" aria-hidden="true"
                    class="absolute inset-0 w-full h-full object-cover" style="image-rendering: pixelated;" />
@@ -151,6 +164,11 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
             }
           </div>
 
+          <!-- Fuga: o Nada fecha as bordas da imagem -->
+          @if (chase(); as c) {
+            <div class="absolute inset-0 z-20 pointer-events-none chase-closing" [style.box-shadow]="chaseShadow(c.distance)"></div>
+          }
+
           <!-- Nome do lugar ao chegar numa cena nova -->
           @if (locationCard(); as card) {
             <div class="absolute inset-x-0 bottom-0 z-30 location-card pointer-events-none">
@@ -163,12 +181,25 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
         </div>
 
         <!-- Center Panel: Narrative and Actions -->
-        <div class="flex-1 flex flex-col bg-[#161815]/95 border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-[500px]">
+        <div class="flex-1 flex flex-col bg-[#161815]/95 border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-0 min-h-0 lg:min-w-[500px]">
           <app-narrative-panel
             [location]="setting()?.location || 'Desconhecido'"
             [narrativeLog]="game.narrativeLog()"
             [tremor]="textTremor()"
           />
+
+          @if (chase(); as c) {
+            <div class="flex items-center gap-3 px-6 pt-3 text-[11px] uppercase tracking-widest" role="status">
+              <span class="text-terminal-red">Atrás de você</span>
+              <span class="flex gap-1" aria-hidden="true">
+                @for (step of chaseSteps; track step) {
+                  <span class="w-6 h-2 border border-[#495845] transition-colors duration-700"
+                        [class.bg-[#8b9c85]]="step <= c.distance"></span>
+                }
+              </span>
+              <span class="text-gray-400">{{ c.distance === 1 ? '1 passo' : c.distance + ' passos' }}</span>
+            </div>
+          }
 
           <!-- Conversar com quem está na cena: sempre disponível -->
           @if (talkTargets().length && optionsReady()) {
@@ -188,14 +219,14 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           }
 
           <app-action-panel
-            class="block transition-opacity duration-700"
+            class="block transition-opacity duration-700 max-lg:max-h-[32vh] max-lg:overflow-y-auto"
             [style.opacity]="optionsReady() ? 1 : 0"
             [style.pointer-events]="optionsReady() ? 'auto' : 'none'"
             [options]="currentOptions()"
             [allowFourthOption]="currentNode()?.allowFourthOption || false"
             [loading]="isProcessingFreeAction()"
             [freeActionAttemptsRemaining]="freeActionAttemptsRemaining()"
-            [freeActionMaxAttempts]="maxFreeActions"
+            [freeActionMaxAttempts]="maxFreeActions()"
             [freeActionHint]="freeActionHint()"
             (optionClick)="handleOptionClick($event)"
             (freeAction)="handleFreeAction($event)"
@@ -205,7 +236,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
       <!-- Bottom Right: corpos dos personagens, lado a lado, no espaço à direita do painel (sem invadir) -->
       @if (rightSideBodies().length) {
-        <div class="absolute bottom-0 right-4 left-[calc(min(75vw,1400px)+2.5rem)] h-[55vh] z-20 pointer-events-none flex justify-center items-end gap-3">
+        <div class="absolute bottom-0 right-4 left-[calc(min(75vw,1400px)+2.5rem)] h-[55vh] z-20 pointer-events-none hidden lg:flex justify-center items-end gap-3">
           @for (body of rightSideBodies(); track body.id) {
             <div class="relative h-full flex-1 min-w-0 max-w-[26vh] body-enter">
               <img
@@ -228,6 +259,9 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           (freeAction)="handleFreeActionFromChat($event)"
         />
       }
+
+      <!-- d20 arremessado por cima de tudo -->
+      <app-dice-overlay [hushed]="!ambienceSrc()" />
 
       <!-- Releitura da carta da tia-avó (pela mochila) -->
       @if (letter(); as l) {
@@ -257,11 +291,20 @@ export class GameScreenComponent {
   readonly mood = inject(HudMoodService);
   readonly feedback = inject(GameFeedbackService);
   private readonly sfx = inject(SfxService);
+  readonly dice = inject(DiceService);
   readonly layerGain = AMBIENCE_LAYER_GAIN;
   private readonly narrative = viewChild(NarrativePanelComponent);
 
-  readonly maxFreeActions = FREE_ACTION_ATTEMPTS;
+  readonly chaseSteps = Array.from({ length: CHASE_MAX_DISTANCE }, (_, i) => i + 1);
+  /** Fuga em andamento (null fora dela). */
+  readonly chase = computed(() => (this.currentNode()?.chase ? this.game.world().chase : null));
+  readonly chaseBlur = computed(() => {
+    const c = this.chase();
+    return c ? CHASE_BLUR_PX[c.distance] + 'px' : null;
+  });
+  readonly maxFreeActions = computed(() => (this.currentNode()?.chase ? CHASE_FREE_ACTION_ATTEMPTS : FREE_ACTION_ATTEMPTS));
   readonly isProcessingFreeAction = signal(false);
+  private destroyed = false;
   readonly freeActionAttemptsRemaining = signal(FREE_ACTION_ATTEMPTS);
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
@@ -339,6 +382,7 @@ export class GameScreenComponent {
       text: option.text,
       locked,
       hint: option.lockedHint,
+      check: option.check && this.describeCheck(option.check),
     }));
   });
 
@@ -358,6 +402,7 @@ export class GameScreenComponent {
 
   /** Botões de conversa: cada NPC presente e, se houver mais de um, todos juntos. */
   readonly talkTargets = computed(() => {
+    if (this.chase()) return []; // correndo, ninguém conversa
     const ids = this.npcsInScene().map(canonicalNpcId).filter((id, i, all) => all.indexOf(id) === i);
     const targets = ids.map(id => ({ key: id, ids: [id], label: npcName(id) }));
     if (ids.length > 1) targets.push({ key: 'todos', ids, label: ids.length === 2 ? 'Os dois' : 'Todos' });
@@ -379,7 +424,7 @@ export class GameScreenComponent {
   });
 
   /** Versão sombria da cena: quando o Vazio perturba ou quando a sanidade está baixa. */
-  readonly isTense = computed(() => this.voidDisturbed() || this.game.stats().sanity <= VOID_LOW_SANITY);
+  readonly isTense = computed(() => !!this.chase() || this.voidDisturbed() || this.game.stats().sanity <= VOID_LOW_SANITY);
 
   readonly tenseImageSrc = computed(() => {
     const tense = this.setting()?.imageTenso;
@@ -401,6 +446,8 @@ export class GameScreenComponent {
   constructor() {
     this.feedback.start();
     inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.dice.cancel();
       this.feedback.stop();
       for (const t of [this.voidTimer, this.crossfadeTimer, this.cardTimer, this.silenceTimer]) if (t) clearTimeout(t);
     });
@@ -433,7 +480,7 @@ export class GameScreenComponent {
       untracked(() => {
         if (!node || node.id === this.describedNodeId) return;
         this.describedNodeId = node.id;
-        this.freeActionAttemptsRemaining.set(FREE_ACTION_ATTEMPTS);
+        this.freeActionAttemptsRemaining.set(this.maxFreeActions());
         const desc = resolveDescription(node, this.game.engineState());
         const recent = this.game.narrativeLog().slice(-RECENT_LOG_WINDOW);
         if (!recent.includes(desc)) this.game.appendLog(desc);
@@ -444,7 +491,7 @@ export class GameScreenComponent {
   handleKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
-    if (this.chatWith() || this.letter()) return;
+    if (this.chatWith() || this.letter() || this.dice.current()) return;
     if (event.key === 'i' || event.key === 'I') {
       if (!this.isInventoryOpen()) this.sfx.play('ziper', 0.6);
       this.isInventoryOpen.update(v => !v);
@@ -495,6 +542,12 @@ export class GameScreenComponent {
     img.style.display = 'block';
   }
 
+  /** Quanto mais perto o Nada, mais as bordas da imagem somem. */
+  chaseShadow(distance: number): string {
+    const closeness = 1 - distance / CHASE_MAX_DISTANCE;
+    return `inset 0 0 ${Math.round(40 + closeness * 90)}px ${Math.round(closeness * 55)}px #000`;
+  }
+
   /** O Vazio invade a mente: cena e som sombrios por VOID_DISTURB_MS (reinicia se acontecer de novo). */
   private triggerVoidDisturbance() {
     this.voidDisturbed.set(true);
@@ -525,6 +578,8 @@ export class GameScreenComponent {
 
   /** Abre a conversa com quem está na cena (sem ações: só diálogo). */
   openChat(npcIds: string[]) {
+    if (this.dice.current() || this.isProcessingFreeAction()) return;
+    if (this.chase()) return;
     const present = this.npcsInScene().map(canonicalNpcId);
     const ids = npcIds.map(canonicalNpcId).filter((id, i, all) => present.includes(id) && all.indexOf(id) === i);
     if (ids.length) this.chatWith.set(ids);
@@ -535,6 +590,7 @@ export class GameScreenComponent {
     const option = node?.options.find(o => o.id === optionId);
     if (!node || !option) return;
     if (this.currentOptions().find(o => o.id === optionId)?.locked) return;
+    if (this.dice.current() || this.isProcessingFreeAction()) return;
 
     if (option.dialogueTarget) {
       this.openChat([option.dialogueTarget]);
@@ -542,13 +598,26 @@ export class GameScreenComponent {
     }
 
     this.game.appendLog('> ' + option.text);
-    this.runOption(node, option);
+    void this.runOption(node, option);
+  }
+
+  /** "Mecânica: Carisma +8 · difícil": o que o botão avisa antes de rolar. */
+  private describeCheck(check: OptionCheck): string {
+    const roll = rollForOption(check, this.game.engineState());
+    const who = roll.who ? npcName(roll.who) + ': ' : '';
+    return `d20 · ${who}${STAT_LABELS[roll.stat]} +${roll.bonus} · ${riskLabel(roll.dc)}${roll.hesitates ? ' (hesita)' : ''}`;
   }
 
   /** Aplica a escolha (vinda de um botão ou de uma ação livre reconhecida) e segue para a próxima cena. */
-  private runOption(node: StoryNode, option: StoryOption) {
+  private async runOption(node: StoryNode, option: StoryOption) {
+    const roll = option.check
+      ? await this.dice.roll(option.text, rollForOption(option.check, this.game.engineState()))
+      : null;
+    if (roll) this.game.appendLog(logLine(roll));
+    if (roll?.tier === 'apagado') this.triggerVoidDisturbance();
+
     const before = this.game.engineState();
-    const choice = this.game.choose(node, option);
+    const choice = this.game.choose(node, option, roll?.tier);
     this.game.appendLog(...choice.log, ...this.describeChanges(before, choice.state));
 
     if (choice.nextId === MENU_NODE_ID) {
@@ -571,6 +640,10 @@ export class GameScreenComponent {
     const sanity = after.stats.sanity - before.stats.sanity;
     if (sanity > 0) lines.push('[+ ' + sanity + ' de Sanidade]');
     if (sanity < 0) lines.push('[- ' + -sanity + ' de Sanidade]');
+    const stamina = after.stats.stamina - before.stats.stamina;
+    if (before.world.chase && stamina < 0) lines.push('[- ' + -stamina + ' de Fôlego]');
+    const hp = after.stats.hp - before.stats.hp;
+    if (hp < 0) lines.push('[- ' + -hp + ' de Vida]');
     const tokens = after.tokens - before.tokens;
     if (tokens < 0) lines.push('[- ' + -tokens + ' ficha de orelhão]');
     return lines;
@@ -615,7 +688,7 @@ export class GameScreenComponent {
 
   async handleFreeAction(action: string, fromChatWith: string[] = []) {
     const node = this.currentNode();
-    if (!node || this.freeActionAttemptsRemaining() <= 0) return;
+    if (!node || this.freeActionAttemptsRemaining() <= 0 || this.dice.current()) return;
     const witnesses = this.witnesses();
     this.freeActionAttemptsRemaining.update(v => v - 1);
     this.game.appendLog('> ' + action);
@@ -638,7 +711,11 @@ export class GameScreenComponent {
       };
       if (apiKey) reqBody['customKey'] = apiKey;
 
-      const data = await this.auth.postApi('/free-action', reqBody);
+      const proposal = await this.auth.postApi('/free-action', reqBody);
+      // A tela fechou ou a cena mudou enquanto o Mestre respondia: a resposta não vale mais
+      if (this.destroyed || this.game.currentNodeId() !== node.id) return;
+      this.isProcessingFreeAction.set(false); // o Mestre já respondeu; agora é com o dado
+      const data = await this.rollFreeAction(action, proposal);
       this.rememberFreeAction(witnesses, action, data);
       this.applyFreeActionResult(node, data);
     } catch (e) {
@@ -646,6 +723,16 @@ export class GameScreenComponent {
     } finally {
       this.isProcessingFreeAction.set(false);
     }
+  }
+
+  /** Se a ação pede um teste, rola o d20 e fica só com o desfecho que ele deu. */
+  private async rollFreeAction(action: string, proposal: any): Promise<any> {
+    const { test, outcomes } = proposal ?? {};
+    if (!test || !outcomes || proposal.sceneActionId || proposal.talkTo?.length) return proposal;
+    if (typeof proposal.narrative === 'string') this.game.appendLog(proposal.narrative);
+    const roll = await this.dice.roll(action, buildRoll(this.game.engineState(), test.stat, test.dc, test.who && canonicalNpcId(test.who)));
+    this.game.appendLog(logLine(roll));
+    return { ...outcomes[roll.tier], tier: roll.tier, approved: roll.tier === 'sucesso' || roll.tier === 'preco' };
   }
 
   /** Quem estava na cena lembra do que o jogador fez (e das partes marcantes para sempre). */
@@ -661,16 +748,16 @@ export class GameScreenComponent {
     const sceneOption = this.matchedSceneOption(node, data.sceneActionId);
     if (sceneOption) {
       // A ação livre era uma das ações da cena: aplica as consequências escritas e não gasta tentativa.
-      this.freeActionAttemptsRemaining.update(v => Math.min(FREE_ACTION_ATTEMPTS, v + 1));
+      this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
       if (data.narrative) this.game.appendLog(data.narrative);
       // Quem foi chamado só chega; a conversa o jogador abre quando quiser.
-      this.runOption(node, sceneOption);
+      void this.runOption(node, sceneOption);
       return;
     }
 
     // O jogador só quis puxar conversa: não gasta tentativa nem abre o chat sozinho.
-    if (Array.isArray(data.talkTo) && data.talkTo.length) {
-      this.freeActionAttemptsRemaining.update(v => Math.min(FREE_ACTION_ATTEMPTS, v + 1));
+    if (!node.chase && Array.isArray(data.talkTo) && data.talkTo.length) {
+      this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
       if (data.narrative) this.game.appendLog(data.narrative);
       this.game.appendLog('[ Use "Conversar" para falar com ' + data.talkTo.map((id: string) => npcName(canonicalNpcId(id))).join(' e ') + '. ]');
       return;
@@ -706,6 +793,12 @@ export class GameScreenComponent {
       }
     }
     this.game.appendLog(...logs);
+
+    // Correndo, tentar e falhar custa tempo
+    const before = this.game.engineState();
+    const caught = this.game.spendChaseTime(data.approved === true, data.tier);
+    if (caught.length) this.game.appendLog(...caught, ...this.describeChanges(before, this.game.engineState()));
+    if (this.game.stats().hp <= 0) return;
 
     const allowedPaths = (node.freeActionContext?.hiddenPaths ?? []).map(p => p.nodeId);
     if (data.hiddenPathFound && data.approved && allowedPaths.includes(data.hiddenPathFound)) {

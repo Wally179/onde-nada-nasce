@@ -3,8 +3,10 @@ import {
   GameState, PlayerStats, DialogueMessage, PlayerProfile, PlayerCharacter, RelAxis, StoryNode, StoryOption, WorldState,
 } from '../types/game';
 import {
-  ChoiceResult, EngineState, applyEffects, chooseOption, createWorld, enterNode, normalizeWorld,
+  ChoiceResult, EngineState, applyEffects, chaseAfterFreeAction, chooseOption, createWorld, enterNode, normalizeWorld,
 } from '../engine/story-engine';
+import type { RollTier } from '../engine/dice';
+import { handOverChaseFlags } from '../engine/chase';
 import { canonicalItemName } from '../data/items';
 import {
   NpcMemories, addFacts, appendMessages, describeEvent, mergeMemories, normalizeMemories, setSummaries,
@@ -92,16 +94,23 @@ export class GameService {
         sanity: next.stats.sanity,
         stamina: next.stats.stamina,
         maxHp,
-        hp: Math.min(s.hp + gained, maxHp),
+        hp: next.stats.hp <= 0 ? 0 : Math.min(next.stats.hp + gained, maxHp),
       };
     });
   }
 
   /** Escolhe uma opção da cena atual e devolve o que deve ser narrado e para onde ir. */
-  choose(node: StoryNode, option: StoryOption): ChoiceResult {
-    const result = chooseOption(this.engineState(), node, option);
+  choose(node: StoryNode, option: StoryOption, tier?: RollTier): ChoiceResult {
+    const result = chooseOption(this.engineState(), node, option, tier);
     this.commitEngineState(result.state);
     return result;
+  }
+
+  /** Numa fuga, a ação livre também gasta tempo; devolve o que narrar se o Nada alcançar o grupo. */
+  spendChaseTime(approved: boolean, tier?: RollTier): string[] {
+    const result = chaseAfterFreeAction(this.engineState(), approved, tier);
+    this.commitEngineState(result.state);
+    return result.log;
   }
 
   goToNode(nodeId: string): void {
@@ -145,10 +154,8 @@ export class GameService {
   }
 
   takeSanityDamage(amount: number): void {
-    this.stats.update(s => ({
-      ...s,
-      sanity: Math.max(0, s.sanity - amount),
-    }));
+    // passa pelo motor para a perda também contar na fuga
+    this.commitEngineState(applyEffects(this.engineState(), { sanity: -amount }));
   }
 
   drainStamina(amount: number): void {
@@ -197,7 +204,7 @@ export class GameService {
       strength: 5,
       charisma: 3,
     });
-    this.world.update(w => ({ ...w, party: [] }));
+    this.world.update(w => ({ ...w, party: [], companionHarm: {}, flags: handOverChaseFlags(w.flags) }));
     const notes = this.world().flags['ligou_pro_irmao'] ? ['Anotações do Orelhão'] : [];
     this.inventory.set(['Revólver .38 raspado (6 balas)', ...notes]);
     this.appendLog('[ Três dias depois. Você é o irmão caçula. ]');

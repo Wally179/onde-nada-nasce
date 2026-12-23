@@ -25,7 +25,7 @@ type CompanionHud = {
   standalone: true,
   imports: [StatusHUDItemComponent],
   template: `
-    <div class="flex items-start gap-8 pointer-events-none z-50">
+    <div class="flex flex-wrap items-start gap-2 lg:flex-nowrap lg:gap-3 xl:gap-8 lg:max-w-[calc(100vw-33rem)] pointer-events-none z-50">
       <!-- Player HUD -->
       <app-status-hud-item
         [hpPercent]="hpPercent()"
@@ -64,14 +64,15 @@ export class StatusHUDComponent {
   readonly companions = computed<CompanionHud[]>(() =>
     this.game.party().map(id => {
       const attrs = npcProfiles[id]?.atributos;
+      const harm = this.game.world().companionHarm[id] ?? { hp: 0, sanity: 0 };
       return {
         id,
         name: npcName(id),
         portraitSrc: this.mood.hasHud(id) ? this.mood.faceSrc(id) : (COMPANION_PORTRAITS[id] ?? ''),
         bodySrc: this.mood.bodySrc(id),
-        hpPercent: attrs ? (attrs.hp / attrs.maxHp) * 100 : 0,
+        hpPercent: attrs ? (Math.max(0, attrs.hp - harm.hp) / attrs.maxHp) * 100 : 0,
         staminaPercent: attrs?.stamina ?? 0,
-        sanityPercent: attrs?.sanity ?? 0,
+        sanityPercent: Math.max(0, (attrs?.sanity ?? 0) - harm.sanity),
       };
     }),
   );

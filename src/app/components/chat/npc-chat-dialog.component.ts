@@ -1,8 +1,11 @@
-import { Component, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { DestroyRef, Component, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
 import { HudMoodService } from '../../services/hud-mood.service';
+import { DiceService, describeSum } from '../../services/dice.service';
+import { RollTier, TIER_LABELS } from '../../engine/dice';
+import { buildRoll } from '../../engine/option-check';
 import { npcProfiles } from '../../data/npcProfiles';
 import { NPC_NAMES, npcName } from '../../data/npcs';
 import { getNode } from '../../data/story';
@@ -27,7 +30,17 @@ type ChatLine =
   | { kind: 'rel'; text: string; positive: boolean }
   | { kind: 'divider'; text: string };
 
+type TalkKind = 'mentir' | 'convencer' | 'intimidar';
+
+const TALK_TITLES: Record<TalkKind, string> = {
+  mentir: 'Mentir para', convencer: 'Convencer', intimidar: 'Intimidar',
+};
+/** Quando o número se apaga no meio de uma conversa, a palavra que faltou custa sanidade. */
+const ERASED_TALK_SANITY = 5;
+
 type DialogueResponse = {
+  /** A fala é uma tentativa que o dado decide; ninguém respondeu ainda. */
+  test?: { kind: TalkKind; dc: number } | null;
   replies?: { npcId: string; reply: string }[];
   relChanges?: Record<string, RelDeltas>;
   summaries?: Record<string, string>;
@@ -176,6 +189,7 @@ export class NpcChatDialogComponent {
   readonly game = inject(GameService);
   private readonly auth = inject(AuthService);
   private readonly mood = inject(HudMoodService);
+  private readonly dice = inject(DiceService);
 
   readonly npcIds = input.required<string[]>();
   /** Ações livres que ainda restam na cena (para oferecer agir a partir da conversa). */
@@ -229,7 +243,11 @@ export class NpcChatDialogComponent {
 
   readonly lines = computed(() => [...(this.openingHistory() ?? []), ...this.session()]);
 
+  /** A janela fechou enquanto o Mestre respondia: a resposta não vale mais. */
+  private destroyed = false;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     // Congela o histórico de quando a janela abriu (o que for dito agora entra em "session").
     effect(() => {
       if (this.openingHistory() === null) this.openingHistory.set(this.history());
@@ -255,7 +273,14 @@ export class NpcChatDialogComponent {
     this.sending.set(true);
 
     try {
-      const data = await this.auth.postApi<DialogueResponse>('/dialogue', this.requestBody(ids, message));
+      const body = this.requestBody(ids, message);
+      let data = await this.auth.postApi<DialogueResponse>('/dialogue', body);
+      if (this.destroyed) return;
+      if (data.test) {
+        const tier = await this.rollTalk(data.test);
+        data = await this.auth.postApi<DialogueResponse>('/dialogue', { ...body, diceResult: { kind: data.test.kind, tier } });
+        if (this.destroyed) return;
+      }
       const replies = (data.replies ?? []).filter(r => ids.includes(r.npcId) && r.reply);
       this.session.update(l => [...l, ...replies.map((r): ChatLine => ({ kind: 'npc', speaker: npcName(r.npcId), text: r.reply }))]);
       this.game.recordChat(ids, message, replies);
@@ -269,6 +294,20 @@ export class NpcChatDialogComponent {
       this.sending.set(false);
       setTimeout(() => this.messageInput()?.nativeElement.focus());
     }
+  }
+
+  /** Mentir, convencer ou intimidar: o Carisma do jogador contra o risco que o Mestre deu. */
+  private async rollTalk(test: { kind: TalkKind; dc: number }): Promise<RollTier> {
+    const attempt = [this.game.currentNodeId(), ...[...this.npcIds()].sort(), test.kind].join('|');
+    if (this.dice.hasFailedTalk(attempt)) {
+      this.session.update(l => [...l, { kind: 'divider', text: `você já tentou ${test.kind} aqui; insistir não muda nada` }]);
+      return 'falha';
+    }
+    const roll = await this.dice.roll(TALK_TITLES[test.kind] + ' ' + this.title(), buildRoll(this.game.engineState(), 'charisma', test.dc));
+    this.session.update(l => [...l, { kind: 'divider', text: `d20: ${describeSum(roll)} · ${TIER_LABELS[roll.tier]}` }]);
+    if (roll.tier === 'falha' || roll.tier === 'apagado') this.dice.rememberFailedTalk(attempt);
+    if (roll.tier === 'apagado') this.game.takeSanityDamage(ERASED_TALK_SANITY);
+    return roll.tier;
   }
 
   private requestBody(ids: string[], message: string) {

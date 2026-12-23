@@ -1,0 +1,95 @@
+/**
+ * A fuga: o Nada vem atrás e cada escolha o afasta ou o aproxima. Funções puras.
+ * Quando ele alcança, tira sanidade de todos; de quem já perdeu demais, começa a ferir o corpo.
+ */
+import type { StoryNode } from '../types/game';
+import type { ChaseState, CompanionHarm } from '../types/world';
+import type { EngineState } from './story-engine';
+
+/** Distância máxima que dá para abrir do Nada. */
+export const CHASE_MAX_DISTANCE = 3;
+const DEFAULT_START = 1;
+/** Depois de tocar, o Nada recua só isto. */
+const DISTANCE_AFTER_TOUCH = 1;
+const TOUCH_SANITY = 10;
+const TOUCH_HP = 10;
+/** Sanidade perdida na fuga a partir da qual o toque passa a rasgar a pele. */
+export const SANITY_LOST_TO_BLEED = 10;
+
+/** Vida máxima de cada companheiro (igual ao perfil do NPC). */
+export const COMPANION_MAX_HP: Record<string, number> = { muro: 30, mecanica: 20 };
+
+const TOUCH_TEXT = {
+  alone: 'Ele te alcança. Não há dor. Por um instante você não lembra por que está correndo, nem de quem são essas pernas.',
+  group: 'Ele alcança vocês. Não há dor. Por um instante ninguém lembra por que está correndo, nem de quem são essas pernas.',
+};
+const BLEED_TEXT = {
+  alone: 'Ele te alcança de novo, e agora o corpo sente. Uma nuvem fina de pétalas de rosa, afiadas como navalha, atravessa você sem pressa. Quando passa, a pele se abre em dezenas de riscos. Só então vem o sangue.',
+  group: 'Ele alcança vocês de novo, e agora o corpo sente. Uma nuvem fina de pétalas de rosa, afiadas como navalha, atravessa o grupo sem pressa. Quando passa, a pele se abre em dezenas de riscos. Só então vem o sangue.',
+};
+const FALLEN_TEXT: Record<string, string> = {
+  muro: 'O Muro cai de joelhos. As pétalas se fecham em volta dele, e quando se abrem não há ninguém ali.',
+  mecanica: 'A Mecânica solta um som curto, de surpresa. As pétalas se fecham em volta dela, e quando se abrem não há ninguém ali.',
+};
+
+/** Fatos da fuga que só valem para quem correu. */
+const RUNNER_FLAGS = [
+  'segurou_maos_na_descida', 'releu_carta_na_descida', 'viu_o_nada', 'muro_exausto', 'largou_a_carta_na_fuga',
+  'atirou_no_nada', 'chamou_muro_pelo_nome', 'chamou_mecanica_pelo_nome', 'disse_o_proprio_nome', 'encarou_o_nada',
+  'perdeu_muro', 'perdeu_mecanica', 'abandonou_muro', 'abandonou_mecanica', 'chegou_na_casa_da_tocha',
+];
+
+/** O Caçula não viveu a fuga do irmão: os fatos dela passam a ser "irmao_...", sem se perder. */
+export function handOverChaseFlags(flags: Record<string, boolean>): Record<string, boolean> {
+  return Object.fromEntries(Object.entries(flags).map(([f, v]) => [RUNNER_FLAGS.includes(f) ? `irmao_${f}` : f, v]));
+}
+
+export function enterChase(current: ChaseState | null, rule: StoryNode['chase']): ChaseState | null {
+  if (!rule) return null;
+  if (rule.start !== undefined || !current) return { distance: rule.start ?? DEFAULT_START, sanityLost: 0 };
+  return current;
+}
+
+export function moveChase(chase: ChaseState | null, delta: number, sanityLost: number): ChaseState | null {
+  if (!chase) return null;
+  return {
+    distance: Math.min(CHASE_MAX_DISTANCE, Math.max(0, chase.distance + delta)),
+    sanityLost: chase.sanityLost + sanityLost,
+  };
+}
+
+/** Se o Nada alcançou o grupo, aplica o toque no jogador e em quem está com ele. */
+export function resolveTouch(state: EngineState): { state: EngineState; log: string[] } {
+  const { chase, party } = state.world;
+  if (!chase || chase.distance > 0) return { state, log: [] };
+
+  const bleeds = chase.sanityLost >= SANITY_LOST_TO_BLEED;
+  const hpLoss = bleeds ? TOUCH_HP : 0;
+  const harm: Record<string, CompanionHarm> = { ...state.world.companionHarm };
+  for (const id of party) {
+    const before = harm[id] ?? { hp: 0, sanity: 0 };
+    harm[id] = { hp: before.hp + hpLoss, sanity: Math.min(100, before.sanity + TOUCH_SANITY) };
+  }
+  const fallen = party.filter(id => harm[id].hp >= (COMPANION_MAX_HP[id] ?? Infinity));
+  const lostFlags = Object.fromEntries(fallen.map(id => [`perdeu_${id}`, true]));
+  const text = bleeds ? BLEED_TEXT : TOUCH_TEXT;
+
+  return {
+    state: {
+      ...state,
+      stats: {
+        ...state.stats,
+        sanity: Math.max(0, state.stats.sanity - TOUCH_SANITY),
+        hp: Math.max(0, state.stats.hp - hpLoss),
+      },
+      world: {
+        ...state.world,
+        flags: { ...state.world.flags, ...lostFlags },
+        party: party.filter(id => !fallen.includes(id)),
+        companionHarm: harm,
+        chase: { distance: DISTANCE_AFTER_TOUCH, sanityLost: chase.sanityLost + TOUCH_SANITY },
+      },
+    },
+    log: [party.length ? text.group : text.alone, ...fallen.map(id => FALLEN_TEXT[id] ?? '').filter(Boolean)],
+  };
+}

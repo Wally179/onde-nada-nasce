@@ -243,6 +243,25 @@ body.no-crt .crt { opacity: 0; }
   95% { transform: translate(1px, -1px); }
 }
 
+/* Fuga: visão turva, que vai e volta, e o Nada fechando as bordas */
+.chase-blur { animation: chaseBlur 2.6s ease-in-out infinite; }
+@keyframes chaseBlur {
+  0%, 100% { filter: blur(calc(var(--chase-blur, 0px) * 0.4)); }
+  50% { filter: blur(var(--chase-blur, 0px)); }
+}
+.chase-closing { transition: box-shadow 1200ms ease-in; }
+
+/* Rolagem do d20 */
+.dice-enter { animation: diceFade 300ms ease-out both; }
+.dice-result { animation: diceFade 350ms ease-out both; }
+.dice-shake canvas { animation: diceShake 220ms linear; }
+@keyframes diceFade { from { opacity: 0; } }
+@keyframes diceShake {
+  25% { transform: translate(-5px, 3px); }
+  50% { transform: translate(4px, -3px); }
+  75% { transform: translate(-2px, 2px); }
+}
+
 /* Nome do lugar ao chegar */
 .location-card { animation: locationCard 2600ms ease-in-out both; }
 @keyframes locationCard {
@@ -330,9 +349,16 @@ body.no-crt .crt { opacity: 0; }
 
 /* Quem pede ao sistema para reduzir movimento não vê piscadas, tremores nem zooms */
 @media (prefers-reduced-motion: reduce) {
-  .crt-flicker, .crt-flicker-once, .cutscene-glitch, .cutscene-nada, .cutscene-bg, .scene-kenburns,
+  .crt-flicker, .crt-flicker-once, .cutscene-glitch, .cutscene-nada, .cutscene-bg, .scene-kenburns, .chase-blur,
   .scene-color-split img, .text-tremor-1 p, .text-tremor-2 p, .feedback-shake, .menu-fog, .menu-lamp,
-  .title-glitch, .death-zoom, .cutscene-letter-enter .cutscene-letter-slide {
+  .title-glitch, .death-zoom, .dice-shake canvas, .cutscene-letter-enter .cutscene-letter-slide {
     animation: none !important;
   }
+  /* sem o vaivém, mas a visão da fuga continua turva */
+  .chase-blur { filter: blur(calc(var(--chase-blur, 0px) * 0.6)); }
+}
+
+/* No celular, a barra do navegador não pode cobrir o fim da tela */
+@supports (height: 100dvh) {
+  main.h-screen { height: 100dvh; }
 }

@@ -1,6 +1,7 @@
 """Efeitos sonoros curtos (one-shot) sintetizados, para a abertura e a interface.
 uso: python efeitos.py pasta_saida      -> carta-abrir, papel, tecla, transicao, clique (abertura e interface)
                                           ficha, ziper, item, sanidade, dano, respiracao, sussurro-esq/dir (jogo)
+                                          dado-* (o d20: arremesso, batidas e um som por resultado)
 Tudo é ruído e senoide filtrados (numpy + scipy), sem amostras de terceiros.
 """
 import os, sys, subprocess, wave
@@ -164,6 +165,104 @@ def sussurro(rng):
     return out * np.sin(np.pi * t / t[-1]) ** 0.7
 
 
+def modos(t, lista):
+    """Corpo que ressoa: soma de (frequência, queda em s, volume)."""
+    return sum(np.sin(2 * np.pi * f * t) * np.exp(-t / d) * a for f, d, a in lista)
+
+
+def nota(t, t0, f, queda, ataque=0.02):
+    """Nota abafada, como tecla de piano com feltro."""
+    tt = np.maximum(0, t - t0)
+    som = np.sin(2 * np.pi * f * tt) + 0.35 * np.sin(4 * np.pi * f * tt) * np.exp(-tt * 4)
+    return som * np.minimum(1, tt / ataque) * np.exp(-tt / queda) * (t >= t0)
+
+
+def dado_arremesso(rng):
+    """O dado sai da mão: chocalho curto entre os dedos e o sopro da passagem."""
+    n = int(0.55 * SR)
+    t = np.arange(n) / SR
+    out = ruido(n, rng, 250, 1800) * np.sin(np.pi * np.clip((t - 0.12) / 0.43, 0, 1)) ** 2 * 0.5
+    for t0 in (0.0, 0.045, 0.085, 0.13):
+        tt = np.maximum(0, t - t0 - rng.uniform(0, 0.012))
+        out += modos(tt, ((2300 * rng.uniform(0.9, 1.1), 0.008, 0.6), (3900, 0.005, 0.4))) * (tt > 0)
+    return out
+
+
+def dado_mesa(rng):
+    """Resina batendo em madeira: estalo da quina, corpo oco da mesa e uma segunda quina logo depois."""
+    n = int(0.32 * SR)
+    t = np.arange(n) / SR
+    tom = rng.uniform(0.9, 1.12)
+    out = modos(t, ((165 * tom, 0.055, 1.0), (390 * tom, 0.035, 0.6), (820 * tom, 0.018, 0.4)))
+    for t0, amp in ((0.0, 1.0), (rng.uniform(0.018, 0.034), 0.45)):
+        tt = np.maximum(0, t - t0)
+        vivo = t >= t0
+        out += modos(tt, ((2500 * tom, 0.009, 0.5), (4300 * tom, 0.006, 0.35))) * vivo * amp
+        out += ruido(n, rng, 900, 7000) * np.exp(-tt / 0.005) * vivo * amp * 0.5
+    return out
+
+
+def dado_parede(rng):
+    """Batida na lateral da tela: chapa velha, mais grave e com um resto de metal."""
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    chapa = modos(t, ((94, 0.09, 1.0), (231, 0.12, 0.4), (547, 0.1, 0.18), (1130, 0.07, 0.1)))
+    return chapa + ruido(n, rng, 300, 5000) * np.exp(-t / 0.008) * 0.6
+
+
+def dado_sucesso(rng):
+    """Conseguiu: duas notas baixas que sobem e assentam, sem festa."""
+    n = int(1.6 * SR)
+    t = np.arange(n) / SR
+    return nota(t, 0, 220.0, 0.5) + nota(t, 0.16, 329.6, 0.6) * 0.8 + nota(t, 0.16, 110.0, 0.7) * 0.6
+
+
+def dado_vinte(rng):
+    """O 20: o mesmo gesto do sucesso, mais aberto, com um brilho distante por cima."""
+    n = int(2.6 * SR)
+    t = np.arange(n) / SR
+    out = nota(t, 0, 220.0, 0.8) + nota(t, 0.14, 329.6, 0.9) * 0.8 + nota(t, 0.28, 440.0, 1.0) * 0.7
+    brilho = sum(nota(t, 0.4 + k * 0.09, f, 0.7, 0.005) for k, f in enumerate((1318.5, 1760.0, 2637.0)))
+    return out + brilho * 0.12 + nota(t, 0, 110.0, 1.0) * 0.6
+
+
+def dado_preco(rng):
+    """Conseguiu com um preço: sobe como o sucesso, mas a segunda nota cede e um baque cobra."""
+    n = int(1.8 * SR)
+    t = np.arange(n) / SR
+    cede = 329.6 * (1 - 0.056 * np.clip((t - 0.45) / 0.5, 0, 1))
+    segunda = np.sin(2 * np.pi * np.cumsum(cede) / SR) * np.clip((t - 0.16) / 0.02, 0, 1) * np.exp(-np.maximum(0, t - 0.16) / 0.6)
+    tt = np.maximum(0, t - 0.75)
+    return nota(t, 0, 220.0, 0.5) + segunda * 0.8 + modos(tt, ((62, 0.16, 0.9),)) * (t >= 0.75)
+
+
+def dado_falha(rng):
+    """Falhou: baque surdo e duas notas graves que descem, coladas uma na outra."""
+    n = int(1.9 * SR)
+    t = np.arange(n) / SR
+    return modos(t, ((58, 0.22, 1.0), (121, 0.1, 0.4))) + nota(t, 0.1, 155.6, 0.6, 0.05) * 0.6 + nota(t, 0.34, 146.8, 0.8, 0.05) * 0.7
+
+
+def dado_apagado(rng):
+    """O número vira pó: areia escorrendo, o ar sendo puxado para dentro e um corte seco. Depois, nada."""
+    dur, corte = 1.3, 1.15
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    grao = ruido(n, rng, 3000, 10000) * (rng.random(n) > 0.985)
+    areia = sosfilt(butter(1, 2500, "high", fs=SR, output="sos"), grao) * np.sin(np.pi * np.clip((t - 0.2) / 0.9, 0, 1))
+    areia /= np.abs(areia).max() + 1e-9
+    puxa = ruido(n, rng, 120, 900) * np.clip(t / corte, 0, 1) ** 3
+    puxa /= np.abs(puxa).max() + 1e-9
+    tom = np.sin(2 * np.pi * np.cumsum(110 - 45 * t / corte) / SR) * np.clip(t / corte, 0, 1) ** 2
+    return (areia * 0.5 + puxa * 0.7 + tom * 0.6) * np.clip((corte - t) / 0.006, 0, 1)
+
+
+def solta(x, ms=80):
+    """Some nos últimos `ms`, para a cauda da nota não terminar num clique."""
+    k = min(len(x), int(SR * ms / 1000))
+    return x * np.concatenate([np.ones(len(x) - k), np.linspace(1, 0, k) ** 2])
+
+
 def em_estereo(x, lado):
     """Coloca o som de um lado só (lado = -1 esquerda, 1 direita), com um resto bem baixo no outro."""
     forte, fraco = x, x * 0.15
@@ -197,3 +296,10 @@ if __name__ == "__main__":
     grava(em_estereo(voz, -1), os.path.join(pasta, "sussurro-esq"), 0.4)
     grava(em_estereo(sussurro(rng), 1), os.path.join(pasta, "sussurro-dir"), 0.4)
     print("ok sussurros")
+    dado = np.random.default_rng(20)          # sorteio próprio: não muda os efeitos de cima
+    for nome, f, pico in (("arremesso", dado_arremesso, 0.35), ("mesa-1", dado_mesa, 0.7), ("mesa-2", dado_mesa, 0.7),
+                          ("mesa-3", dado_mesa, 0.7), ("parede", dado_parede, 0.7), ("sucesso", dado_sucesso, 0.45),
+                          ("vinte", dado_vinte, 0.5), ("preco", dado_preco, 0.45), ("falha", dado_falha, 0.55),
+                          ("apagado", dado_apagado, 0.5)):
+        grava(solta(f(dado)), os.path.join(pasta, "dado-" + nome), pico)
+        print("ok dado-" + nome)

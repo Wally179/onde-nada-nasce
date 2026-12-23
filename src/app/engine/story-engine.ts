@@ -4,8 +4,10 @@
  */
 import type { StoryNode, StoryOption } from '../types/game';
 import type {
-  Comparison, Condition, Effects, RelAxis, Relationship, StatKey, WorldState,
+  Comparison, Condition, Effects, OptionOutcome, RelAxis, Relationship, StatKey, WorldState,
 } from '../types/world';
+import type { RollTier } from './dice';
+import { CHASE_MAX_DISTANCE, enterChase, moveChase, resolveTouch } from './chase';
 
 export type EngineStats = Record<StatKey, number> & { maxHp: number };
 
@@ -51,6 +53,8 @@ export function createWorld(): WorldState {
     relations: structuredCloneRelations(INITIAL_RELATIONS),
     visited: [],
     usedOptions: [],
+    chase: null,
+    companionHarm: {},
   };
 }
 
@@ -64,6 +68,8 @@ export function normalizeWorld(world: Partial<WorldState> | null | undefined, le
     relations: { ...base.relations, ...structuredCloneRelations(world?.relations ?? {}) },
     visited: [...(world?.visited ?? [])],
     usedOptions: [...(world?.usedOptions ?? [])],
+    chase: world?.chase ? { ...world.chase } : null,
+    companionHarm: { ...(world?.companionHarm ?? {}) },
   };
 }
 
@@ -158,22 +164,25 @@ export function applyEffects(state: EngineState, effects: Effects | undefined): 
   inventory = inventory.filter(i => !(effects.removeItem ?? []).includes(i));
 
   const stats = { ...state.stats };
+  if (effects.hp) stats.hp = clamp(stats.hp + effects.hp, 0, stats.maxHp);
   if (effects.sanity) stats.sanity = clamp(stats.sanity + effects.sanity, 0, 100);
   if (effects.stamina) stats.stamina = clamp(stats.stamina + effects.stamina, 0, 100);
 
   const tokens = Math.max(0, state.tokens + (effects.tokens ?? 0));
 
-  return { world: { ...world, flags, relations, party }, inventory, stats, tokens };
+  const chase = moveChase(world.chase, effects.chase ?? 0, Math.max(0, state.stats.sanity - stats.sanity));
+
+  return { world: { ...world, flags, relations, party, chase }, inventory, stats, tokens };
 }
 
 // ---------- Cenas ----------
 
-/** Marca a cena como visitada e aplica onEnter na primeira visita. */
+/** Marca a cena como visitada, começa/continua/encerra a fuga e aplica onEnter na primeira visita. */
 export function enterNode(state: EngineState, node: StoryNode): EngineState {
   const firstVisit = !state.world.visited.includes(node.id);
   const withVisit: EngineState = {
     ...state,
-    world: { ...state.world, visited: [...state.world.visited, node.id] },
+    world: { ...state.world, visited: [...state.world.visited, node.id], chase: enterChase(state.world.chase, node.chase) },
   };
   return firstVisit ? applyEffects(withVisit, node.onEnter) : withVisit;
 }
@@ -225,13 +234,23 @@ export function sceneActions(node: StoryNode, state: EngineState): SceneAction[]
     .map(({ option, locked }) => ({ id: option.id, text: option.text, available: !locked, hint: option.lockedHint }));
 }
 
-export function chooseOption(state: EngineState, node: StoryNode, option: StoryOption): ChoiceResult {
+/** Único lugar que decide como uma escolha termina: pelo dado (`check`) ou pela primeira condição que bater. */
+export function decideOutcome(option: StoryOption, state: EngineState, tier?: RollTier): OptionOutcome | undefined {
+  if (option.check) {
+    if (!tier) throw new Error(`A opção "${option.id}" pede uma rolagem de dado.`);
+    const results = option.check.results[tier];
+    return Array.isArray(results) ? results.find(o => checkCondition(o.when, state)) : results;
+  }
+  return (option.outcomes ?? []).find(o => checkCondition(o.when, state));
+}
+
+export function chooseOption(state: EngineState, node: StoryNode, option: StoryOption, tier?: RollTier): ChoiceResult {
   const log: string[] = [];
   let next = applyEffects(state, option.effects);
   if (option.result) log.push(option.result);
 
   let nextId: string | null = option.stay ? null : option.nextId ?? null;
-  const outcome = (option.outcomes ?? []).find(o => checkCondition(o.when, state));
+  const outcome = decideOutcome(option, state, tier);
   if (outcome) {
     next = applyEffects(next, outcome.effects);
     if (outcome.result) log.push(outcome.result);
@@ -244,7 +263,19 @@ export function chooseOption(state: EngineState, node: StoryNode, option: StoryO
       world: { ...next.world, usedOptions: [...next.world.usedOptions, usedKey(node.id, option.id)] },
     };
   }
-  return { state: next, log, nextId };
+  const touch = resolveTouch(next);
+  if (touch.log.length) return { state: touch.state, log: [...log, ...touch.log], nextId: touch.state.stats.hp <= 0 ? 'death' : nextId };
+  return { state: next, log, nextId: next.stats.hp <= 0 ? 'death' : nextId };
+}
+
+/** Quanto cada desfecho do dado afasta (positivo) ou aproxima o Nada; número apagado = ele alcança. */
+const CHASE_BY_TIER: Record<RollTier, number> = { sucesso: 1, preco: 0, falha: -1, apagado: -CHASE_MAX_DISTANCE };
+
+/** Uma ação livre durante a fuga também gasta tempo: o dado (ou, sem ele, o Mestre) diz se o Nada chega mais perto. */
+export function chaseAfterFreeAction(state: EngineState, approved: boolean, tier?: RollTier): { state: EngineState; log: string[] } {
+  const chase = tier ? CHASE_BY_TIER[tier] : approved ? 0 : -1;
+  if (!state.world.chase || chase === 0) return { state, log: [] };
+  return resolveTouch(applyEffects(state, { chase }));
 }
 
 /** NPCs fisicamente na cena: os da cena mais quem está no grupo do jogador. */
@@ -262,6 +293,7 @@ export function describeWorldForAI(state: EngineState, npcNames: Record<string, 
   return [
     `Grupo atual: ${party}.`,
     `Relações (0 a 100): ${relations.join('; ')}.`,
+    ...(state.world.chase ? [`FUGA EM ANDAMENTO: o grupo corre e a ameaça está a ${state.world.chase.distance} passo(s). Não há tempo para nada demorado.`] : []),
     `Fatos que já aconteceram: ${flags.length ? flags.join(', ') : 'nenhum'}.`,
     `Inventário: ${state.inventory.join(', ') || 'vazio'}. Itens fora desta lista NÃO estão com o jogador.`,
   ].join('\n');
