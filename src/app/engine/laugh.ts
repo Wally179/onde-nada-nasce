@@ -1,6 +1,6 @@
 /**
- * Segurar o riso: quem gargalhar primeiro perde. Cada rodada tem dois momentos: aguentar a bobagem de alguém,
- * prendendo o ar na hora certa, e responder com uma bobagem sua. Funções puras (o tempo real fica no componente).
+ * Segurar o riso: quem gargalhar primeiro perde. Cada rodada tem dois momentos: ler a bobagem de alguém e
+ * segurar o riso quando a vontade vem, e responder com uma bobagem sua. Funções puras (o tempo real fica no componente).
  */
 
 export type LaughNpc = 'muro' | 'mecanica';
@@ -19,36 +19,41 @@ export type LaughState = {
 };
 
 export const LAUGH_MAX = 100;
-const AIR_MAX = 100;
-const AIR_SPENT = 48;
-const AIR_BACK = 62;
-const GASP_SECONDS = 0.7;
-const GASP_LAUGH = 5;
-/** Quanto a barra sobe por segundo na hora da piada, soltando ou segurando, e quanto desce numa pausa. */
-const RISE_FREE = 30;
-const RISE_HELD = 4;
+/** Quanto a barra sobe por segundo na hora de rir, soltando ou segurando, e quanto desce na pausa. */
+const RISE_FREE = 13;
+const RISE_HELD = 1;
 const CALM_DOWN = 3;
+/** As bobagens do jogador pegam cada vez mais forte; as deles, não. */
 const HARDER_PER_ROUND = 0.12;
+/** A primeira piada pega leve, para dar tempo de entender. */
+const FIRST_ROUND_RISE = 0.6;
 
-/** Uma piada vem em pedaços: antes de cada um, um aviso; depois, uma pausa para respirar. */
-export const WARN_SECONDS = 0.6;
+/** O ar dá com folga para uma vontade de rir, mas não para segurar a piada inteira. */
+const AIR_MAX = 100;
+const AIR_SPENT = 40;
+const AIR_BACK = 75;
+const GASP_SECONDS = 0.5;
+const GASP_LAUGH = 3;
+
+/** Lida a piada, a vontade de rir vem em ondas: um aviso, a hora de segurar e uma pausa para respirar. */
+export const WAVES = 3;
+export const WARN_SECONDS = 0.7;
 export const PUNCH_SECONDS = 1.2;
 export const PAUSE_SECONDS = 1.1;
+const WAVE_SECONDS = WARN_SECONDS + PUNCH_SECONDS + PAUSE_SECONDS;
 /** De vez em quando o silêncio dura mais do que devia. Ninguém comenta. */
 export const LONG_SILENCE_SECONDS = 1.6;
 const LONG_SILENCE_EVERY = 3;
 
-export type JokePhase = { part: number; phase: 'aviso' | 'piada' | 'pausa' };
+export type JokePhase = 'aviso' | 'piada' | 'pausa';
 
-const PART_SECONDS = WARN_SECONDS + PUNCH_SECONDS + PAUSE_SECONDS;
-
-/** Em que pedaço da piada estamos, ou null quando ela acabou. */
-export function phaseAt(seconds: number, parts: number): JokePhase | null {
-  const part = Math.floor(seconds / PART_SECONDS);
-  if (part >= parts) return null;
-  const inside = seconds - part * PART_SECONDS;
-  if (inside < WARN_SECONDS) return { part, phase: 'aviso' };
-  return { part, phase: inside < WARN_SECONDS + PUNCH_SECONDS ? 'piada' : 'pausa' };
+/** Em que onda e momento estamos, ou null quando a vontade passou. */
+export function phaseAt(seconds: number): { wave: number; phase: JokePhase } | null {
+  const wave = Math.floor(seconds / WAVE_SECONDS);
+  if (wave >= WAVES) return null;
+  const inside = seconds - wave * WAVE_SECONDS;
+  if (inside < WARN_SECONDS) return { wave, phase: 'aviso' };
+  return { wave, phase: inside < WARN_SECONDS + PUNCH_SECONDS ? 'piada' : 'pausa' };
 }
 
 export const silenceAfter = (round: number): number => (round % LONG_SILENCE_EVERY === LONG_SILENCE_EVERY - 1 ? LONG_SILENCE_SECONDS : 0);
@@ -60,12 +65,13 @@ export const startLaugh = (npcs: LaughNpc[]): LaughState => ({
   round: 0, you: 0, npcs: Object.fromEntries(npcs.map(id => [id, 0])), air: AIR_MAX, gasp: 0,
 });
 
-/** Passa `dt` segundos de piada, com o jogador prendendo o ar ou não. */
-export function holdStep(state: LaughState, phase: JokePhase['phase'], holding: boolean, dt: number): LaughState {
+/** Passa `dt` segundos, com o jogador segurando o riso ou não. */
+export function holdStep(state: LaughState, phase: JokePhase, holding: boolean, dt: number): LaughState {
   const held = holding && state.gasp <= 0 && state.air > 0;
   const air = clamp(state.air + (held ? -AIR_SPENT : AIR_BACK) * dt, AIR_MAX);
   const ranOut = held && air <= 0;
-  const rise = phase === 'piada' ? (held ? RISE_HELD : RISE_FREE) * harder(state.round) : held ? 0 : -CALM_DOWN;
+  const urge = (held ? RISE_HELD : RISE_FREE) * (state.round === 0 ? FIRST_ROUND_RISE : 1);
+  const rise = phase === 'piada' ? urge : held ? 0 : -CALM_DOWN;
   return {
     ...state,
     air,
@@ -77,7 +83,7 @@ export function holdStep(state: LaughState, phase: JokePhase['phase'], holding: 
 /** O fraco de cada um. O jogador descobre tentando. */
 export const WEAKNESS: Record<LaughNpc, JokeKind> = { muro: 'besta', mecanica: 'serio' };
 const STRONG_AGAINST: Record<LaughNpc, JokeKind> = { muro: 'serio', mecanica: 'besta' };
-const HIT = { fraco: 34, normal: 17, forte: 8 };
+const HIT = { fraco: 36, normal: 22, forte: 14 };
 const LAUGH_SPREADS = 8;
 
 export type Reaction = 'fraco' | 'normal' | 'forte';
@@ -110,7 +116,7 @@ export function speakerOf(state: LaughState): LaughNpc {
   return left[state.round % left.length];
 }
 
-/** As bobagens deles, das quase normais às sem sentido nenhum. `|` separa os pedaços. */
+/** As bobagens deles, das quase normais às sem sentido nenhum. `|` separa os pedaços; o último é o desfecho. */
 const LINES: Record<LaughNpc, string[]> = {
   muro: [
     'E se o Real|for só o Cruzeiro|de peruca?',
@@ -134,8 +140,11 @@ const LINES: Record<LaughNpc, string[]> = {
   ],
 };
 
-export const jokeParts = (speaker: LaughNpc, round: number): string[] =>
-  LINES[speaker][Math.min(round, LINES[speaker].length - 1)].split('|');
+/** A piada em duas partes: o começo, que se lê sem pressa, e o desfecho, que traz a vontade de rir. */
+export function jokeOf(speaker: LaughNpc, round: number): { setup: string; punch: string } {
+  const parts = LINES[speaker][Math.min(round, LINES[speaker].length - 1)].split('|');
+  return { setup: parts.slice(0, -1).join(' '), punch: parts[parts.length - 1] };
+}
 
 /** As bobagens do jogador, por jeito de falar. */
 const ANSWERS: Record<JokeKind, string[]> = {
@@ -169,6 +178,9 @@ const ANSWERS: Record<JokeKind, string[]> = {
 };
 const KINDS: JokeKind[] = ['besta', 'serio', 'absurdo'];
 
+/** O jeito de cada bobagem, escrito ao lado dela. */
+export const KIND_LABELS: Record<JokeKind, string> = { besta: 'Piada besta', serio: 'Dita a sério', absurdo: 'Sem sentido' };
+
 /** Três respostas, uma de cada jeito, em ordem que muda a cada rodada para a posição não entregar o jeito. */
 export function answersFor(round: number): Joke[] {
   const shift = (round * 2 + 1) % KINDS.length;
@@ -177,12 +189,12 @@ export function answersFor(round: number): Joke[] {
 
 const REACTIONS: Record<LaughNpc, Record<Reaction, string>> = {
   muro: {
-    fraco: 'O Muro morde o próprio braço. Os ombros dele estão tremendo.',
+    fraco: 'O Muro morde o próprio braço. Os ombros dele estão tremendo. Esse é o fraco dele.',
     normal: 'O Muro olha fixo para o teto. Muito fixo.',
     forte: 'O Muro concorda com a cabeça, como se fosse aula.',
   },
   mecanica: {
-    fraco: 'A Mecânica tapa a boca com a mão. O nariz dela faz um barulho.',
+    fraco: 'A Mecânica tapa a boca com a mão. O nariz dela faz um barulho. Esse é o fraco dela.',
     normal: 'A Mecânica aperta os lábios e finge que lê a caixa de pizza.',
     forte: 'A Mecânica ergue uma sobrancelha. Só uma.',
   },

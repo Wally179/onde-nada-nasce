@@ -1,6 +1,6 @@
-import { Component, DestroyRef, ElementRef, NgZone, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, NgZone, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import {
-  Joke, JokePhase, LAUGH_MAX, LaughNpc, LaughState, answersFor, attack, holdStep, isOut, jokeParts, laughResult, phaseAt, reactionLines, silenceAfter, speakerOf, startLaugh,
+  Joke, JokePhase, KIND_LABELS, LAUGH_MAX, WAVES, LaughNpc, LaughState, answersFor, attack, holdStep, isOut, jokeOf, laughResult, phaseAt, playing, reactionLines, silenceAfter, speakerOf, startLaugh,
 } from '../../engine/laugh';
 import { GameService } from '../../services/game.service';
 import { protagonistaId } from '../../services/hud-mood.service';
@@ -9,7 +9,7 @@ import type { MinigameResult } from '../../types/world';
 import { npcName } from '../../data/npcs';
 import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 
-type Stage = 'inicio' | 'ouvir' | 'silencio' | 'responder' | 'reacao' | 'fim';
+type Stage = 'inicio' | 'ler' | 'ouvir' | 'silencio' | 'responder' | 'reacao' | 'fim';
 type Seat = { id: string; name: string; art: string; laugh: number; face: 'calmo' | 'segura' | 'ri'; talking: boolean };
 
 const ART_DIR = '/assets/minigames/riso/';
@@ -17,7 +17,6 @@ const MUSIC = 'riso.ogg';
 const MUSIC_GAIN = 0.55;
 /** A partir daqui a pessoa já está visivelmente segurando. */
 const STRUGGLING = 40;
-const REACTION_MS = 2600;
 /** As contas são feitas a cada quadro; a tela só precisa mudar algumas vezes por segundo. */
 const PAINT_MS = 60;
 const MAX_FRAME_SECONDS = 0.1;
@@ -30,6 +29,7 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
   imports: [AmbiencePlayerComponent],
   host: {
     '(document:keydown.escape)': 'leave()',
+    '(document:keydown.enter)': 'onEnter($event)',
     '(document:keydown.space)': 'onSpace($event)',
     '(document:keyup.space)': 'hold(false)',
     '(window:blur)': 'hold(false)',
@@ -62,6 +62,7 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
             <div>
               <div class="flex justify-between text-[11px] uppercase tracking-wider">
                 <span [class.text-white]="s.id === 'voce'">{{ s.name }}</span>
+                <span class="text-gray-500 max-lg:hidden">riso</span>
               </div>
               <div class="h-3 mt-1 bg-[#0d0f0c] border border-[#495845]" role="meter" aria-valuemin="0" aria-valuemax="100"
                    [attr.aria-valuenow]="round(s.laugh)" [attr.aria-label]="'Riso: ' + s.name">
@@ -71,18 +72,27 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
           }
         </div>
 
-        <div class="mt-3 min-h-[5.5rem] text-sm leading-relaxed" aria-live="polite">
+        <div class="mt-3 min-h-[4.5rem] text-sm leading-relaxed" aria-live="polite">
           @switch (stage()) {
             @case ('inicio') {
-              <p>Quem gargalhar primeiro perde. Quando a piada vier, prenda o ar. Solte nas pausas para respirar, porque o ar acaba.</p>
-              <p class="mt-1 text-gray-400">Depois é a sua vez. Cada um tem um fraco.</p>
+              <p class="text-white">Quem encher a barra de riso cai na gargalhada e perde.</p>
+              <ol class="mt-2 mb-4 grid gap-1.5">
+                <li><b class="tag bg-[#8b9c85]">Leia</b> a piada com calma. O tempo só corre quando você clicar.</li>
+                <li><b class="tag bg-[#c9a45c]">Segure</b> o botão quando a vontade de rir vier. Ela vem em três ondas.</li>
+                <li><b class="tag bg-[#7fb0c4]">Solte</b> entre uma onda e outra para respirar. O ar é a barra azul.</li>
+                <li><b class="tag bg-[#8b9c85]">Responda</b> com uma bobagem. Descubra qual tipo derruba cada um.</li>
+              </ol>
             }
+            @case ('ler') { <p class="text-white text-base">{{ speakerName() }}: '{{ teaser() }}'</p> }
             @case ('ouvir') {
               <p class="text-white text-base">{{ speakerName() }}: '{{ said() }}'</p>
-              <p class="mt-1 text-[#c9a45c] min-h-[1.25rem]">{{ hint() }}</p>
+              <p class="sr-only">{{ cue().text }}</p>
             }
-            @case ('silencio') { <p class="text-gray-500">...</p> }
-            @case ('responder') { <p class="text-white">Sua vez. Sem rir da própria piada.</p> }
+            @case ('silencio') { <p class="text-white text-base">{{ speakerName() }}: '{{ said() }}'</p> }
+            @case ('responder') {
+              <p class="text-gray-400">{{ speakerName() }}: '{{ said() }}'</p>
+              <p class="mt-2 mb-3 text-white">Sua vez. Escolha a bobagem que vai fazer {{ target() }} rir.</p>
+            }
             @default { @for (l of lines(); track l) { <p class="mb-1">{{ l }}</p> } }
           }
         </div>
@@ -94,19 +104,33 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
           @case ('responder') {
             <div class="grid gap-2">
               @for (a of answers(); track a.text) {
-                <button type="button" (click)="answer(a)" class="text-left px-4 py-3 border border-[#495845] hover:border-[#c9a45c] hover:bg-[#2b3028] text-sm">{{ a.text }}</button>
+                <button type="button" (click)="answer(a)" class="text-left px-4 py-3 border border-[#495845] hover:border-[#c9a45c] hover:bg-[#2b3028] text-sm">
+                  <span class="block text-[10px] uppercase tracking-widest text-[#c9a45c]">{{ kinds[a.kind] }}</span>{{ a.text }}
+                </button>
               }
             </div>
           }
           @case ('fim') { }
+          @case ('ler') {
+            <button #next type="button" (click)="hear()" class="w-full py-5 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-base font-bold uppercase tracking-widest">Li. Pode terminar.</button>
+          }
+          @case ('reacao') {
+            <button #next type="button" (click)="advance()" class="w-full py-5 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-base font-bold uppercase tracking-widest">Continuar</button>
+          }
           @default {
-            <div class="h-2 mb-2 bg-[#0d0f0c] border border-[#3d5a66]" role="meter" aria-label="Ar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="round(state().air)">
-              <div class="h-full bar bg-[#7fb0c4]" [style.width.%]="state().air"></div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-[11px] uppercase tracking-wider text-[#7fb0c4]" aria-hidden="true">Ar</span>
+              <div class="flex-1 h-3 bg-[#0d0f0c] border border-[#3d5a66]" role="meter" aria-label="Ar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="round(state().air)">
+                <div class="h-full bar bg-[#7fb0c4]" [style.width.%]="state().air"></div>
+              </div>
+              <span class="flex gap-1" aria-hidden="true">
+                @for (w of waves; track w) { <i class="w-3 h-3 border border-[#c9a45c]" [class.bg-[#c9a45c]]="w < wave() || (w === wave() && phase() === 'pausa')"></i> }
+              </span>
             </div>
             <button #holdButton type="button" (click)="onClick($event)" (pointerdown)="onPress($event)" (pointerup)="hold(false)" (pointercancel)="hold(false)" (contextmenu)="$event.preventDefault()"
-                    [class.bg-[#2b3028]]="holding()"
-                    class="w-full py-5 border-2 border-[#7fb0c4] text-[#cfe6ee] text-sm uppercase tracking-widest select-none touch-none">
-              {{ state().gasp > 0 ? 'Sem ar!' : holding() ? 'Segurando...' : 'Segurar' }} <span class="max-lg:hidden text-gray-400 normal-case">(espaço)</span>
+                    [class]="'cue cue-' + cue().tone"
+                    class="w-full py-5 border-2 text-base font-bold uppercase tracking-widest select-none touch-none">
+              {{ cue().text }} <span class="max-lg:hidden font-normal text-sm normal-case opacity-70">(barra de espaço)</span>
             </button>
           }
         }
@@ -124,7 +148,7 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
     </div>
   `,
   styles: `
-    .scene { position: relative; aspect-ratio: 16 / 9; max-height: 46dvh; margin-inline: auto; overflow: hidden; background: #14100e; }
+    .scene { position: relative; aspect-ratio: 16 / 9; max-height: 42dvh; margin-inline: auto; overflow: hidden; background: #14100e; }
     .stage { position: absolute; inset: 0; }
     .adrift { animation: adrift 7s ease-in-out infinite; }
     .layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -142,6 +166,12 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
     .gone img { animation: guffaw 0.34s steps(3) infinite; }
     .smoke { pointer-events: none; transition: opacity 4s linear; }
     .tv { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; background: linear-gradient(115deg, #7fb0c4aa, #7fb0c422 55%, transparent); animation: tv 5.3s steps(9) infinite; }
+    .tag { display: inline-block; min-width: 6.2rem; margin-right: 0.35rem; padding: 0 0.4rem; text-align: center; color: #14100e; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+    .cue { border-color: #495845; color: #9aa394; background: transparent; }
+    .cue-segure { border-color: #f3e3b0; background: #c9a45c; color: #14100e; }
+    .cue-segurando { border-color: #c9a45c; background: #4a3c20; color: #f3e3b0; }
+    .cue-solte { border-color: #cfe6ee; background: #7fb0c4; color: #14100e; }
+    .cue-respire { border-color: #7fb0c4; color: #cfe6ee; }
     .bar { transition: width 90ms linear; }
     @keyframes adrift { 0%, 100% { transform: rotate(calc(var(--sway) * -1deg)) scale(calc(1 + var(--sway) * 0.03)); } 50% { transform: rotate(calc(var(--sway) * 1deg)) scale(calc(1 + var(--sway) * 0.03)); } }
     @keyframes breathe { 50% { transform: scaleY(1.012); } }
@@ -169,7 +199,9 @@ export class LaughDialogComponent implements OnInit {
   readonly stage = signal<Stage>('inicio');
   readonly holding = signal(false);
   readonly lines = signal<string[]>([]);
-  private readonly phase = signal<JokePhase | null>(null);
+  readonly phase = signal<JokePhase | null>(null);
+  readonly wave = signal(0);
+  readonly waves = Array.from({ length: WAVES }, (_, i) => i);
   readonly quiet = computed(() => this.stage() === 'silencio');
   /** Já se sabe quem ganhou, mesmo que a última reação ainda esteja na tela. */
   readonly decided = computed(() => laughResult(this.state()));
@@ -177,21 +209,34 @@ export class LaughDialogComponent implements OnInit {
   readonly answers = computed(() => answersFor(this.state().round));
   readonly sway = computed(() => Math.min(1.4, this.state().round * 0.22));
   private readonly speaker = signal<LaughNpc>('muro');
+  readonly joke = signal({ setup: '', punch: '' });
   readonly speakerName = computed(() => npcName(this.speaker()).toUpperCase());
-  private readonly parts = computed(() => jokeParts(this.speaker(), this.state().round));
+  /** O começo da piada, com reticências no lugar do desfecho. */
+  readonly teaser = computed(() => this.joke().setup.replace(/[.,]+$/, '') + '...');
   readonly said = computed(() => {
-    const now = this.phase();
-    return now ? this.parts().slice(0, now.phase === 'aviso' ? now.part : now.part + 1).join(' ') : this.parts().join(' ');
+    const { setup, punch } = this.joke();
+    return this.stage() === 'ouvir' && this.wave() === 0 && this.phase() === 'aviso' ? this.teaser() : setup + ' ' + punch;
   });
-  readonly hint = computed(() => {
-    const now = this.phase()?.phase;
-    return now === 'aviso' ? 'Lá vem...' : now === 'piada' ? 'Segura!' : now === 'pausa' ? 'Respira.' : '';
+  /** O que fazer agora, escrito no próprio botão. */
+  readonly cue = computed<{ text: string; tone: 'espera' | 'segure' | 'segurando' | 'solte' | 'respire' }>(() => {
+    const phase = this.stage() === 'ouvir' ? this.phase() : null;
+    if (!phase) return { text: '...', tone: 'espera' };
+    if (this.state().gasp > 0) return { text: 'Sem ar!', tone: 'solte' };
+    if (phase === 'pausa') return this.holding() ? { text: 'Solte!', tone: 'solte' } : { text: 'Respire', tone: 'respire' };
+    if (this.holding()) return { text: 'Segurando...', tone: 'segurando' };
+    return phase === 'piada' ? { text: 'Segure!', tone: 'segure' } : { text: 'Lá vem...', tone: 'espera' };
+  });
+  readonly kinds = KIND_LABELS;
+  /** Quem ainda falta derrubar: "o Muro", "a Mecânica" ou os dois. */
+  readonly target = computed(() => {
+    const left = playing(this.state());
+    return left.length > 1 ? 'os dois' : left[0] === 'muro' ? 'o Muro' : 'a Mecânica';
   });
   readonly seats = computed<Seat[]>(() => {
     const s = this.state();
     const seat = (id: string, name: string, art: string, laugh: number): Seat => ({
       id, name, art, laugh, face: laugh >= LAUGH_MAX || this.stage() === 'fim' ? 'ri' : laugh >= STRUGGLING || (id === 'voce' && this.holding()) ? 'segura' : 'calmo',
-      talking: this.stage() === 'ouvir' && this.speaker() === id && this.phase()?.phase === 'piada',
+      talking: this.stage() === 'ouvir' && this.speaker() === id && this.phase() === 'piada',
     });
     const npc = (id: LaughNpc) => (id in s.npcs ? [seat(id, npcName(id), id, s.npcs[id] ?? 0)] : []);
     return [...npc('muro'), seat('voce', 'Você', this.playerArt, s.you), ...npc('mecanica')];
@@ -202,6 +247,8 @@ export class LaughDialogComponent implements OnInit {
   private readonly zone = inject(NgZone);
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   private readonly holdButton = viewChild<ElementRef<HTMLElement>>('holdButton');
+  private readonly nextButton = viewChild<ElementRef<HTMLElement>>('next');
+  private readonly injector = inject(Injector);
   private laughs: ReturnType<typeof setTimeout>[] = [];
   private frame = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -220,7 +267,7 @@ export class LaughDialogComponent implements OnInit {
     this.stop();
     this.state.set(this.fresh());
     this.sfx.play('respiracao', 0.5);
-    this.listen();
+    this.tell();
   }
 
   answer(joke: Joke): void {
@@ -231,10 +278,15 @@ export class LaughDialogComponent implements OnInit {
     this.lines.set(['VOCÊ: \'' + joke.text + '\'', ...reactionLines(before, after, joke.kind)]);
     this.state.set(after);
     this.stage.set('reacao');
-    this.refocus();
+    this.focusNext();
     if (fell.length) fell.forEach(id => this.sfx.play(LAUGH_SOUND[id], 0.7));
     else this.sfx.play('riso-prende', 0.5);
-    this.later(REACTION_MS, () => (laughResult(after) ? this.end() : this.listen()));
+  }
+
+  /** Depois da reação, quando o jogador quiser: a próxima piada ou o fim. */
+  advance(): void {
+    if (this.decided()) this.end();
+    else this.tell();
   }
 
   onPress(event: PointerEvent): void {
@@ -245,6 +297,11 @@ export class LaughDialogComponent implements OnInit {
   /** Teclado (Enter) ou leitor de tela: um acionamento prende, outro solta. */
   onClick(event: MouseEvent): void {
     if (event.detail === 0) this.hold(!this.holding());
+  }
+
+  /** Enter preso não sai apertando um botão atrás do outro. */
+  onEnter(event: Event): void {
+    if ((event as KeyboardEvent).repeat) event.preventDefault();
   }
 
   onSpace(event: Event): void {
@@ -274,13 +331,21 @@ export class LaughDialogComponent implements OnInit {
     return startLaugh(this.present());
   }
 
-  /** Alguém solta a bobagem, em pedaços; a barra corre em tempo real. */
-  private listen(): void {
+  /** Alguém começa a piada. O tempo fica parado enquanto o jogador lê. */
+  private tell(): void {
     this.speaker.set(speakerOf(this.state()));
-    this.phase.set({ part: 0, phase: 'aviso' });
+    this.joke.set(jokeOf(this.speaker(), this.state().round));
+    this.stage.set('ler');
+    this.focusNext();
+  }
+
+  /** O desfecho, e a vontade de rir que vem com ele, em tempo real. */
+  hear(): void {
+    if (this.stage() !== 'ler') return;
+    this.phase.set('aviso');
+    this.wave.set(0);
     this.stage.set('ouvir');
     this.refocus();
-    const parts = this.parts().length;
     let s = this.state();
     let seconds = 0;
     let last = performance.now();
@@ -289,13 +354,13 @@ export class LaughDialogComponent implements OnInit {
       const dt = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
       last = now;
       seconds += dt;
-      const at = phaseAt(seconds, parts);
+      const at = phaseAt(seconds);
       if (at) {
         const gasping = s.gasp > 0;
         s = holdStep(s, at.phase, this.holding(), dt);
         if (!gasping && s.gasp > 0) this.sfx.play('riso-prende', 0.7);
-        const was = this.phase();
-        if (was?.part !== at.part || was.phase !== at.phase) this.phase.set(at);
+        if (this.wave() !== at.wave) this.wave.set(at.wave);
+        if (this.phase() !== at.phase) this.phase.set(at.phase);
       }
       const over = !at || laughResult(s) !== null;
       if (over || now - painted >= PAINT_MS) {
@@ -333,6 +398,11 @@ export class LaughDialogComponent implements OnInit {
     this.refocus();
     const others = lost ? this.present() : ['voce'];
     this.laughs = others.map((id, i) => setTimeout(() => this.sfx.play(LAUGH_SOUND[id], 0.55), 500 + i * 350));
+  }
+
+  /** Leva o foco ao botão de seguir, para ele responder ao espaço e ao Enter. */
+  private focusNext(): void {
+    afterNextRender(() => this.nextButton()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   private refocus(): void {

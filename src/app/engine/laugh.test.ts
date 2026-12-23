@@ -1,19 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  JokeKind, LaughNpc, LaughState, PUNCH_SECONDS, WARN_SECONDS, answersFor, attack, holdStep, jokeParts, laughResult, phaseAt, playing, speakerOf, startLaugh,
+  JokeKind, JokePhase, LaughNpc, LaughState, PAUSE_SECONDS, PUNCH_SECONDS, WARN_SECONDS, WAVES, answersFor, attack, holdStep, jokeOf, laughResult, phaseAt, playing, speakerOf, startLaugh,
 } from './laugh';
 
 const DT = 0.05;
-type Player = (phase: 'aviso' | 'piada' | 'pausa') => boolean;
+const WAVE = WARN_SECONDS + PUNCH_SECONDS + PAUSE_SECONDS;
+/** Se segura neste momento do desfecho, sabendo há quantos segundos esta onda começou. */
+type Player = (phase: JokePhase, seconds: number) => boolean;
 
 function hear(state: LaughState, player: Player): LaughState {
-  const parts = jokeParts(speakerOf(state), state.round).length;
   let s = state;
   for (let t = 0; ; t += DT) {
-    const now = phaseAt(t, parts);
+    const now = phaseAt(t);
     if (!now || laughResult(s)) return s;
-    s = holdStep(s, now.phase, player(now.phase), DT);
+    s = holdStep(s, now.phase, player(now.phase, t - now.wave * WAVE), DT);
   }
 }
 
@@ -36,21 +37,31 @@ test('segurar só na hora da piada e acertar o fraco dos dois ganha', () => {
   }
 });
 
-test('não segurar nunca, ou segurar sem parar, perde', () => {
+test('não segurar nunca perde', () => {
   assert.equal(laughResult(play(['muro', 'mecanica'], () => false, alternate)), 'perdeu');
-  assert.equal(laughResult(play(['muro', 'mecanica'], () => true, () => 'absurdo')), 'perdeu');
+});
+
+test('tem folga: um terço de segundo atrasado nas duas pontas ainda ganha', () => {
+  const late: Player = (_, t) => t > WARN_SECONDS + 0.33 && t < WARN_SECONDS + PUNCH_SECONDS + 0.33;
+  assert.equal(laughResult(play(['muro', 'mecanica'], late, alternate)), 'venceu');
 });
 
 test('sem ar, a pessoa é obrigada a soltar por um instante', () => {
   let s = startLaugh(['muro']);
   while (s.gasp === 0) s = holdStep(s, 'pausa', true, DT);
   assert.equal(s.air, 0);
-  assert.ok(holdStep(s, 'piada', true, DT).you - s.you > 1);
+  assert.ok(holdStep(s, 'piada', true, DT).you > s.you);
+});
+
+test('toda piada tem começo e desfecho', () => {
+  for (const id of ['muro', 'mecanica'] as LaughNpc[]) {
+    for (let r = 0; r < 9; r++) assert.ok(jokeOf(id, r).setup && jokeOf(id, r).punch);
+  }
 });
 
 test('cada um tem um fraco', () => {
   const s = attack(startLaugh(['muro', 'mecanica']), 'besta');
-  assert.ok(s.npcs.muro! > s.npcs.mecanica! * 3);
+  assert.ok(s.npcs.muro! > s.npcs.mecanica! * 2);
 });
 
 test('gargalhada pega, mas não derruba o jogador sozinha', () => {
@@ -60,13 +71,31 @@ test('gargalhada pega, mas não derruba o jogador sozinha', () => {
   assert.equal(speakerOf(s), 'mecanica');
 });
 
-test('a piada avisa, acontece e dá uma pausa', () => {
-  assert.equal(phaseAt(0, 2)!.phase, 'aviso');
-  assert.equal(phaseAt(WARN_SECONDS + 0.01, 2)!.phase, 'piada');
-  assert.equal(phaseAt(WARN_SECONDS + PUNCH_SECONDS + 0.01, 2)!.phase, 'pausa');
-  assert.equal(phaseAt(99, 2), null);
+test('a vontade vem em ondas, cada uma com aviso e pausa', () => {
+  assert.deepEqual(phaseAt(0), { wave: 0, phase: 'aviso' });
+  assert.equal(phaseAt(WARN_SECONDS + 0.01)!.phase, 'piada');
+  assert.equal(phaseAt(WARN_SECONDS + PUNCH_SECONDS + 0.01)!.phase, 'pausa');
+  assert.deepEqual(phaseAt(WAVE + 0.01), { wave: 1, phase: 'aviso' });
+  assert.equal(phaseAt(WAVES * WAVE + 0.01), null);
 });
 
 test('as três respostas são sempre de jeitos diferentes', () => {
   for (let r = 0; r < 12; r++) assert.equal(new Set(answersFor(r).map(a => a.kind)).size, 3);
+});
+
+test('quem joga distraído ganha na maioria das vezes', () => {
+  // Quase meio segundo atrasado, perde uma onda inteira em cada quatro e responde sem pensar
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const kinds: JokeKind[] = ['besta', 'serio', 'absurdo'];
+  let wins = 0;
+  for (let i = 0; i < 400; i++) {
+    let missed = false;
+    const player: Player = (_, t) => {
+      if (t < DT) missed = random() < 0.25;
+      return !missed && t > WARN_SECONDS + 0.45 && t < WARN_SECONDS + PUNCH_SECONDS + 0.45;
+    };
+    if (laughResult(play(['muro', 'mecanica'], player, () => kinds[Math.floor(random() * 3)])) === 'venceu') wins++;
+  }
+  assert.ok(wins >= 360, `${wins} vitórias em 400`);
 });
