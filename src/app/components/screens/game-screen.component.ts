@@ -75,8 +75,8 @@ const CHAT_LOG_TAIL = 6;
 const REVIEW_TIMEOUT_MS = 10000;
 const BODY_NPCS = ['muro', 'mecanica', 'vendedor_posto', 'cambistas'];
 
-// Volume da trilha enquanto o rádio da Mecânica está na tela
-const RADIO_MUSIC_LEVEL = 0.15;
+// Volume da trilha enquanto o jogo do riso está na tela
+const LAUGH_MUSIC_LEVEL = 0.15;
 
 const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Silêncio antes da trilha virar a versão tensa (ms): a música some e volta já sombria
@@ -409,7 +409,8 @@ export class GameScreenComponent {
   /** Com o rádio ligado, a trilha da cena dá lugar a ele. */
   readonly musicLevel = computed(() => {
     const game = this.minigameFor()?.minigame?.id;
-    return game === 'radio' || game === 'riso' ? RADIO_MUSIC_LEVEL : this.dice.musicLevel();
+    if (game === 'radio') return 0; // no quarto só se ouve o rádio dela
+    return game === 'riso' ? LAUGH_MUSIC_LEVEL : this.dice.musicLevel();
   });
   /** Quem da casa está aqui para jogar: o Muro, a Mecânica ou os dois. */
   readonly friendsHere = computed(() => ['muro', 'mecanica'].filter(id => this.npcsInScene().includes(id)));

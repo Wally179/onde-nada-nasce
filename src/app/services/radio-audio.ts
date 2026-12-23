@@ -5,8 +5,6 @@ const STATIC_GAIN = 0.1;
 const WHISTLE_GAIN = 0.035;
 const VOICE_GAIN = 0.7;
 const MUSIC_GAIN = 0.75;
-/** A música espera baixinha enquanto o locutor fala. */
-const UNDER_VOICE = 0.22;
 const RAMP_S = 0.06;
 const NOISE_SECONDS = 2;
 
@@ -29,7 +27,7 @@ async function fetchAudio(ctx: AudioContext, src: string): Promise<AudioBuffer |
   }
 }
 
-/** O som do rádio: chiado que fecha conforme a estação pega, assobio de sintonia, locutor e música num alto-falante pequeno. */
+/** O som do rádio: chiado que fecha conforme a estação pega, assobio de sintonia, matérias e música num alto-falante pequeno. */
 export class RadioAudio {
   private readonly ctx = new AudioContext();
   private readonly master = this.ctx.createGain();
@@ -44,7 +42,6 @@ export class RadioAudio {
   private readonly samples = new Uint8Array(256);
   private station: Station | null = null;
   private signal = 0;
-  private announcing = false;
   private song: AudioBuffer | null = null;
   private songSource: AudioBufferSourceNode | null = null;
   private closed = false;
@@ -69,26 +66,14 @@ export class RadioAudio {
     this.station = near?.station ?? null;
     this.signal = near?.signal ?? 0;
     const silent = this.station?.kind === 'nada';
-    this.fade(this.hiss, STATIC_GAIN * (1 - this.signal * (silent ? 1 : 0.96)));
+    // uma matéria ainda pega com um resto de chiado; a música dela e a estação muda, não
+    this.fade(this.hiss, STATIC_GAIN * (1 - this.signal * (this.station?.kind === 'voz' ? 0.96 : 1)));
     this.fade(this.program, this.signal * this.signal);
     // o assobio afina até sumir quando chega em cima da estação
     const edge = this.signal > 0 && this.signal < 1 && !silent;
     this.fade(this.whistle, edge ? WHISTLE_GAIN * Math.sin(Math.PI * this.signal) : 0);
     this.whistleTone.frequency.setTargetAtTime(300 + 2600 * (1 - this.signal), this.ctx.currentTime, RAMP_S);
     this.mix();
-  }
-
-  /** O locutor fala por cima da música até `announce(false)`. */
-  announce(on: boolean): void {
-    this.announcing = on;
-    this.mix();
-  }
-
-  /** A música entra do começo. */
-  restartSong(): void {
-    if (this.closed || !this.song) return;
-    this.songSource?.stop();
-    this.songSource = this.loop(this.song, this.music);
   }
 
   /** Volume que está saindo do programa agora, de 0 a 1 (move os alto-falantes). */
@@ -117,9 +102,17 @@ export class RadioAudio {
     const musical = this.station?.kind === 'musica';
     const onAir = this.programs.find(p => p.station === this.station && !p.broken);
     this.programs.forEach(p => this.air(p, p === onAir));
-    const talking = (this.station?.kind === 'voz' && !onAir) || (musical && this.announcing);
-    this.fade(this.voice, talking ? VOICE_GAIN : 0);
-    this.fade(this.music, musical ? MUSIC_GAIN * (this.announcing ? UNDER_VOICE : 1) : 0);
+    this.fade(this.voice, this.station?.kind === 'voz' && !onAir ? VOICE_GAIN : 0);
+    this.airSong(musical);
+  }
+
+  /** A música começa do início sempre que a estação dela entra no alcance. */
+  private airSong(on: boolean): void {
+    this.fade(this.music, on ? MUSIC_GAIN : 0);
+    if (on && this.song && !this.songSource) this.songSource = this.loop(this.song, this.music);
+    if (on || !this.songSource) return;
+    this.songSource.stop();
+    this.songSource = null;
   }
 
   /** Põe no ar ou tira do ar o arquivo de uma estação. */
@@ -200,7 +193,7 @@ export class RadioAudio {
 
   private async loadSong(): Promise<void> {
     this.song = await fetchAudio(this.ctx, SONG_SRC);
-    this.restartSong();
+    if (!this.closed) this.mix(); // ele pode já estar em cima da estação
   }
 
   private loop(buffer: AudioBuffer, into: AudioNode): AudioBufferSourceNode {

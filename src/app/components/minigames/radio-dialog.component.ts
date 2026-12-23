@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
-import { FM_MAX, FM_MIN, FM_START, FM_STEP, HOLD_MS, ANNOUNCER_LINES, SONG_LINE, commentFor, isTuned, nearestStation } from '../../engine/radio';
+import { FM_MAX, FM_MIN, FM_START, FM_STEP, HOLD_MS, SONG_LINE, commentFor, isTuned, nearestStation } from '../../engine/radio';
 import { RadioAudio } from '../../services/radio-audio';
 import { SettingsService } from '../../services/settings.service';
 import { SfxService } from '../../services/sfx.service';
@@ -8,8 +8,6 @@ import { FaceComponent, Mood } from './face.component';
 import { STAGE_H, STAGE_W, runStage } from './pixel-stage';
 import { RadioStage } from './radio-stage';
 
-/** Tempo de cada fala do locutor antes da música. */
-const LINE_MS = 4200;
 /** Intervalo mínimo entre os estalinhos do botão. */
 const DIAL_CLICK_MS = 55;
 const NEAR_SIGNAL = 0.35;
@@ -75,20 +73,17 @@ export class RadioDialogComponent {
 
   readonly freq = signal(FM_START);
   readonly found = signal(false);
-  /** Fala do locutor na tela (null = já é a música). */
-  private readonly line = signal<number | null>(null);
   private readonly near = computed(() => nearestStation(this.freq()));
   private readonly signalNow = computed(() => this.near()?.signal ?? 0);
   readonly heard = computed(() => {
     const near = this.near();
-    const line = this.line();
-    if (this.found()) return line === null ? SONG_LINE : ANNOUNCER_LINES[line];
+    if (this.found()) return SONG_LINE;
     if (!near) return 'Chiado.';
     return near.signal === 1 ? near.station.line : 'Alguma coisa por baixo do chiado...';
   });
   readonly comment = computed(() => commentFor(this.freq()));
   readonly mood = computed<Mood>(() => {
-    if (this.found()) return this.line() === null ? 'feliz' : 'neutro';
+    if (this.found()) return 'feliz';
     const near = this.near();
     if (!near) return 'neutro';
     if (near.station.kind === 'musica') return near.signal > NEAR_SIGNAL ? 'surpreso' : 'neutro';
@@ -99,7 +94,6 @@ export class RadioDialogComponent {
   private readonly sfx = inject(SfxService);
   private readonly audio = new RadioAudio(inject(SettingsService).sfxVolume());
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
-  private lineTimer: ReturnType<typeof setTimeout> | null = null;
   private stopStage: (() => void) | null = null;
   private lastClick = 0;
 
@@ -110,7 +104,6 @@ export class RadioDialogComponent {
     afterNextRender(() => zone.runOutsideAngular(() => this.startStage()));
     inject(DestroyRef).onDestroy(() => {
       this.clearHold();
-      if (this.lineTimer) clearTimeout(this.lineTimer);
       this.stopStage?.();
       this.audio.stop();
     });
@@ -140,23 +133,10 @@ export class RadioDialogComponent {
     }));
   }
 
-  /** A estação pegou: o locutor fala e depois a música entra do começo. */
+  /** A estação pegou: trava o botão e deixa a música tocar. */
   private lock(): void {
     this.found.set(true);
     this.sfx.play('radio-pega', 0.6);
-    this.audio.announce(true);
-    this.say(0);
-  }
-
-  private say(line: number): void {
-    if (line >= ANNOUNCER_LINES.length) {
-      this.line.set(null);
-      this.audio.restartSong();
-      this.audio.announce(false);
-      return;
-    }
-    this.line.set(line);
-    this.lineTimer = setTimeout(() => this.say(line + 1), LINE_MS);
   }
 
   private clickDial(): void {

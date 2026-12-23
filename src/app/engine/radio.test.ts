@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FM_MAX, FM_MIN, FM_START, STATIONS, TARGET, ANNOUNCER_LINES, commentFor, isTuned, nearestStation, signalOf } from './radio';
+import { FM_MAX, FM_MIN, FM_START, STATIONS, TARGET, commentFor, isTuned, nearestStation, signalOf } from './radio';
 
 test('a estação certa só pega em cima dela', () => {
   assert.equal(isTuned(TARGET.freq), true);
@@ -34,7 +34,7 @@ test('cada estação de voz tem o seu próprio arquivo', () => {
   assert.equal(new Set(files).size, files.length);
 });
 
-test('o locutor dá a notícia do pai do Romário e cita o Raça Negra', () => {
-  assert.match(ANNOUNCER_LINES.join(), /Romário/);
-  assert.match(ANNOUNCER_LINES[ANNOUNCER_LINES.length - 1], /Raça Negra/);
+test('a estação certa só tem música, sem programa falado', () => {
+  assert.equal(TARGET.kind, 'musica');
+  assert.equal(TARGET.file, undefined);
 });
