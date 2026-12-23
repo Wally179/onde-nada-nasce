@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 BASE, SAIDA = "art/minigames/", "public/assets/minigames/"
 LARGURA, ALTURA = 336, 189
-QUADROS, QUADRO_W, QUADRO_H = 21, 240, 150          # queda de braço: do Muro ganhando ao jogador ganhando
+QUADROS, QUADRO_W, QUADRO_H = 21, LARGURA, ALTURA          # queda de braço: do Muro ganhando ao jogador ganhando
 
 
 def salva(im, nome):
@@ -22,7 +22,24 @@ def reduz(im, cores=72):
 
 # ---------- Queda de braço ----------
 
-CORTE = 970
+TAMPO = 155 * 4          # borda da mesinha, na escala da base (4 px por pixel do palco)
+
+
+# onde o cotovelo de cada um dobra, no palco: x e y iniciais e finais
+DOBRAS = ((92, 112, 116, 134), (205, 105, 248, 138))
+
+
+def fecha_vaos(img, maximo=9):
+    """Emenda, linha a linha, os rasgos estreitos que a dobra do cotovelo abre: cada pixel copia a borda mais próxima."""
+    img = img.copy()
+    for x0, y0, x1, y1 in DOBRAS:
+        for linha in img[y0:y1, x0:x1]:
+            cheios = np.nonzero(linha[:, 3])[0]
+            for esq, dir_ in zip(cheios[:-1], cheios[1:]):
+                if 1 < dir_ - esq <= maximo:
+                    meio = (esq + dir_) // 2
+                    linha[esq + 1:meio + 1] = linha[esq]; linha[meio + 1:dir_] = linha[dir_]
+    return img
 
 
 def bracos():
@@ -31,15 +48,13 @@ def bracos():
     r, g, b = src[..., 0], src[..., 1], src[..., 2]
     solido = ~((g > 110) & (g > r * 1.25) & (g > b * 1.5))
     coluna = np.indices(solido.shape)[1]
-    ys, xs = np.nonzero(solido & (coluna < CORTE) & (coluna > 53))
-    # a base corta o ombro do Muro numa linha reta: o espelho dela fecha o ombro
-    dx = CORTE - xs
-    dobra = (dx < 120) & (ys > 535 + 300 * (1 - np.sqrt(np.clip(1 - (dx / 120) ** 2, 0, 1))))
-    ys, xs, espelho = np.concatenate([ys, ys[dobra]]), np.concatenate([xs, 2 * CORTE - xs[dobra]]), np.concatenate([xs, xs[dobra]])
-    cor = src[ys, espelho]
+    linha = np.indices(solido.shape)[0]
+    tronco = ((coluna < 182) | (coluna > 1212)) & (linha >= TAMPO)                      # o corpo fica atrás da mesa
+    ys, xs = np.nonzero(solido & ~tronco)
+    cor = src[ys, xs]
     cor[:, 1] = np.minimum(cor[:, 1], np.maximum(cor[:, 0], cor[:, 2]) * 0.98)          # tira o verde da borda
-    mao = np.array([515, 330.0])
-    cotovelos = np.array([[250, 880.0], [800, 880.0]])                                  # jogador, Muro
+    mao = np.array([672, 238.0])
+    cotovelos = np.array([[465, 668.0], [895, 668.0]])                                  # jogador, Muro
     p = np.stack([xs, ys], 1).astype(float)
     lado = (p[:, 0] > mao[0]).astype(int)
     e = cotovelos[lado]
@@ -47,13 +62,13 @@ def bracos():
     along = np.clip(((p - e) * eixo).sum(1) / (eixo ** 2).sum(1), 0, 1.4)
     w_mao = np.clip((along - 0.62) / 0.22, 0, 1); w_mao = w_mao * w_mao * (3 - 2 * w_mao)
     fora = np.where(lado == 0, e[:, 0] - p[:, 0], p[:, 0] - e[:, 0])                    # manga e ombro, além do cotovelo
-    preso = np.clip((fora + 10) / 90, 0, 1)
-    escala = 0.2
+    preso = np.clip((fora + 8) / 70, 0, 1)
+    escala = 1 / 4
     quadros = []
     for k in range(QUADROS):
         lean = -1 + 2 * k / (QUADROS - 1)                                              # 1 = jogador ganha: mãos para a direita
         a = lean * np.radians(74)
-        alvo = np.array([mao[0] + 400 * np.sin(a) / np.sin(np.radians(74)), 880 - 550 * np.cos(a)])
+        alvo = np.array([mao[0] + 313 * np.sin(a) / np.sin(np.radians(74)), 668 - 430 * np.cos(a)])
         giro = a * 0.9
         R = np.array([[np.cos(giro), -np.sin(giro)], [np.sin(giro), np.cos(giro)]])
         pos_mao = (p - mao) @ R.T + alvo
@@ -66,7 +81,7 @@ def bracos():
         pos_braco = e + u1 * comp * (n1 / n0) + perp * trans
         pos = pos_braco * (1 - w_mao[:, None]) + pos_mao * w_mao[:, None]
         pos = pos * (1 - preso[:, None]) + p * preso[:, None]
-        X = (pos[:, 0] - 53) * escala; Y = ((pos[:, 1] - 900) * escala + QUADRO_H - 2)
+        X, Y = pos[:, 0] * escala, pos[:, 1] * escala
         xi, yi = np.floor(X).astype(int), np.floor(Y).astype(int)
         ok = (xi >= 0) & (xi < QUADRO_W) & (yi >= 0) & (yi < QUADRO_H)
         # as mãos ficam na frente do antebraço quando se cruzam
@@ -76,7 +91,7 @@ def bracos():
             m = ok & camada
             soma = np.zeros((QUADRO_H, QUADRO_W, 3)); n = np.zeros((QUADRO_H, QUADRO_W))
             np.add.at(soma, (yi[m], xi[m]), cor[m]); np.add.at(n, (yi[m], xi[m]), 1)
-            cheio = n >= 7
+            cheio = n >= 5
             img[cheio, :3] = soma[cheio] / n[cheio][:, None]; img[cheio, 3] = 255
         for _ in range(8):                                                             # tapa os furinhos onde a pele esticou
             viz = [np.roll(img, d, (0, 1)) for d in ((0, 1), (0, -1), (1, 0), (-1, 0))]
@@ -84,6 +99,7 @@ def bracos():
             cheios = sum(tem)
             furo = (img[..., 3] == 0) & ((tem[0] & tem[1]) | (tem[2] & tem[3]))
             img[furo] = (sum(viz)[furo] / cheios[furo][:, None]); img[furo, 3] = 255
+        img = fecha_vaos(img)
         quadros.append(Image.fromarray(img.astype("uint8"), "RGBA"))
     folha = Image.new("RGBA", (QUADRO_W * 7, QUADRO_H * 3))
     for k, q in enumerate(quadros):
@@ -92,17 +108,6 @@ def bracos():
     rgb = folha.convert("RGB").quantize(48, dither=Image.Dither.NONE).convert("RGB")
     rgb.putalpha(alfa)
     salva(rgb, "bracos")
-
-
-def muro():
-    """Busto do Muro sem o fundo preto; o rosto animado do HUD entra por cima em (38, 28)."""
-    im = Image.open("art/personagens/antigravity/muro-retrato.png").convert("RGB")
-    marca = im.copy()
-    for canto in ((0, 0), (199, 0)):
-        ImageDraw.floodfill(marca, canto, (255, 0, 255), thresh=18)
-    a = np.asarray(marca); fundo = (a[..., 0] == 255) & (a[..., 1] == 0) & (a[..., 2] == 255)
-    out = np.dstack([np.asarray(im), np.where(fundo, 0, 255).astype("uint8")])
-    salva(Image.fromarray(out, "RGBA"), "muro-busto")
 
 
 def sala():
@@ -207,4 +212,4 @@ if __name__ == "__main__":
     os.makedirs(SAIDA, exist_ok=True)
     salva(reduz(Image.open(BASE + "mini-radio.png"), 96), "radio")
     salva(reduz(Image.open(BASE + "mini-mesa.png"), 64), "mesa")
-    bracos(); muro(); sala(); cartas(); feijao()
+    bracos(); sala(); cartas(); feijao()

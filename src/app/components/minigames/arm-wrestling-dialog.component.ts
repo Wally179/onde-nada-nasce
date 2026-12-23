@@ -28,11 +28,10 @@ const END_SOUND_MS = 420;
 
         <div class="arena relative mt-3 border-2 border-[#5a4632] overflow-hidden" aria-hidden="true">
           <canvas #room [width]="width" [height]="height" class="block w-full"></canvas>
-          <div class="muro" [class.strain]="straining()">
-            <img src="/assets/minigames/muro-busto.webp" alt="" class="block w-full" />
-            <app-face who="muro" [mood]="mood()" class="absolute left-[19%] top-[14%] w-[62%]" />
-          </div>
           <canvas #front [width]="width" [height]="height" class="absolute inset-0 w-full h-full"></canvas>
+          <div class="react" [class.strain]="straining()" [class.winning]="lead() === 'muro'" [class.losing]="lead() === 'voce'">
+            <app-face who="muro" [mood]="mood()" class="w-full h-full" />
+          </div>
           <span class="arm-name left-2">Muro ganha</span>
           <span class="arm-name right-2">Você ganha</span>
         </div>
@@ -70,9 +69,14 @@ const END_SOUND_MS = 420;
     </div>
   `,
   styles: `
-    canvas, .muro img { image-rendering: pixelated; }
-    /* o busto tem 200 px num palco de 336x189, com o topo em 142, 2 */
-    .muro { position: absolute; left: 42.26%; top: 1.06%; width: 59.52%; }
+    canvas { image-rendering: pixelated; }
+    /* O rosto dele num círculo no canto, como num vídeo de react; a borda mostra quem está na frente. */
+    .react {
+      position: absolute; right: 2.5%; top: 4%; width: 21%; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+      border: 3px solid #c9a45c; background: #2d241f; box-shadow: 0 3px 0 rgb(0 0 0 / 0.5); transition: border-color 0.2s;
+    }
+    .react.winning { border-color: #b5483a; }
+    .react.losing { border-color: #8fb573; }
     .strain { animation: strain 0.28s steps(2) infinite; }
     .arm-name { position: absolute; bottom: 2px; font-size: 10px; color: #d8c3a0; letter-spacing: 1px; text-transform: uppercase; text-shadow: 1px 1px 0 #1a1512; }
     @keyframes strain { 50% { transform: translate(1px, 1px); } }
@@ -103,6 +107,12 @@ export class ArmWrestlingDialogComponent {
     if (lean >= 0.6) return 'dor';
     if (lean >= 0.25) return 'raiva';
     return lean <= -0.4 ? 'feliz' : 'combate';
+  });
+  /** Quem está na frente, para a borda do círculo dele. */
+  readonly lead = computed<'voce' | 'muro' | null>(() => {
+    const { lean } = this.state();
+    if (Math.abs(lean) < 0.25) return null;
+    return lean > 0 ? 'voce' : 'muro';
   });
   readonly line = computed(() => (this.playing() || this.result() ? armLine(this.state()) : 'Cotovelo na mesa. Sem chorar.'));
   readonly feedback = computed(() => {

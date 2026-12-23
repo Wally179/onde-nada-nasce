@@ -3,12 +3,10 @@ import { Particle, STAGE_H, STAGE_W, drawParticles, isReady, loadArt, prefersRed
 
 /** A folha dos braços: 21 posições, da mão do jogador na mesa (0) à do Muro na mesa (20). */
 const FRAMES = 21;
-const FRAME_W = 240;
-const FRAME_H = 150;
 const PER_ROW = 7;
-const ARMS_Y = 25;
 const TABLE_Y = 155;
-const SWEAT_FROM = { x: 224, y: 48 };
+/** O suor pinga do braço do Muro. */
+const SWEAT_FROM = { x: 252, y: 134 };
 const SWEAT_COLOR = '#b9d3d8';
 const DUST_COLORS = ['#c69a6b', '#8a6a48', '#d8c3a0'];
 const SPARK_COLORS = ['#f0c050', '#f3e3b0'];
@@ -20,7 +18,7 @@ const PUSH_KICK: Record<PushQuality, number> = { cheio: 0.12, bom: 0.06, fora: -
 /** Centro das mãos no palco, conforme a inclinação (acompanha a folha dos braços). */
 function gripAt(lean: number): { x: number; y: number } {
   const angle = lean * 1.29;
-  return { x: 92 + 83 * Math.sin(angle), y: ARMS_Y + 144 - 110 * Math.cos(angle) };
+  return { x: 168 + 81 * Math.sin(angle), y: 167 - 107 * Math.cos(angle) };
 }
 
 /** Desenha os braços, a mesinha, a luz da TV e o que voa quando alguém faz força. */
@@ -68,8 +66,8 @@ export class ArmStage {
     const frame = Math.round(((this.lean + 1) / 2) * (FRAMES - 1));
     this.drawShadow(ctx, jolt);
     ctx.drawImage(
-      this.arms, (frame % PER_ROW) * FRAME_W, Math.floor(frame / PER_ROW) * FRAME_H, FRAME_W, FRAME_H,
-      0, ARMS_Y + jolt - tremble, FRAME_W, FRAME_H,
+      this.arms, (frame % PER_ROW) * STAGE_W, Math.floor(frame / PER_ROW) * STAGE_H, STAGE_W, STAGE_H,
+      0, jolt - tremble, STAGE_W, STAGE_H,
     );
     if (straining && !this.calm && this.tick % 22 === 0) {
       this.particles = [...this.particles, { ...SWEAT_FROM, vx: -0.3, vy: 0.2, life: 26, color: SWEAT_COLOR, size: 2 }];
@@ -82,7 +80,7 @@ export class ArmStage {
     const { x } = gripAt(this.lean);
     ctx.fillStyle = 'rgba(20, 10, 4, 0.35)';
     ctx.fillRect(Math.round(x) - 22, TABLE_Y + 13 + jolt, 44, 4);
-    ctx.fillRect(14, TABLE_Y + 17 + jolt, 176, 4);
+    ctx.fillRect(98, TABLE_Y + 18 + jolt, 142, 3);
   }
 
   private burst(from: { x: number; y: number }, count: number, colors: string[], speed: number): void {
