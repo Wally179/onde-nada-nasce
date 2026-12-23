@@ -1,10 +1,11 @@
-import type { Effects } from '../types/world';
+import type { Effects, FoundItem } from '../types/world';
+import { foundItemDef } from '../engine/found-items';
 
 /**
  * Catálogo de itens. O inventário guarda o `name` de cada item; a IA e as cenas usam o mesmo nome.
  * `aliases` ajuda a reconhecer o item quando a IA o descreve com outras palavras.
  */
-export type ItemCategory = 'pista' | 'ferramenta' | 'dinheiro' | 'arma' | 'pessoal';
+export type ItemCategory = 'pista' | 'ferramenta' | 'dinheiro' | 'arma' | 'pessoal' | 'consumivel';
 
 export type ItemDef = {
   name: string;
@@ -158,6 +159,20 @@ export const ITEMS: ItemDef[] = [
       notNeeded: 'Sua cabeça está no lugar. Melhor guardar para quando não estiver.',
     },
   },
+  {
+    name: 'Baseado',
+    icon: '∿',
+    category: 'consumivel',
+    description: 'Torto, amassado, escondido na almofada para uma emergência.',
+    examine: 'Acalma a cabeça e deixa as pernas de gelatina. Na sala, com companhia, rende mais.',
+    aliases: ['baseado', 'baseadinho'],
+    use: {
+      label: 'Acender',
+      effects: { sanity: 12, stamina: -15 },
+      result: 'Você fuma devagar, olhando para nada em especial. Os ombros descem primeiro. As pernas, logo depois.',
+      notNeeded: 'Agora não é hora.',
+    },
+  },
 ];
 
 const normalize = (s: string) =>
@@ -175,14 +190,7 @@ export function canonicalItemName(text: string): string {
   return findItem(text)?.name ?? text.trim();
 }
 
-/** Definição para mostrar na tela de inventário, mesmo de itens fora do catálogo. */
-export function itemDefFor(name: string): ItemDef {
-  return findItem(name) ?? {
-    name,
-    icon: '◆',
-    category: 'pessoal',
-    description: 'Algo que você pegou pelo caminho.',
-    examine: 'Você revira o objeto nas mãos. Ainda não sabe para que serve.',
-    aliases: [],
-  };
+/** Definição de um item guardado. Fora do catálogo, vale o que se sabe dele (`info`) ou o que o nome diz. */
+export function itemDefFor(name: string, info?: FoundItem): ItemDef {
+  return ITEMS.find(i => i.name === name) ?? foundItemDef(name, info);
 }

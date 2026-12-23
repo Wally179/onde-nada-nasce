@@ -12,6 +12,7 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
   dinheiro: 'Dinheiro',
   arma: 'Arma',
   pessoal: 'Pessoal',
+  consumivel: 'Consumível',
 };
 
 /** Mochila: lista o que o jogador carrega e deixa examinar cada item. */
@@ -120,7 +121,7 @@ export class InventoryDialogComponent {
   readonly use = output<string>();
   readonly LETTER_ITEM = LETTER_ITEM;
 
-  readonly items = computed(() => this.game.inventory().map(itemDefFor));
+  readonly items = computed(() => this.game.inventory().map(name => itemDefFor(name, this.game.world().foundItems[name])));
   readonly selected = signal<string | null>(null);
   readonly examined = signal<ReadonlySet<string>>(new Set());
 

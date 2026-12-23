@@ -12,7 +12,7 @@ import { findItem } from '../data/items';
 import { BACK_TO_CHASE } from './chase-events';
 import { DC_DESPERATE, DC_HARD, DC_RISKY } from './dice';
 import { BACKPACK_SLOTS, spaceUsed } from './backpack';
-import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, buttonOptions, createWorld, moveGuests, refuseCall, visibleOptions } from './story-engine';
+import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, chooseOption, buttonOptions, createWorld, moveGuests, refuseCall, visibleOptions } from './story-engine';
 
 const SPECIAL_TARGETS = new Set(['__menu__', 'death']);
 const KNOWN_NPCS = new Set(['muro', 'mecanica']);
@@ -162,7 +162,7 @@ test('o lugar de cada cena existe, e cada ponto tem nome, texto e some depois de
 });
 
 test('todo mini game tem um desfecho garantido para cada jeito de terminar', () => {
-  const canLose = ['braco', 'truco'];
+  const canLose = ['braco', 'truco', 'riso'];
   for (const place of Object.values(places)) {
     for (const p of place.options) {
       if (!p.minigame) continue;
@@ -190,7 +190,7 @@ test('os jogos do Muro só aparecem com ele por perto, no grupo ou chamado', () 
 test('explorar nunca custa vida, sanidade ou fôlego, nem pede dado', () => {
   for (const place of Object.values(places)) {
     assert.ok(place.options.every(o => !o.check));
-    for (const e of effectsOf(place as StoryNode)) assert.ok((e.hp ?? 0) >= 0 && (e.sanity ?? 0) >= 0 && (e.stamina ?? 0) >= 0);
+    for (const e of effectsOf(place as StoryNode)) assert.ok(e.removeItem?.includes('Baseado') || (e.hp ?? 0) >= 0 && (e.sanity ?? 0) >= 0 && (e.stamina ?? 0) >= 0);
   }
 });
 
@@ -209,4 +209,26 @@ test('objetivos levam a algo, e quem vai embora estava na cena', () => {
 
 test('o que há na república não cabe todo na mochila', () => {
   assert.ok(spaceUsed(homeItems) > BACKPACK_SLOTS);
+});
+
+test('o baseado só aparece para quem mexeu na sala inteira, e só se acende ali com companhia', () => {
+  const base: EngineState = {
+    world: createWorld(), inventory: [], tokens: 0,
+    stats: { hp: 20, maxHp: 20, sanity: 50, stamina: 50, strength: 3, agility: 3, intelligence: 10, charisma: 3 },
+  };
+  const ids = (s: EngineState) => visibleOptions(places['sala'], s).map(v => v.option.id);
+  const searched = (...used: string[]): EngineState => ({ ...base, world: { ...base.world, usedOptions: used.map(u => 'lugar_sala:' + u) } });
+  assert.ok(!ids(searched('geladeira', 'controle', 'moletom')).includes('almofada'));
+  const all = searched('geladeira', 'controle', 'moletom', 'mesinha');
+  assert.ok(ids(all).includes('almofada'));
+
+  const found = chooseOption(all, places['sala'], places['sala'].options.find(o => o.id === 'almofada')!).state;
+  assert.deepEqual(found.inventory, ['Baseado']);
+  assert.ok(!ids(found).includes('almofada') && !ids(found).includes('riso'));
+  for (const join of [{ joinParty: ['muro'] }, { joinGuests: ['mecanica'] }]) {
+    const s = applyEffects(found, join);
+    assert.ok(ids(s).includes('riso'));
+    const done = chooseOption(s, places['sala'], places['sala'].options.find(o => o.id === 'riso')!, 'perdeu').state;
+    assert.deepEqual([done.inventory, done.stats.sanity, done.stats.stamina], [[], 62, 35]);
+  }
 });

@@ -6535,6 +6535,363 @@
               }
             }
           }
+        },
+        {
+          "id": "almofada",
+          "label": "Almofada descosturada",
+          "text": "Enfiar a mão no furo da almofada.",
+          "x": 24,
+          "y": 56,
+          "requires": {
+            "used": [
+              "lugar_sala:geladeira",
+              "lugar_sala:controle",
+              "lugar_sala:moletom",
+              "lugar_sala:mesinha"
+            ]
+          },
+          "stay": true,
+          "effects": {
+            "addItem": [
+              "Baseado"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "any": [
+                  {
+                    "inParty": "muro"
+                  },
+                  {
+                    "guest": "muro"
+                  }
+                ]
+              },
+              "result": "Você já mexeu na sala inteira. Só faltava a almofada que ninguém deixa ninguém lavar. Lá no fundo da espuma, um baseadinho torto, enrolado num bilhete: \"emergência. não é pra terça-feira.\"\n\nMURO: 'Então foi AÍ que eu guardei.'"
+            },
+            {
+              "result": "Você já mexeu na sala inteira. Só faltava a almofada que ninguém deixa ninguém lavar. Lá no fundo da espuma, um baseadinho torto, enrolado num bilhete na letra do Muro: \"emergência. não é pra terça-feira.\""
+            }
+          ]
+        },
+        {
+          "id": "riso",
+          "label": "Baseado",
+          "text": "Acender o baseado no sofá.",
+          "x": 32,
+          "y": 60,
+          "requires": {
+            "hasItem": "Baseado",
+            "any": [
+              {
+                "inParty": "muro"
+              },
+              {
+                "guest": "muro"
+              },
+              {
+                "inParty": "mecanica"
+              },
+              {
+                "guest": "mecanica"
+              }
+            ]
+          },
+          "stay": true,
+          "minigame": {
+            "id": "riso",
+            "results": {
+              "venceu": [
+                {
+                  "when": {
+                    "any": [
+                      {
+                        "inParty": "muro",
+                        "any": [
+                          {
+                            "inParty": "mecanica"
+                          },
+                          {
+                            "guest": "mecanica"
+                          }
+                        ]
+                      },
+                      {
+                        "guest": "muro",
+                        "any": [
+                          {
+                            "inParty": "mecanica"
+                          },
+                          {
+                            "guest": "mecanica"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "set": [
+                      "ganhou_no_riso"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "confianca": 5,
+                        "afeto": 7
+                      },
+                      "mecanica": {
+                        "confianca": 5,
+                        "afeto": 7
+                      }
+                    }
+                  },
+                  "result": "Você aguenta mais três segundos, só para constar. Aí olha para os dois e cai junto.\n\nNinguém lembra da piada. MECÂNICA: 'Para. Para. Minha barriga.' MURO: 'Pão.' E começa tudo de novo.\n\nQuem perdeu busca comida: os dois vão juntos, demoram dez minutos e voltam com margarina. Só a margarina."
+                },
+                {
+                  "when": {
+                    "any": [
+                      {
+                        "inParty": "muro"
+                      },
+                      {
+                        "guest": "muro"
+                      }
+                    ]
+                  },
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "set": [
+                      "ganhou_no_riso"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "confianca": 5,
+                        "afeto": 7
+                      }
+                    }
+                  },
+                  "result": "Você aguenta mais três segundos, só para constar. Aí olha para ele e cai junto.\n\nMURO: 'Pão.' E começa tudo de novo.\n\nQuem perdeu busca comida: ele demora dez minutos na cozinha e volta com margarina. Só a margarina."
+                },
+                {
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "set": [
+                      "ganhou_no_riso"
+                    ],
+                    "rel": {
+                      "mecanica": {
+                        "confianca": 5,
+                        "afeto": 7
+                      }
+                    }
+                  },
+                  "result": "Você aguenta mais três segundos, só para constar. Aí olha para ela e cai junto.\n\nMECÂNICA: 'Se você contar isso pra alguém, eu nego.' Ela enxuga o olho com a manga.\n\nQuem perdeu busca comida: ela demora dez minutos na cozinha e volta com margarina. Só a margarina."
+                }
+              ],
+              "perdeu": [
+                {
+                  "when": {
+                    "any": [
+                      {
+                        "inParty": "muro",
+                        "any": [
+                          {
+                            "inParty": "mecanica"
+                          },
+                          {
+                            "guest": "mecanica"
+                          }
+                        ]
+                      },
+                      {
+                        "guest": "muro",
+                        "any": [
+                          {
+                            "inParty": "mecanica"
+                          },
+                          {
+                            "guest": "mecanica"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "set": [
+                      "perdeu_no_riso"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "confianca": 5,
+                        "afeto": 7
+                      },
+                      "mecanica": {
+                        "confianca": 5,
+                        "afeto": 7
+                      }
+                    }
+                  },
+                  "result": "Sai pelo nariz primeiro. Depois não para mais, e os dois caem junto, um em cima do outro.\n\nMURO: 'Ganhei!' MECÂNICA: 'Você tava rindo antes.' MURO: 'Mas por dentro.'\n\nQuem perde busca comida. Você fica um tempo olhando para a geladeira aberta, sem lembrar o que foi fazer ali. Volta com três colheres. Eles acham perfeito."
+                },
+                {
+                  "when": {
+                    "any": [
+                      {
+                        "inParty": "muro"
+                      },
+                      {
+                        "guest": "muro"
+                      }
+                    ]
+                  },
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "set": [
+                      "perdeu_no_riso"
+                    ],
+                    "rel": {
+                      "muro": {
+                        "confianca": 5,
+                        "afeto": 7
+                      }
+                    }
+                  },
+                  "result": "Sai pelo nariz primeiro. Depois não para mais, e ele cai junto, segurando a sua cabeça para não bater na mesinha.\n\nMURO: 'Ganhei! Do que a gente tava rindo?'\n\nQuem perde busca comida. Você fica um tempo olhando para a geladeira aberta e volta com duas colheres. Ele acha perfeito."
+                },
+                {
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "set": [
+                      "perdeu_no_riso"
+                    ],
+                    "rel": {
+                      "mecanica": {
+                        "confianca": 5,
+                        "afeto": 7
+                      }
+                    }
+                  },
+                  "result": "Sai pelo nariz primeiro. Depois não para mais, e ela cai junto, com a testa no seu ombro.\n\nMECÂNICA: 'Que vergonha. Que verg...' Ela não consegue terminar a frase.\n\nQuem perde busca comida. Você fica um tempo olhando para a geladeira aberta e volta com duas colheres. Ela acha perfeito."
+                }
+              ],
+              "pulou": [
+                {
+                  "when": {
+                    "any": [
+                      {
+                        "inParty": "muro",
+                        "any": [
+                          {
+                            "inParty": "mecanica"
+                          },
+                          {
+                            "guest": "mecanica"
+                          }
+                        ]
+                      },
+                      {
+                        "guest": "muro",
+                        "any": [
+                          {
+                            "inParty": "mecanica"
+                          },
+                          {
+                            "guest": "mecanica"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "rel": {
+                      "muro": {
+                        "confianca": 2,
+                        "afeto": 3
+                      },
+                      "mecanica": {
+                        "confianca": 2,
+                        "afeto": 3
+                      }
+                    }
+                  },
+                  "result": "Vocês três dividem o sofá e o silêncio. Alguém ri de alguma coisa, ninguém pergunta do quê.\n\nPor uns minutos a carta é só um papel no outro cômodo."
+                },
+                {
+                  "when": {
+                    "any": [
+                      {
+                        "inParty": "muro"
+                      },
+                      {
+                        "guest": "muro"
+                      }
+                    ]
+                  },
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "rel": {
+                      "muro": {
+                        "confianca": 2,
+                        "afeto": 3
+                      }
+                    }
+                  },
+                  "result": "Vocês dois dividem o sofá e o silêncio. Ele ri de alguma coisa, você não pergunta do quê.\n\nPor uns minutos a carta é só um papel no outro cômodo."
+                },
+                {
+                  "effects": {
+                    "removeItem": [
+                      "Baseado"
+                    ],
+                    "sanity": 12,
+                    "stamina": -15,
+                    "rel": {
+                      "mecanica": {
+                        "confianca": 2,
+                        "afeto": 3
+                      }
+                    }
+                  },
+                  "result": "As duas pontas do sofá viram uma só. Ela ri de alguma coisa, você não pergunta do quê.\n\nPor uns minutos a carta é só um papel no outro cômodo."
+                }
+              ]
+            }
+          }
         }
       ]
     },

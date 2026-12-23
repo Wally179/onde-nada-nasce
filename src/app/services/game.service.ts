@@ -12,6 +12,8 @@ import { nextScene } from '../engine/chase-events';
 import { markOpened } from '../engine/npc-initiative';
 import { SceneReview, applyReview } from '../engine/scene-review';
 import { packBackpack, useItem } from '../engine/backpack';
+import { addFound, leaveKeysBehind, spendKey } from '../engine/found-items';
+import type { FoundItem } from '../types/world';
 import { canonicalItemName } from '../data/items';
 import {
   NpcMemories, addFacts, appendMessages, describeEvent, mergeMemories, normalizeMemories, setSummaries,
@@ -147,7 +149,10 @@ export class GameService {
     const { state, nodeId } = nextScene(this.engineState(), target, storyNodes);
     this.currentNodeId.set(nodeId);
     const node = getNode(nodeId);
-    if (node) this.commitEngineState(enterNode(state, node));
+    if (!node) return;
+    const { state: ready, left } = leaveKeysBehind(state, node, storyNodes);
+    this.commitEngineState(enterNode(ready, node));
+    this.appendLog(...left.map(name => '[- ' + name + ': ficou para trás, só servia ali.]'));
   }
 
   /** Registra fatos vindos de fora das opções (ex.: uma ação livre que destruiu um item). */
@@ -217,16 +222,26 @@ export class GameService {
     this.saveSummary.set(summary);
   }
 
-  /** Guarda o item com o nome do catálogo; devolve o nome usado. */
-  addToInventory(item: string): string {
-    const name = canonicalItemName(item);
-    this.inventory.update(inv => (inv.includes(name) ? inv : [...inv, name]));
-    return name;
+  /** Guarda um achado de ação livre (quem confere se ele pode existir ali é o servidor). */
+  addFoundItem(name: string, info: FoundItem | null): void {
+    this.commitEngineState(addFound(this.engineState(), name, info, this.currentNodeId()));
+  }
+
+  /** A narração já usou o item: a chave abriu o que abria, ou o consumível fez efeito. Devolve false se não era o caso. */
+  spendInStory(name: string): boolean {
+    const opened = spendKey(this.engineState(), name);
+    if (opened) {
+      this.commitEngineState(opened);
+      return true;
+    }
+    if (this.useItem(name) === null) return false;
+    this.inventory.update(inv => inv.filter(i => i !== name)); // comeu mesmo sem precisar
+    return true;
   }
 
   /** Remove o item (reconhecendo apelidos); devolve o nome removido ou null se não estava lá. */
   removeFromInventory(item: string): string | null {
-    const name = canonicalItemName(item);
+    const name = [...this.inventory(), ...this.world().stash].find(i => i === item.trim()) ?? canonicalItemName(item);
     if (this.world().stash.includes(name)) {
       this.world.update(w => ({ ...w, stash: w.stash.filter(i => i !== name) }));
       return name;

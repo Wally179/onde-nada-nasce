@@ -23,6 +23,22 @@ export type ChaseState = {
 /** O que um companheiro já perdeu (o máximo dele está no perfil do NPC). */
 export type CompanionHarm = { hp: number; sanity: number; stamina?: number };
 
+/** O que um consumível improvisado recupera. */
+export type FoundEffect = 'folego' | 'vida' | 'sanidade';
+
+/** O que se sabe de um item que a IA pôs na história (fora do catálogo). */
+export type FoundItem = {
+  kind: 'consumivel' | 'dinheiro' | 'chave';
+  effect?: FoundEffect;
+  description?: string;
+  /** O que narrar ao usar. */
+  useText?: string;
+  /** Só chaves: o que ela abre, ali mesmo. */
+  opens?: string;
+  /** Cena em que foi achado. */
+  at?: string;
+};
+
 export type WorldState = {
   /** Fatos que aconteceram: "mostrou_carta_trio", "ligou_pro_irmao"... */
   flags: Record<string, boolean>;
@@ -44,6 +60,8 @@ export type WorldState = {
   companionHarm: Record<string, CompanionHarm>;
   /** Cenas adaptadas ao que o jogador já fez, por id. */
   sceneEdits: Record<string, SceneEdits>;
+  /** Itens improvisados pela IA, por nome; continuam aqui depois de usados. */
+  foundItems: Record<string, FoundItem>;
 };
 
 export type StatKey = 'hp' | 'sanity' | 'stamina' | 'strength' | 'agility' | 'intelligence' | 'charisma';
@@ -70,6 +88,8 @@ export type Condition = {
   rel?: Record<string, Partial<Record<RelAxis, Comparison>>>;
   stat?: Partial<Record<StatKey, Comparison>>;
   tokens?: Comparison;
+  /** Opções já escolhidas, todas elas ("lugar_sala:mesinha"). */
+  used?: string[];
   visited?: string;
   notVisited?: string;
   /** Verdadeiro se qualquer uma das condições for verdadeira. */
@@ -200,7 +220,7 @@ export type MinigameResult = 'venceu' | 'perdeu' | 'pulou';
 
 /** Opção que abre um mini game antes de aplicar o resultado. */
 export type OptionMinigame = {
-  id: 'radio' | 'braco' | 'truco';
+  id: 'radio' | 'braco' | 'truco' | 'riso';
   /** Um resultado por desfecho; numa lista, vale o primeiro cuja condição bater. */
   results: Record<'venceu' | 'pulou', OptionOutcome | OptionOutcome[]> & { perdeu?: OptionOutcome | OptionOutcome[] };
 };

@@ -13,6 +13,7 @@ const MAX_ACTION_HP_DAMAGE = 5;
 /** Modelo que não responde nesse tempo é trocado pelo próximo, para o jogador não ficar preso esperando. */
 const MODEL_TIMEOUT_MS = 15000;
 
+const { FOUND_ITEM_RULES, enforceFoundItems, listedName } = require('../foundItems');
 const { FREE_ACTION_RULES, FREE_ACTION_SCHEMA, sanitizeConsequences, sanitizeOutcomes, sanitizeTest } = require('../diceTest');
 
 // Get configured AI instance
@@ -63,8 +64,7 @@ Sempre julgue a intenção do jogador cruzando com quem o está acompanhando.
 5. DESSENSIBILIZAÇÃO E SANIDADE: Avalie a Sanidade atual do jogador. Quanto MENOR a sanidade, mais ele alucina e mais influenciado pela anomalia ele é nas descrições. PORÉM, ele sofre CADA VEZ MENOS dano de sanidade em eventos assustadores comuns (ele já se machucou tanto que está dormente). Só aplique danos altos (5+) em situações de horror extremo.
 6. COERÊNCIA COM O ESTADO DO MUNDO: Respeite o grupo atual, as relações e o inventário informados. O jogador NÃO tem itens fora do inventário (se ele destruiu a carta, ela não existe mais). Quem não está em "NPCs presentes" NÃO está na cena; só entra pela regra 12. Use as relações (confiança, afeto, tensão) para dosar como cada NPC reage.
 7. AÇÕES DA CENA: o contexto pode listar ações da cena com id. Se o que o jogador escreveu corresponde claramente a uma delas (mesmo com outras palavras), preencha "sceneActionId" com o id e, em "narrative", escreva UMA frase curta só com o gesto do jogador (ex.: "Você bate na porta do quarto ao lado e chama os dois."), sem descrever o resultado nem a cena seguinte: o jogo já narra isso logo depois. Se a ação estiver marcada como indisponível, NÃO preencha sceneActionId; narre por que não funciona agora. Se a ação da cena diz QUEM age (ex.: "Deixar a Mecânica observar..."), só corresponde se o jogador pediu que essa pessoa aja; se é o jogador ou outra pessoa que faz, NÃO corresponde: julgue normalmente. Ação marcada com MUDA DE CENA só corresponde se o jogador disse que faz exatamente aquilo agora; na dúvida, ela não corresponde.
-8. NOMES DE ITENS: em "itemFound" use só o nome do item antes dos parênteses da lista de itens escondidos (ex.: "Canivete suíço"). Em "itemLost" use o nome exato como aparece no inventário.
-9. RIGOR MECÂNICO (IMPORTANTE): Se a sua narrativa revela que o jogador percebeu, pegou ou ganhou um item da lista de itens escondidos, VOCÊ DEVE OBRIGATORIAMENTE preencher o campo "itemFound" com o nome do item. Não deixe null. Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
+${FOUND_ITEM_RULES} Da mesma forma, se a ação física cansa (correr, pular, procurar intensamente), VOCÊ DEVE OBRIGATORIAMENTE subtrair fôlego preenchendo "staminaCost" (> 0). A narrativa de consequências precisa existir de forma idêntica nos campos mecânicos do JSON.
 10. CONVERSA: se o jogador só quer puxar conversa com quem já está na cena (ex.: "conversar com o Muro", "falar com os dois", "perguntar à Mecânica como ela está"), preencha "talkTo" com os ids desses NPCs (da lista de NPCs presentes) e narre em uma frase o jogador se aproximando; o próprio jogador abre a conversa depois. Observar, analisar, examinar, seguir, tocar ou sacudir alguém NÃO é conversa: "talkTo" fica [] e a ação tem resultado (com teste, se puder dar errado). Chamar alguém para OUTRO lugar (ex.: "chamar o Muro e a Mecânica pro quarto pra conversar") NÃO é conversa: é trazer a pessoa; use a ação da cena correspondente, se houver, e narre só a chegada, sem diálogo.
 11. MEMÓRIA DOS PERSONAGENS: o contexto traz o que cada personagem presente lembra (conversas, promessas, o que viu o jogador fazer). Os NPCs reagem coerentes com isso: se acabaram de combinar algo na conversa, agem de acordo; se o jogador prometeu e não cumpriu, eles cobram. Em "npcFacts" registre, para cada personagem presente que VIU ou PARTICIPOU desta ação, só o que for marcante e que ele vai lembrar para sempre (uma frase curta em terceira pessoa); lista vazia se nada marcante.
 12. QUEM ENTRA E QUEM SAI: a cena mostra na tela só quem está nela, então o texto e os campos têm de bater. O jogador só pode trazer quem está em "Pessoas por perto que ele pode chamar". Se ele chama, grita por, acorda, bate na porta ou vai buscar uma delas, ela SEMPRE reage (sem teste), mesmo que na mesma ação ele também chame ou fale com quem já está presente (aí "talkTo" fica []): se a lista diz VEM, narre a chegada em até duas frases e ponha o id em "arrived"; se diz NÃO VEM AINDA, ponha o id em "refused" e narre só o jogador chamando, em uma frase: a resposta dela já está escrita e o jogo mostra logo depois, então não diga que ela respondeu, calou ou apareceu. Isto vale mesmo que exista uma ação da cena INDISPONÍVEL parecida (bater na porta dela, por exemplo). Só citar o nome de alguém não é chamar. Qualquer outra pessoa chamada NÃO aparece: no máximo responde de longe ou ninguém ouve. Se ele pede que alguém de "Vieram a pedido do jogador" vá embora ou volte a dormir, narre a saída e ponha o id em "left". Vir até o jogador NÃO é aceitar viajar com ele: nunca narre que a pessoa entrou no grupo ou foi arrumar a mala.
@@ -80,7 +80,9 @@ Sua resposta deve ser ÚNICA e EXCLUSIVAMENTE um objeto JSON válido, NENHUM tex
   "sanityCost": inteiro (0 para neutro, número positivo (ex: 5) para dano mental em falhas. NUNCA aplique cura de sanidade, o Vazio não cura),
   "staminaCost": inteiro (custo de energia para ações físicas, ex: 1 a 10),
   "hpDamage": inteiro (0 quase sempre; de 1 a 5 SÓ em cena de fuga ou confronto, quando a ação machuca o corpo do jogador),
-  "itemFound": "nome do item ganho/encontrado, se houver, senão null",
+  "itemFound": "nome do item achado, da lista da cena ou permitido pela regra 8, senão null",
+  "itemInfo": { "kind": "consumivel|dinheiro|chave", "effect": "folego|vida|sanidade, ou null", "description": "...", "useText": "...", "opens": "o que a chave abre, ou null" } só quando "itemFound" não está na lista da cena, senão null,
+  "itemUsed": "nome exato do item do inventário que esta ação consumiu (comeu, bebeu, passou) ou da chave que abriu o que abria, senão null",
   "itemLost": "nome do item perdido, se houver, senão null",
   "hiddenPathFound": "ID do nó se um caminho secreto for descoberto e a ação tiver sido aprovada, senão null",
   "sceneActionId": "id de uma AÇÃO DA CENA (lista no contexto) se a ação do jogador corresponder claramente a ela, senão null",
@@ -230,12 +232,18 @@ router.post('/', async (req, res) => {
     const nearby = (Array.isArray(nodeContext.npcsPorPerto) ? nodeContext.npcsPorPerto : []).filter(n => n && typeof n.id === 'string');
     const guests = (Array.isArray(nodeContext.npcsDeVisita) ? nodeContext.npcsDeVisita : []).filter(id => typeof id === 'string');
 
+    const fleeing = !!(nodeContext.chase || nodeContext.emFuga);
+    const improvise = !fleeing && nodeContext.podeImprovisar !== false;
+    const foundHere = (Array.isArray(nodeContext.achadosAqui) ? nodeContext.achadosAqui : []).filter(n => typeof n === 'string');
+
     // Build the user prompt with full scene context
     const userPrompt = `CONTEXTO DA CENA:
 - Local: ${nodeContext.location}
 - Descrição: ${nodeContext.baseDescription}
 - Detalhes do ambiente: ${nodeContext.freeActionContext?.environmentDetails || 'Não especificado'}
-- Itens escondidos neste local: ${JSON.stringify(nodeContext.freeActionContext?.hiddenItems || [])}
+- Itens que dá para encontrar aqui (lista completa): ${JSON.stringify(nodeContext.freeActionContext?.hiddenItems || [])}
+- Achados fora da lista: ${improvise ? 'permitidos pela regra 8' : 'NÃO permitidos agora (nem comida, nem dinheiro)'}
+- Já achados aqui: ${foundHere.join(', ') || 'nada'}
 - Ações possíveis esperadas: ${JSON.stringify(nodeContext.freeActionContext?.possibleActions || [])}
 - Ações proibidas: ${JSON.stringify(nodeContext.freeActionContext?.forbiddenActions || [])}
 - Caminhos ocultos: ${JSON.stringify(nodeContext.freeActionContext?.hiddenPaths || [])}
@@ -296,16 +304,31 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
     const outcomes = sanitizeOutcomes(result.outcomes, limits);
     const test = outcomes && sanitizeTest(result.test, nodeContext.npcsPresentes || []);
 
+    const sceneActionId = actions.some(a => a.available && a.id === result.sceneActionId) ? result.sceneActionId : null;
+    // O que foi achado tem de existir na cena, e a narração acompanha. Ação da cena já tem o resultado escrito.
+    const written = { acao: sanitizeConsequences(result, limits), ...(test ? outcomes : {}) };
+    const { acao, ...checkedOutcomes } = sceneActionId
+      ? { acao: { ...written.acao, itemFound: null, itemInfo: null, itemUsed: null, itemLost: null, npcFacts: {} } }
+      : await enforceFoundItems(written, {
+      listed: (nodeContext.freeActionContext?.hiddenItems || []).map(listedName),
+      owned: Array.isArray(inventory) ? inventory : [],
+      foundHere,
+      improvise,
+      keys: !fleeing,
+      location: String(nodeContext.location ?? ''),
+    }, { action, generate: (prompt, system) => callGemini(prompt, customKey, system, { temperature: 0.2 }) });
+
     // Validate and sanitize the response
     const sanitizedResult = {
       approved: !!result.approved,
-      ...sanitizeConsequences(result, limits),
-      test,
-      outcomes: test ? outcomes : null,
-      talkTo: Array.isArray(result.talkTo)
+      ...acao,
+      test: sceneActionId ? null : test,
+      outcomes: test && !sceneActionId ? checkedOutcomes : null,
+      // Achou ou usou alguma coisa: não foi só puxar conversa, e o resultado precisa valer
+      talkTo: Array.isArray(result.talkTo) && !acao.itemFound && !acao.itemUsed
         ? result.talkTo.filter((id, i, all) => typeof id === 'string' && (nodeContext.npcsPresentes || []).includes(id) && all.indexOf(id) === i).slice(0, 4)
         : [],
-      sceneActionId: actions.some(a => a.available && a.id === result.sceneActionId) ? result.sceneActionId : null,
+      sceneActionId,
     };
 
     res.json(sanitizedResult);

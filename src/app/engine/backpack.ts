@@ -47,7 +47,7 @@ const sameStats = (a: EngineState, b: EngineState) =>
 
 /** Usa um item da mochila. Se agora não faria diferença, ele não se gasta. */
 export function useItem(state: EngineState, name: string): { state: EngineState; text: string } | null {
-  const use = itemDefFor(name).use;
+  const use = itemDefFor(name, state.world.foundItems[name]).use;
   if (!use || !state.inventory.includes(name)) return null;
   const after = applyEffects(state, use.effects);
   if (sameStats(after, state)) return { state, text: use.notNeeded };

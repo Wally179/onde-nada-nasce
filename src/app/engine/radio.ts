@@ -31,9 +31,19 @@ const COLD_HINT = 'Isso aí é outra cidade. Volta.';
 export const TARGET: Station = {
   freq: 97.3,
   kind: 'musica',
-  line: '♪ a música que toca toda madrugada, pela metade, como sempre ♪',
+  line: '"...noventa e sete e três, a rádio de quem não consegue dormir..."',
   comment: 'Achou. Não mexe. Não respira.',
 };
+
+/** Serve para qualquer música: o jogador pode trocar o arquivo do rádio. */
+export const SONG_LINE = '♪ a música entra inteira, sem chiado, até o refrão ♪';
+
+/** O locutor antes da música (maio de 1994: o pai do Romário foi sequestrado no dia 2 e solto no dia 8). */
+export const ANNOUNCER_LINES = [
+  '"...noventa e sete e três. São Paulo não dorme, e eu também não..."',
+  '"...a família do Romário segue esperando notícia do seu Edevair, sequestrado no Rio. Força aí, Baixinho..."',
+  '"...e essa vai pra quem ainda tá acordado e é cheio de manias, como canta o Raça Negra."',
+];
 
 export const STATIONS: Station[] = [
   { freq: 89.5, kind: 'voz', line: '"...a família do Romário ainda espera notícias do pai do jogador..."', comment: 'Notícia, não. Já deu de notícia hoje.' },

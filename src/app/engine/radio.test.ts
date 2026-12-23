@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FM_MAX, FM_MIN, FM_START, STATIONS, TARGET, commentFor, isTuned, nearestStation, signalOf } from './radio';
+import { FM_MAX, FM_MIN, FM_START, STATIONS, TARGET, ANNOUNCER_LINES, commentFor, isTuned, nearestStation, signalOf } from './radio';
 
 test('a estação certa só pega em cima dela', () => {
   assert.equal(isTuned(TARGET.freq), true);
@@ -26,4 +26,9 @@ test('as estações cabem no mostrador e não se atropelam', () => {
 test('a Mecânica comenta a estação ou diz se está quente ou frio', () => {
   assert.equal(commentFor(89.5), STATIONS[0].comment);
   assert.notEqual(commentFor(98.5), commentFor(107));
+});
+
+test('o locutor dá a notícia do pai do Romário e cita o Raça Negra', () => {
+  assert.match(ANNOUNCER_LINES.join(), /Romário/);
+  assert.match(ANNOUNCER_LINES[ANNOUNCER_LINES.length - 1], /Raça Negra/);
 });

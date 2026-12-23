@@ -39,6 +39,8 @@ function sanitizeConsequences(raw, { maxHpDamage, sanitizeFacts, callable = [], 
     staminaCost: clampInt(raw?.staminaCost, 0, 30),
     hpDamage: clampInt(raw?.hpDamage, 0, maxHpDamage),
     itemFound: textOrNull(raw?.itemFound),
+    itemInfo: raw?.itemInfo ?? null, // conferido em foundItems.js
+    itemUsed: textOrNull(raw?.itemUsed),
     itemLost: textOrNull(raw?.itemLost),
     hiddenPathFound: textOrNull(raw?.hiddenPathFound),
     vazioPerturba: raw?.vazioPerturba === true,
@@ -56,7 +58,7 @@ function enforceTier(tier, result) {
     const paid = result.sanityCost || result.staminaCost || result.hpDamage || result.itemLost;
     return paid ? result : { ...result, staminaCost: MIN_PRICE_STAMINA };
   }
-  const failed = { ...result, itemFound: null, hiddenPathFound: null };
+  const failed = { ...result, itemFound: null, itemInfo: null, itemUsed: null, hiddenPathFound: null };
   return tier === 'falha' ? failed
     : { ...failed, sanityCost: Math.max(failed.sanityCost, MIN_ERASED_SANITY), vazioPerturba: true };
 }
@@ -78,12 +80,12 @@ Você NÃO decide se uma ação arriscada dá certo: um d20 decide. Quando a aç
   - "falha": não consegue e a situação fica pior ou mais apertada, sem travar a história. Nunca ganha item nem caminho.
   - "apagado": pior que falhar. Algo deixa de existir: um som, uma lembrança, o motivo da ação. Sem gritos nem monstros. Não ganha nada.
 - Com teste, "narrative" na raiz é UMA frase curta só com a tentativa, sem o resultado, e os custos da raiz ficam em 0.
-- Itens escondidos, caminhos, custos, "arrived", "refused", "left" e "npcFacts" vão dentro do desfecho certo.
+- Itens achados (só os que existem na cena), caminhos, custos, "arrived", "refused", "left" e "npcFacts" vão dentro do desfecho certo.
 NÃO peça teste (deixe "test" e "outcomes" como null) para ação trivial ou sem risco, gesto de carinho, conversa, ação impossível ou proibida, ou ação da cena (sceneActionId): aí vale o resto do JSON, como sempre.`;
 
 const FREE_ACTION_SCHEMA = `  "test": { "stat": "strength|agility|intelligence|charisma", "risk": "arriscado|dificil|desesperador", "who": "id do companheiro que age, ou null" } ou null,
   "outcomes": {
-    "sucesso": { "narrative": "...", "sanityCost": 0, "staminaCost": 0, "hpDamage": 0, "itemFound": null, "itemLost": null, "hiddenPathFound": null, "arrived": [], "refused": [], "left": [], "npcFacts": {}, "vazioPerturba": false },
+    "sucesso": { "narrative": "...", "sanityCost": 0, "staminaCost": 0, "hpDamage": 0, "itemFound": null, "itemInfo": null, "itemUsed": null, "itemLost": null, "hiddenPathFound": null, "arrived": [], "refused": [], "left": [], "npcFacts": {}, "vazioPerturba": false },
     "preco": { mesmos campos }, "falha": { mesmos campos }, "apagado": { mesmos campos }
   } ou null,`;
 

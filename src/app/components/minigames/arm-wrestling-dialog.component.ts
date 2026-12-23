@@ -4,14 +4,20 @@ import {
 } from '../../engine/arm-wrestling';
 import { SfxService } from '../../services/sfx.service';
 import type { MinigameResult } from '../../types/world';
+import { ArmStage } from './arm-stage';
+import { FaceComponent, Mood } from './face.component';
+import { STAGE_H, STAGE_W, runStage } from './pixel-stage';
 
-/** Quanto os braços inclinam quando a mão encosta na mesa (graus). */
-const MAX_TILT = 74;
+/** Som de mesa rangendo e de força: não em toda passada, para não cansar. */
+const CREAK_EVERY = 3;
+/** A mão bate na mesa e só depois vem a reação. */
+const END_SOUND_MS = 420;
 
 /** Mini game: queda de braço com o Muro. Um empurrão por travessia do marcador, no ritmo. */
 @Component({
   selector: 'app-arm-wrestling-dialog',
   standalone: true,
+  imports: [FaceComponent],
   host: { '(document:keydown.escape)': 'leave()', '(document:keydown.space)': 'onSpace($event)' },
   template: `
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
@@ -20,31 +26,20 @@ const MAX_TILT = 74;
         <h2 id="arm-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ Queda de braço ]</h2>
         <p class="text-sm text-gray-400 mt-2">Empurre quando o marcador passar pelo meio. Uma vez por passada.</p>
 
-        <div class="mt-4 border-2 border-[#5a4632] bg-[#2d241f]">
-          <svg viewBox="0 0 320 150" class="block w-full" shape-rendering="crispEdges" aria-hidden="true">
-            <g class="arms" [style.transform]="'rotate(' + tilt() + 'deg)'">
-              <polygon points="166,134 196,134 184,62 164,62" fill="#c69a7b" />
-              <polygon points="186,134 196,134 184,62 178,62" fill="#a67a5e" />
-              <polygon points="128,134 148,134 158,66 144,66" fill="#7d8da0" />
-              <polygon points="128,134 135,134 149,66 144,66" fill="#5b6b7e" />
-              <rect x="142" y="58" width="18" height="10" fill="#dfb496" />
-              <rect x="146" y="38" width="20" height="22" fill="#dfb496" />
-              <rect x="158" y="34" width="26" height="28" fill="#c69a7b" />
-              <rect x="158" y="40" width="16" height="4" fill="#a67a5e" />
-              <rect x="158" y="47" width="16" height="4" fill="#a67a5e" />
-              <rect x="158" y="54" width="16" height="4" fill="#a67a5e" />
-              <rect x="150" y="32" width="18" height="8" fill="#dfb496" />
-            </g>
-            <rect x="0" y="130" width="320" height="6" fill="#8a6a48" />
-            <rect x="0" y="136" width="320" height="14" fill="#5a4632" />
-            <text x="14" y="146" class="arm-name">MURO GANHA</text>
-            <text x="306" y="146" text-anchor="end" class="arm-name">VOCÊ GANHA</text>
-          </svg>
+        <div class="arena relative mt-3 border-2 border-[#5a4632] overflow-hidden" aria-hidden="true">
+          <canvas #room [width]="width" [height]="height" class="block w-full"></canvas>
+          <div class="muro" [class.strain]="straining()">
+            <img src="/assets/minigames/muro-busto.webp" alt="" class="block w-full" />
+            <app-face who="muro" [mood]="mood()" class="absolute left-[19%] top-[14%] w-[62%]" />
+          </div>
+          <canvas #front [width]="width" [height]="height" class="absolute inset-0 w-full h-full"></canvas>
+          <span class="arm-name left-2">Muro ganha</span>
+          <span class="arm-name right-2">Você ganha</span>
         </div>
 
-        <div class="relative mt-4 h-9 bg-[#0d0f0c] border border-[#495845] overflow-hidden" aria-hidden="true">
+        <div class="relative mt-3 h-9 bg-[#0d0f0c] border border-[#495845] overflow-hidden" aria-hidden="true">
           <div class="absolute inset-y-0 bg-[#495845]" [style.left.%]="50 - good / 2" [style.width.%]="good"></div>
-          <div class="absolute inset-y-0 bg-[#c9a45c]" [style.left.%]="50 - full / 2" [style.width.%]="full"></div>
+          <div class="absolute inset-y-0" [class]="pushed() === 'cheio' ? 'bg-[#f3e3b0]' : 'bg-[#c9a45c]'" [style.left.%]="50 - full / 2" [style.width.%]="full"></div>
           <div #marker class="absolute inset-y-0 w-1.5 -ml-[3px] bg-white" style="left: 0%"></div>
         </div>
 
@@ -75,8 +70,13 @@ const MAX_TILT = 74;
     </div>
   `,
   styles: `
-    .arms { transform-origin: 160px 132px; transition: transform 350ms ease-out; }
-    .arm-name { font-size: 9px; fill: #d8c3a0; letter-spacing: 1px; }
+    canvas, .muro img { image-rendering: pixelated; }
+    /* o busto tem 200 px num palco de 336x189, com o topo em 142, 2 */
+    .muro { position: absolute; left: 42.26%; top: 1.06%; width: 59.52%; }
+    .strain { animation: strain 0.28s steps(2) infinite; }
+    .arm-name { position: absolute; bottom: 2px; font-size: 10px; color: #d8c3a0; letter-spacing: 1px; text-transform: uppercase; text-shadow: 1px 1px 0 #1a1512; }
+    @keyframes strain { 50% { transform: translate(1px, 1px); } }
+    @media (prefers-reduced-motion: reduce) { .strain { animation: none; } }
   `,
 })
 export class ArmWrestlingDialogComponent {
@@ -93,13 +93,28 @@ export class ArmWrestlingDialogComponent {
   /** O empurrão desta passada (null = ainda não empurrou). */
   readonly pushed = signal<PushQuality | null>(null);
   readonly result = computed(() => armResult(this.state()));
-  readonly tilt = computed(() => this.state().lean * MAX_TILT);
+  /** Os dois estão fazendo força de verdade: alguém passou da metade do caminho. */
+  readonly straining = computed(() => this.playing() && Math.abs(this.state().lean) > 0.25);
+  /** A cara dele acompanha a mão, e ele disfarça mal. */
+  readonly mood = computed<Mood>(() => {
+    const { lean } = this.state();
+    if (this.result()) return lean > 0 ? 'surpreso' : 'feliz';
+    if (!this.playing()) return 'neutro';
+    if (lean >= 0.6) return 'dor';
+    if (lean >= 0.25) return 'raiva';
+    return lean <= -0.4 ? 'feliz' : 'combate';
+  });
   readonly line = computed(() => (this.playing() || this.result() ? armLine(this.state()) : 'Cotovelo na mesa. Sem chorar.'));
   readonly feedback = computed(() => {
     const shown = this.pushed() ?? this.state().last;
     return shown ? PUSH_LABELS[shown] : 'Ele senta no chão, apoia o cotovelo na mesinha e abre a mão.';
   });
 
+  readonly width = STAGE_W;
+  readonly height = STAGE_H;
+
+  private readonly room = viewChild.required<ElementRef<HTMLCanvasElement>>('room');
+  private readonly front = viewChild.required<ElementRef<HTMLCanvasElement>>('front');
   private readonly marker = viewChild.required<ElementRef<HTMLElement>>('marker');
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   private readonly pushButton = viewChild<ElementRef<HTMLElement>>('push');
@@ -107,16 +122,28 @@ export class ArmWrestlingDialogComponent {
   private readonly zone = inject(NgZone);
   private frame = 0;
   private sweepStart = 0;
+  private endTimer: ReturnType<typeof setTimeout> | null = null;
+  private arena: ArmStage | null = null;
+  private stopStage: (() => void) | null = null;
 
   constructor() {
-    afterNextRender(() => this.pushButton()?.nativeElement.focus());
-    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
+    this.sfx.preload(['braco-toque', 'braco-tique', 'braco-baque', 'braco-forca-1', 'braco-forca-2', 'braco-range']);
+    afterNextRender(() => {
+      this.pushButton()?.nativeElement.focus();
+      this.zone.runOutsideAngular(() => this.startStage());
+    });
+    inject(DestroyRef).onDestroy(() => {
+      cancelAnimationFrame(this.frame);
+      if (this.endTimer) clearTimeout(this.endTimer);
+      this.stopStage?.();
+    });
   }
 
   start(): void {
     this.state.set(ARM_START);
     this.pushed.set(null);
     this.playing.set(true);
+    this.sfx.play('braco-toque', 0.6);
     this.sweepStart = performance.now();
     this.zone.runOutsideAngular(() => this.loop());
   }
@@ -144,7 +171,9 @@ export class ArmWrestlingDialogComponent {
     if (this.pushed()) return;
     const quality = qualityAt(this.position(performance.now()));
     this.pushed.set(quality);
-    this.sfx.play(quality === 'fora' ? 'clique' : 'dado-mesa-1', quality === 'cheio' ? 0.7 : 0.4);
+    this.arena?.push(quality);
+    this.sfx.play(quality === 'fora' ? 'clique' : 'braco-toque', quality === 'cheio' ? 0.8 : 0.4);
+    if (quality === 'cheio') this.sfx.play(this.state().sweeps % 2 ? 'braco-forca-1' : 'braco-forca-2', 0.45);
   }
 
   /** Esc: se já acabou, vale o resultado. */
@@ -167,13 +196,31 @@ export class ArmWrestlingDialogComponent {
     });
   }
 
+  private startStage(): void {
+    const [room, front] = [this.room(), this.front()].map(c => c.nativeElement.getContext('2d'));
+    if (!room || !front) return;
+    const arena = new ArmStage();
+    this.arena = arena;
+    this.stopStage = runStage(() => {
+      arena.drawRoom(room);
+      arena.drawFront(front, this.state().lean, this.straining());
+    });
+  }
+
   private closeSweep(now: number): void {
     this.state.update(s => endSweep(s, this.pushed()));
     this.pushed.set(null);
     this.sweepStart = now;
-    if (!this.result()) return;
+    const end = this.result();
+    if (!end) {
+      this.sfx.play('braco-tique', 0.35);
+      if (this.straining() && this.state().sweeps % CREAK_EVERY === 0) this.sfx.play('braco-range', 0.4);
+      return;
+    }
     this.playing.set(false);
     this.dialog().nativeElement.focus();
-    this.sfx.play('dado-parede', 0.8);
+    this.arena?.slam(end === 'venceu');
+    this.sfx.play('braco-baque', 0.9);
+    this.endTimer = setTimeout(() => this.sfx.play(end === 'venceu' ? 'cavaco-vitoria' : 'muro-risada', 0.6), END_SOUND_MS);
   }
 }

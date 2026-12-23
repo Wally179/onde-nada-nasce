@@ -382,3 +382,6 @@ body.no-crt .crt { opacity: 0; }
 .explore-spot:hover .explore-spot-label, .explore-spot:focus-visible .explore-spot-label { opacity: 1; }
 @keyframes exploreSpot { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .explore-spot::before { animation: none; } }
+
+/* Nada por cima do vídeo do rádio: regra do player do YouTube */
+body:has(app-radio-video) .crt, body:has(app-radio-video) .vignette { display: none; }

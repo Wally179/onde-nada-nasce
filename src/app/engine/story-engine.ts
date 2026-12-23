@@ -66,6 +66,7 @@ export function createWorld(): WorldState {
     stash: [],
     companionHarm: {},
     sceneEdits: {},
+    foundItems: {},
   };
 }
 
@@ -84,6 +85,7 @@ export function normalizeWorld(world: Partial<WorldState> | null | undefined, le
     stash: [...(world?.stash ?? [])],
     companionHarm: { ...(world?.companionHarm ?? {}) },
     sceneEdits: { ...(world?.sceneEdits ?? {}) },
+    foundItems: { ...(world?.foundItems ?? {}) },
   };
 }
 
@@ -133,6 +135,7 @@ export function checkCondition(cond: Condition | undefined, state: EngineState):
   if (asList(cond.notGuest).some(g => world.guests.includes(g))) return false;
   if (cond.partySize !== undefined && !compare(world.party.length, cond.partySize)) return false;
   if (cond.tokens !== undefined && !compare(state.tokens, cond.tokens)) return false;
+  if (!(cond.used ?? []).every(o => world.usedOptions.includes(o))) return false;
   if (cond.visited !== undefined && !world.visited.includes(cond.visited)) return false;
   if (cond.notVisited !== undefined && world.visited.includes(cond.notVisited)) return false;
 

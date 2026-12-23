@@ -73,6 +73,9 @@ python3 -I $T/audio/ambiente.py $TMP/onibus    --preset camada_onibus --clima te
 cp $TMP/*.ogg $AMB/
 # ---- efeitos curtos (abertura, interface e jogo)
 python3 -I $T/audio/efeitos.py public/assets/audio/sfx
+# mini game de segurar o riso: a batida e as risadas
+python3 $T/audio/pagode.py $AMB/riso
+python3 $T/audio/pagode.py --risos public/assets/audio/sfx
 # ---- personagens (fichas em src/data/characters/)
 python3 -I $T/personagens/construir.py --todos
 echo "pronto"

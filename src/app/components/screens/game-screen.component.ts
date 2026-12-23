@@ -1,3 +1,5 @@
+import { canImprovise, foundHere } from '../../engine/found-items';
+import type { FoundItem } from '../../types/world';
 import { Component, inject, computed, signal, effect, untracked, output, DestroyRef, viewChild, afterNextRender } from '@angular/core';
 import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 import { GameService } from '../../services/game.service';
@@ -27,6 +29,7 @@ import { PackDialogComponent } from '../inventory/pack-dialog.component';
 import { RadioDialogComponent } from '../minigames/radio-dialog.component';
 import { ArmWrestlingDialogComponent } from '../minigames/arm-wrestling-dialog.component';
 import { TrucoDialogComponent } from '../minigames/truco-dialog.component';
+import { LaughDialogComponent } from '../minigames/laugh-dialog.component';
 import { needsPacking } from '../../engine/backpack';
 import type { MinigameResult } from '../../types/world';
 import { DiceOverlayComponent } from '../dice/dice-overlay.component';
@@ -109,6 +112,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
     RadioDialogComponent,
     ArmWrestlingDialogComponent,
     TrucoDialogComponent,
+    LaughDialogComponent,
   ],
   template: `
     <!-- Abaixo de 1024 px tudo empilha: botões, barras, cena e texto -->
@@ -347,9 +351,10 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
       <!-- Mini games: o rádio da Mecânica, a queda de braço e o truco com o Muro -->
       @if (minigameFor(); as option) {
         @switch (option.minigame?.id) {
-          @case ('radio') { <app-radio-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('radio') { <app-radio-dialog (videoPlaying)="radioVideo.set($event)" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
           @case ('braco') { <app-arm-wrestling-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
-          @case ('truco') { <app-truco-dialog [npcs]="trucoPlayers()" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('truco') { <app-truco-dialog [npcs]="friendsHere()" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('riso') { <app-laugh-dialog [npcs]="friendsHere()" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
         }
       }
 
@@ -402,9 +407,15 @@ export class GameScreenComponent {
   /** Ponto que abriu o mini game (null = fechado). */
   readonly minigameFor = signal<ExplorePoint | null>(null);
   /** Com o rádio ligado, a trilha da cena dá lugar a ele. */
-  readonly musicLevel = computed(() => (this.minigameFor()?.minigame?.id === 'radio' ? RADIO_MUSIC_LEVEL : this.dice.musicLevel()));
-  /** Quem senta para o truco: o Muro e, se ela estiver ali, a Mecânica. */
-  readonly trucoPlayers = computed(() => ['muro', 'mecanica'].filter(id => this.npcsInScene().includes(id)));
+  readonly musicLevel = computed(() => {
+    const game = this.minigameFor()?.minigame?.id;
+    if (game === 'radio' && this.radioVideo()) return 0;
+    return game === 'radio' || game === 'riso' ? RADIO_MUSIC_LEVEL : this.dice.musicLevel();
+  });
+  /** O vídeo do rádio está tocando: a trilha da cena se cala. */
+  readonly radioVideo = signal(false);
+  /** Quem da casa está aqui para jogar: o Muro, a Mecânica ou os dois. */
+  readonly friendsHere = computed(() => ['muro', 'mecanica'].filter(id => this.npcsInScene().includes(id)));
   /** Carta aberta para reler (null = fechada). */
   readonly letter = signal<CutsceneData | null>(null);
   /** Imagem da cena anterior, mantida por baixo durante o crossfade. */
@@ -887,7 +898,7 @@ export class GameScreenComponent {
       return;
     }
     this.game.appendLog('> ' + point.text);
-    this.sfx.play(point.effects?.stash || point.outcomes ? 'item' : 'papel', 0.5);
+    this.sfx.play(point.effects?.stash || point.effects?.addItem || point.outcomes ? 'item' : 'papel', 0.5);
     this.applyChoice(place, point);
   }
 
@@ -903,6 +914,12 @@ export class GameScreenComponent {
   useItem(name: string) {
     if (this.dice.current() || this.isProcessingFreeAction()) return;
     this.isInventoryOpen.set(false);
+    // Se dá para dividir com quem está aqui, usar pela mochila é o mesmo que escolher isso na cena
+    const shared = this.explorePoints().find(p => p.minigame && p.requires?.hasItem === name);
+    if (shared) {
+      this.examine(shared.id);
+      return;
+    }
     const before = this.game.engineState();
     const text = this.game.useItem(name);
     if (text) this.game.narrate(text, ...this.describeChanges(before, this.game.engineState()));
@@ -952,9 +969,15 @@ export class GameScreenComponent {
       npcsPresentes: this.npcsInScene(),
       npcsPorPerto: callableNpcs(node, this.game.world()).map(id => this.nearbyForAI(node, id)),
       npcsDeVisita: this.game.world().guests,
+      emFuga: this.game.world().chase !== null,
+      achadosAqui: foundHere(this.game.engineState(), node.id),
+      podeImprovisar: canImprovise(this.game.engineState(), node.id),
       freeActionContext: ctx && {
         ...ctx,
-        hiddenItems: ctx.hiddenItems.filter(h => !inventory.includes(canonicalItemName(h))),
+        hiddenItems: [
+          ...ctx.hiddenItems.filter(h => !inventory.includes(canonicalItemName(h))),
+          ...this.explorePoints().flatMap(p => [...(p.effects?.stash ?? []), ...(p.effects?.addItem ?? [])].filter(i => !inventory.includes(i)).map(i => `${i} (${p.label})`)),
+        ],
       },
     };
   }
@@ -1108,8 +1131,13 @@ export class GameScreenComponent {
       logs.push('[- ' + data.hpDamage + ' de Vida]');
     }
     if (data.itemFound) {
-      const name = this.game.addToInventory(data.itemFound);
-      logs.push('[+ Item obtido: ' + name + ']');
+      logs.push(...this.takeFoundItem(node, data.itemFound, data.itemInfo ?? null));
+    }
+    if (data.itemUsed) {
+      const beforeUse = this.game.engineState();
+      if (this.game.spendInStory(data.itemUsed)) {
+        logs.push(...this.describeChanges(beforeUse, this.game.engineState()).map(l => l.replace('Item perdido', 'Item usado')));
+      }
     }
     if (data.itemLost) {
       // Só perde o que realmente estava com o jogador; a perda fica registrada como fato do mundo.
@@ -1133,6 +1161,19 @@ export class GameScreenComponent {
       this.game.goToNode(data.hiddenPathFound);
     }
     if (!moved) void this.reviewScene(node, { failed: data.approved !== true });
+  }
+
+  /** Achado numa ação livre: o que é de um ponto de "Examinar" conta como examinado; o resto vai para a mochila. */
+  private takeFoundItem(node: StoryNode, item: string, info: FoundItem | null): string[] {
+    const place = this.place();
+    const hidden = (node.freeActionContext?.hiddenItems ?? []).some(h => canonicalItemName(h) === item);
+    const point = hidden ? undefined : this.explorePoints().find(p => p.effects?.stash?.includes(item) || p.effects?.addItem?.includes(item));
+    if (!place || !point) {
+      this.game.addFoundItem(item, info);
+      return ['[+ Item obtido: ' + item + ']'];
+    }
+    const before = this.game.engineState();
+    return this.describeChanges(before, this.game.choose(place, point).state);
   }
 
   /** O que o jogador pode escrever para valer como escolha: as opções da cena e o que dá para examinar. */

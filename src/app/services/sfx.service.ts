@@ -1,12 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { SettingsService } from './settings.service';
 
-/** Efeitos curtos gerados por tools/pixelart/audio/efeitos.py */
+/** Efeitos curtos gerados por tools/pixelart/audio/efeitos.py e minigames.py */
 export type SfxName =
   | 'carta-abrir' | 'papel' | 'tecla' | 'transicao' | 'clique'
   | 'ficha' | 'ziper' | 'item' | 'sanidade' | 'dano' | 'respiracao'
   | 'sussurro-esq' | 'sussurro-dir'
+  | 'riso-prende' | 'riso-muro' | 'riso-mecanica' | 'riso-voce'
   | 'dado-arremesso' | 'dado-mesa-1' | 'dado-mesa-2' | 'dado-mesa-3' | 'dado-parede'
+  | 'braco-baque' | 'braco-toque' | 'braco-range' | 'braco-forca-1' | 'braco-forca-2' | 'braco-tique' | 'muro-risada'
+  | 'carta-mesa-1' | 'carta-mesa-2' | 'carta-mesa-3' | 'carta-desliza' | 'baralho' | 'feijao' | 'cavaco-vitoria' | 'cavaco-derrota'
+  | 'radio-dial' | 'radio-pega'
   | 'dado-sucesso' | 'dado-vinte' | 'dado-preco' | 'dado-falha' | 'dado-apagado';
 
 const SFX_DIR = '/assets/audio/sfx/';
