@@ -35,7 +35,7 @@ import { NgClass } from '@angular/common';
 })
 export class NarrativePanelComponent implements AfterViewInit, OnDestroy {
   readonly location = input.required<string>();
-  readonly narrativeLog = input.required<string[]>();
+  readonly narrativeLog = input<string[]>([]);
   /** Sanidade baixa: 0 = texto firme, 1 = treme de vez em quando, 2 = treme mais e borra. */
   readonly tremor = input<0 | 1 | 2>(0);
 

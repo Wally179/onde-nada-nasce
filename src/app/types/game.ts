@@ -1,4 +1,4 @@
-import type { Condition, Effects, OptionCheck, OptionOutcome, SettingVariant, TextVariant, WorldState } from './world';
+import type { Condition, Effects, NpcBreak, NpcOpener, OptionCheck, SceneGoal, OptionMinigame, OptionOutcome, SettingVariant, TextVariant, WorldState } from './world';
 
 export * from './world';
 
@@ -10,10 +10,10 @@ export type PlayerStats = {
   maxHp: number;
   sanity: number; // 0 to 100
   stamina: number; // 0 to 100
-  strength: number; // 1 to 10
-  agility: number; // 1 to 10
-  intelligence: number; // 1 to 10
-  charisma: number; // 1 to 10
+  strength: number; // 1 to 5
+  agility: number; // 1 to 5
+  intelligence: number; // 1 to 5
+  charisma: number; // 1 to 5
 };
 
 export type NpcStats = {
@@ -106,6 +106,8 @@ export type StoryOption = {
   outcomes?: OptionOutcome[];
   /** Ação com risco: o d20 decide entre os desfechos (no lugar de `outcomes`). */
   check?: OptionCheck;
+  /** Abre um mini game; o resultado dele decide o desfecho. */
+  minigame?: OptionMinigame;
   /** Fica na cena depois de escolher (cenas-hub). Opções com stay são de uso único. */
   stay?: boolean;
   /** Some depois de escolhida uma vez. */
@@ -115,6 +117,15 @@ export type StoryOption = {
    * corresponde a esta ação e o jogo aplica os mesmos efeitos.
    */
   hidden?: boolean;
+};
+
+/** Algo para examinar num lugar: sem dado e sem risco. Some depois de examinado. */
+export type ExplorePoint = StoryOption & {
+  /** Nome curto na lista de "Examinar". */
+  label: string;
+  /** Posição na imagem do lugar, em % (sem isto, só aparece na lista). */
+  x?: number;
+  y?: number;
 };
 
 export type FreeActionContext = {
@@ -144,8 +155,20 @@ export type StoryNode = {
   allowFourthOption: boolean;
   fourthOptionConstraints: string;
   npcsPresentes: string[]; // IDs dos NPCs presentes fisicamente nesta cena
+  /** NPC da cena que vai embora quando o fato acontece (id do NPC -> flag). */
+  leavesOn?: Record<string, string>;
+  /** O que dá para conseguir aqui por qualquer caminho, inclusive ação livre e conversa. */
+  goals?: SceneGoal[];
+  /** Quem puxa conversa com o jogador ao chegar na cena. */
+  opener?: NpcOpener;
+  /** Personagens que mudam de vez quando certo assunto aparece. */
+  breaks?: NpcBreak[];
   freeActionContext?: FreeActionContext;
   vento?: boolean; // cena com vento: cabelo e roupa dos personagens do HUD balançam
+  /** Lugar cujos pontos dá para examinar aqui (chave de `places` no storyData.json). */
+  explore?: string;
+  /** Chegar aqui é sair de casa: antes, o jogador escolhe o que cabe na mochila. */
+  packBefore?: boolean;
   /** Cena de fuga: o Nada vem atrás (ver engine/chase.ts). `start` = distância ao começar a fuga. */
   chase?: { start?: number };
   combate?: boolean; // cena de confronto: rosto do HUD fica em expressão de combate

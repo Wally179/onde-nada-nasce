@@ -6,10 +6,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { StoryNode, StoryOption } from '../types/game';
+import type { ExplorePoint, StoryNode, StoryOption } from '../types/game';
 import type { Condition, Effects, OptionOutcome } from '../types/world';
 import { findItem } from '../data/items';
 import { DC_DESPERATE, DC_HARD, DC_RISKY } from './dice';
+import { BACKPACK_SLOTS, spaceUsed } from './backpack';
 import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, buttonOptions, createWorld } from './story-engine';
 
 const SPECIAL_TARGETS = new Set(['__menu__', 'death']);
@@ -21,10 +22,15 @@ const TIERS = ['sucesso', 'preco', 'falha', 'apagado'] as const;
 const outcomesOf = (o: StoryOption): OptionOutcome[] => [
   ...(o.outcomes ?? []),
   ...Object.values(o.check?.results ?? {}).flat(),
+  ...Object.values(o.minigame?.results ?? {}).flat(),
 ];
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), 'src/app/data/storyData.json'), 'utf-8'));
 const nodes = raw.nodes as Record<string, StoryNode>;
+const places = raw.places as Record<string, Pick<StoryNode, 'id' | 'options'>>;
+/** Cenas e lugares: os dois têm opções com condições e efeitos. */
+const sources = [...Object.values(nodes), ...Object.values(places)] as StoryNode[];
+const homeItems = [...new Set(Object.values(places).flatMap(p => effectsOf(p as StoryNode).flatMap(e => e.stash ?? [])))];
 
 function conditionsOf(node: StoryNode): Condition[] {
   const out: Condition[] = [];
@@ -45,6 +51,7 @@ function conditionsOf(node: StoryNode): Condition[] {
 function effectsOf(node: StoryNode): Effects[] {
   const out: Effects[] = [];
   if (node.onEnter) out.push(node.onEnter);
+  for (const g of node.goals ?? []) if (g.set) out.push({ set: g.set });
   for (const o of node.options) {
     if (o.effects) out.push(o.effects);
     outcomesOf(o).forEach(oc => oc.effects && out.push(oc.effects));
@@ -70,21 +77,21 @@ test('o id de cada cena bate com a chave', () => {
 });
 
 test('toda flag lida é gravada em algum lugar', () => {
-  const written = new Set(Object.values(nodes).flatMap(n => effectsOf(n).flatMap(e => e.set ?? [])));
-  const read = Object.values(nodes).flatMap(n => conditionsOf(n).flatMap(c => [...list(c.flag), ...list(c.notFlag)]));
+  const written = new Set(sources.flatMap(n => effectsOf(n).flatMap(e => e.set ?? [])));
+  const read = sources.flatMap(n => conditionsOf(n).flatMap(c => [...list(c.flag), ...list(c.notFlag)]));
   assert.deepEqual([...new Set(read)].filter(f => !written.has(f)), []);
 });
 
 test('todo item citado existe no catálogo', () => {
-  const names = Object.values(nodes).flatMap(n => [
-    ...conditionsOf(n).flatMap(c => [c.hasItem, c.lacksItem]),
-    ...effectsOf(n).flatMap(e => [...(e.addItem ?? []), ...(e.removeItem ?? [])]),
+  const names = sources.flatMap(n => [
+    ...conditionsOf(n).flatMap(c => [...list(c.hasItem), c.lacksItem]),
+    ...effectsOf(n).flatMap(e => [...(e.addItem ?? []), ...(e.removeItem ?? []), ...(e.stash ?? [])]),
   ]).filter((x): x is string => !!x);
   assert.deepEqual(names.filter(n => findItem(n)?.name !== n), []);
 });
 
 test('relações e grupo só citam NPCs conhecidos', () => {
-  const ids = Object.values(nodes).flatMap(n => [
+  const ids = sources.flatMap(n => [
     ...conditionsOf(n).flatMap(c => [...Object.keys(c.rel ?? {}), c.inParty, c.notInParty]),
     ...effectsOf(n).flatMap(e => [...Object.keys(e.rel ?? {}), ...(e.party ?? []), ...(e.joinParty ?? []), ...(e.leaveParty ?? [])]),
   ]).filter((x): x is string => !!x);
@@ -92,7 +99,7 @@ test('relações e grupo só citam NPCs conhecidos', () => {
 });
 
 test('opções de uma cena têm ids únicos', () => {
-  for (const node of Object.values(nodes)) {
+  for (const node of sources) {
     const ids = node.options.map(o => o.id);
     assert.equal(new Set(ids).size, ids.length, node.id);
   }
@@ -102,7 +109,7 @@ test(`nenhuma cena mostra mais de ${MAX_BUTTON_OPTIONS} botões, em qualquer gru
   const parties = [[], ['muro'], ['mecanica'], ['muro', 'mecanica']];
   const tooMany: string[] = [];
   for (const party of parties) {
-    for (const inventory of [['Carta da Tia Maria'], []]) {
+    for (const inventory of [['Carta da Tia Maria'], [], ['Carta da Tia Maria', '300 Cruzeiros Reais', ...homeItems]]) {
       const base: EngineState = {
         world: createWorld(), inventory, tokens: 3,
         stats: { hp: 20, maxHp: 20, sanity: 100, stamina: 100, strength: 3, agility: 3, intelligence: 10, charisma: 3 },
@@ -134,4 +141,39 @@ test('opções com dado têm os quatro desfechos, dificuldade conhecida e quem r
     }
   }
   assert.deepEqual(problems, []);
+});
+
+test('o lugar de cada cena existe, e cada ponto tem nome, texto e some depois de examinado', () => {
+  const used = Object.values(nodes).flatMap(n => [n.explore, ...(n.settings ?? []).map(s => s.explore)]).filter((x): x is string => !!x);
+  assert.deepEqual(used.filter(id => !places[id]), []);
+  for (const place of Object.values(places)) {
+    for (const p of place.options as ExplorePoint[]) {
+      assert.ok(p.label && p.text && p.stay, `${place.id}:${p.id}`);
+      assert.ok(p.result || outcomesOf(p).length, `${place.id}:${p.id} não narra nada`);
+    }
+  }
+});
+
+test('explorar nunca custa vida, sanidade ou fôlego, nem pede dado', () => {
+  for (const place of Object.values(places)) {
+    assert.ok(place.options.every(o => !o.check));
+    for (const e of effectsOf(place as StoryNode)) assert.ok((e.hp ?? 0) >= 0 && (e.sanity ?? 0) >= 0 && (e.stamina ?? 0) >= 0);
+  }
+});
+
+test('objetivos levam a algo, e quem vai embora estava na cena', () => {
+  const written = new Set(sources.flatMap(n => effectsOf(n).flatMap(e => e.set ?? [])));
+  for (const node of Object.values(nodes)) {
+    for (const g of node.goals ?? []) {
+      assert.ok(g.text && (g.set?.length || g.nextId), `${node.id}:${g.id}`);
+      assert.ok(!g.nextId || nodes[g.nextId], `${node.id}:${g.id}`);
+    }
+    for (const [npc, flag] of Object.entries(node.leavesOn ?? {})) {
+      assert.ok(node.npcsPresentes.includes(npc) && written.has(flag), `${node.id}: ${npc}`);
+    }
+  }
+});
+
+test('o que há na república não cabe todo na mochila', () => {
+  assert.ok(spaceUsed(homeItems) > BACKPACK_SLOTS);
 });

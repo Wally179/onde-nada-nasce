@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { StoryNode, StoryOption } from '../types/game';
+import { npcProfiles } from '../data/npcProfiles';
 import { judge } from './dice';
 import { buildRoll, rollForOption } from './option-check';
 import { EngineState, applyEffects, chaseAfterFreeAction, chooseOption, createWorld } from './story-engine';
@@ -24,7 +25,7 @@ const option: StoryOption = {
 const node = { id: 'cena', options: [option], npcsPresentes: [] } as unknown as StoryNode;
 
 test('o companheiro rola com o próprio atributo; sem ele, rola o jogador', () => {
-  assert.equal(rollForOption(option.check!, base).bonus, 10);
+  assert.equal(rollForOption(option.check!, base).bonus, npcProfiles['muro'].atributos.strength);
   assert.equal(buildRoll(base, 'strength', 12).bonus, 3);
   assert.equal(buildRoll(base, 'strength', 12, 'desconhecido').who, null);
 });

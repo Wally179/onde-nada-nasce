@@ -362,3 +362,23 @@ body.no-crt .crt { opacity: 0; }
 @supports (height: 100dvh) {
   main.h-screen { height: 100dvh; }
 }
+
+/* Pontos para examinar em cima da imagem da cena (as cenas são 256x140) */
+.explore-hotspots { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+.explore-layer {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: max(100cqw, calc(100cqh * 256 / 140)); height: max(100cqh, calc(100cqw * 140 / 256));
+}
+.explore-spot { position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); }
+.explore-spot::before {
+  content: ''; position: absolute; inset: 14px; border: 2px solid #f3e3b0; background: rgba(243, 227, 176, 0.35);
+  transform: rotate(45deg); animation: exploreSpot 2.4s ease-in-out infinite;
+}
+.explore-spot:hover::before, .explore-spot:focus-visible::before { background: #f3e3b0; }
+.explore-spot-label {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 2px 8px; white-space: nowrap;
+  font-size: 11px; color: #fff; background: rgba(13, 15, 12, 0.9); border: 1px solid #495845; opacity: 0; pointer-events: none;
+}
+.explore-spot:hover .explore-spot-label, .explore-spot:focus-visible .explore-spot-label { opacity: 1; }
+@keyframes exploreSpot { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .explore-spot::before { animation: none; } }

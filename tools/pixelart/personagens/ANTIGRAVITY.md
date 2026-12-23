@@ -38,6 +38,8 @@ python tools/pixelart/personagens/limpa_alvo.py entrada/<id>-corpo.png   art/per
 
 Retrato 200x200 com fundo preto (o `sc_hud.py` tira o fundo); corpo 308x308 transparente, figura ocupando a altura
 toda, como a Mecânica. Reduz com BOX, quantiza em 32 cores sem dithering, remove pixels órfãos e buracos de fundo.
+Cabelo preto some junto com o fundo: use `--cabelo Y` (linha onde o cabelo acaba, ex. 68 no retrato e 25 no corpo).
+Se o corpo sair chapado, suba para `--cores 56`.
 
 ## 3. Medir o rig
 

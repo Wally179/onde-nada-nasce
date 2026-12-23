@@ -1,4 +1,4 @@
-import { Component, inject, computed, signal, effect, untracked, output, DestroyRef, viewChild } from '@angular/core';
+import { Component, inject, computed, signal, effect, untracked, output, DestroyRef, viewChild, afterNextRender } from '@angular/core';
 import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 import { GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
@@ -13,22 +13,30 @@ import { NpcChatDialogComponent } from '../chat/npc-chat-dialog.component';
 import { CutsceneEngineComponent } from '../cutscene/cutscene-engine.component';
 import { buildLetterCutscene } from '../../data/cutscenes/intro';
 import { CutsceneData } from '../../types/cutscene';
-import { OptionCheck, StoryNode, StoryOption } from '../../types/game';
+import { ExplorePoint, OptionCheck, StoryNode, StoryOption } from '../../types/game';
 import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
-import { MENU_NODE_ID, getNode } from '../../data/story';
+import { MENU_NODE_ID, getNode, getPlace } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
 import { DiceService, logLine } from '../../services/dice.service';
+import { ExploreHotspotsComponent } from '../explore/explore-hotspots.component';
+import { PackDialogComponent } from '../inventory/pack-dialog.component';
+import { RadioDialogComponent } from '../minigames/radio-dialog.component';
+import { needsPacking } from '../../engine/backpack';
+import type { MinigameResult } from '../../types/world';
 import { DiceOverlayComponent } from '../dice/dice-overlay.component';
 import { STAT_LABELS, riskLabel } from '../../engine/dice';
 import { buildRoll, rollForOption } from '../../engine/option-check';
 import { SfxService } from '../../services/sfx.service';
 import { AMBIENCE_LAYERS, AMBIENCE_LAYER_GAIN } from '../../data/ambience-layers';
+import { OpeningLine, pendingBreak, pendingOpening } from '../../engine/npc-initiative';
 import { CHASE_MAX_DISTANCE } from '../../engine/chase';
 import {
-  EngineState, buttonOptions, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
+  EngineState, OptionSource, Verdict, SceneAction, buttonOptions, describeWorldForAI, presentNpcs, resolveDescription, resolveSetting, sceneActions,
+  suggestedAction, visibleOptions,
 } from '../../engine/story-engine';
+import { SceneReview, needsReview, openGoals } from '../../engine/scene-review';
 
 // Quando o Vazio perturba o jogador, a cena e o som viram a versão sombria por este tempo
 const VOID_DISTURB_MS = 30000;
@@ -45,6 +53,21 @@ const RECENT_LOG_WINDOW = 8;
 const CHASE_FREE_ACTION_ATTEMPTS = 1;
 // Visão turva na fuga: desfoque da imagem (px) conforme a distância do Nada (0 a 3 passos)
 const CHASE_BLUR_PX = [2.4, 2.4, 1.2, 0.5];
+
+// Respiro entre o fim da narração e um personagem puxar conversa
+const OPENER_DELAY_MS = 1200;
+// NPCs que aparecem de corpo inteiro à direita quando estão na cena
+/** Distingue, para o Mestre, os pontos de examinar das opções da cena. */
+const EXAMINE_PREFIX = 'examinar_';
+// Revisão da cena pelo Mestre: o que ele lê e quanto o jogador espera antes de seguir sem ela
+const REVIEW_LOG_LINES = 14;
+const REVIEW_CHAT_LINES = 12;
+const CHAT_LOG_TAIL = 6;
+const REVIEW_TIMEOUT_MS = 10000;
+const BODY_NPCS = ['muro', 'mecanica', 'vendedor_posto', 'cambistas'];
+
+// Volume da trilha enquanto o rádio da Mecânica está na tela
+const RADIO_MUSIC_LEVEL = 0.15;
 
 const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Silêncio antes da trilha virar a versão tensa (ms): a música some e volta já sombria
@@ -74,13 +97,16 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
     NpcChatDialogComponent,
     CutsceneEngineComponent,
     DiceOverlayComponent,
+    ExploreHotspotsComponent,
+    PackDialogComponent,
+    RadioDialogComponent,
   ],
   template: `
     <!-- Abaixo de 1024 px tudo empilha: botões, barras, cena e texto -->
     <div class="w-full h-full relative font-mono text-gray-300 game-screen-enter max-lg:flex max-lg:flex-col max-lg:p-2" [class.feedback-shake]="feedback.flash() === 'dano'">
 
-      <app-ambience-player [src]="ambienceSrc()" [gain]="dice.musicLevel()" />
-      <app-ambience-player [src]="ambienceLayerSrc()" [gain]="layerGain * dice.musicLevel()" />
+      <app-ambience-player [src]="ambienceSrc()" [gain]="musicLevel()" />
+      <app-ambience-player [src]="ambienceLayerSrc()" [gain]="layerGain * musicLevel()" />
 
       <!-- Bordas escurecendo conforme a sanidade cai, e o clarão curto de dano/sanidade -->
       <div class="fixed inset-0 pointer-events-none z-40 transition-[box-shadow] duration-[1500ms]"
@@ -162,6 +188,9 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
                 [style.opacity]="isTense() ? 1 : 0"
               />
             }
+            @if (explorePoints().length && optionsReady()) {
+              <app-explore-hotspots [points]="explorePoints()" (examine)="examine($event)" />
+            }
           </div>
 
           <!-- Fuga: o Nada fecha as bordas da imagem -->
@@ -201,6 +230,10 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
             </div>
           }
 
+          @if (reviewing() && !isTyping()) {
+            <p class="px-6 pt-3 text-[#495845] animate-pulse" role="status" aria-label="A cena está mudando">...</p>
+          }
+
           <!-- Conversar com quem está na cena: sempre disponível -->
           @if (talkTargets().length && optionsReady()) {
             <div class="flex flex-wrap items-center gap-2 px-6 pt-3 text-[11px] uppercase tracking-widest">
@@ -213,6 +246,23 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
                   class="px-2 py-1 border border-[#2b3028] text-gray-400 hover:border-[#495845] hover:text-white transition-colors disabled:opacity-40"
                 >
                   {{ t.label }}
+                </button>
+              }
+            </div>
+          }
+
+          <!-- Examinar o lugar: sem dado e sem risco -->
+          @if (explorePoints().length && optionsReady()) {
+            <div class="flex flex-wrap items-center gap-2 px-6 pt-3 pb-2 text-[11px] uppercase tracking-widest">
+              <span class="text-[#c9a45c]">Examinar:</span>
+              @for (p of explorePoints(); track p.id) {
+                <button
+                  type="button"
+                  (click)="examine(p.id)"
+                  [disabled]="isProcessingFreeAction()"
+                  class="px-2 py-1 border border-[#5a4632] text-gray-300 hover:border-[#c9a45c] hover:text-white transition-colors disabled:opacity-40"
+                >
+                  {{ p.label }}
                 </button>
               }
             </div>
@@ -255,7 +305,9 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
         <app-npc-chat-dialog
           [npcIds]="ids"
           [freeActionsLeft]="freeActionAttemptsRemaining()"
-          (closed)="chatWith.set(null)"
+          [opening]="chatOpening()"
+          [breakNpc]="breakNpc"
+          (closed)="closeChat(ids)"
           (freeAction)="handleFreeActionFromChat($event)"
         />
       }
@@ -270,7 +322,17 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
       <!-- Inventory Modal -->
       @if (isInventoryOpen()) {
-        <app-inventory-dialog (close)="isInventoryOpen.set(false)" (rereadLetter)="openLetter()" />
+        <app-inventory-dialog (close)="isInventoryOpen.set(false)" (rereadLetter)="openLetter()" (use)="useItem($event)" />
+      }
+
+      <!-- Arrumar a mochila antes de sair de casa -->
+      @if (packingFor()) {
+        <app-pack-dialog (done)="finishPacking($event)" />
+      }
+
+      <!-- Mini game: o rádio da Mecânica -->
+      @if (radioFor(); as option) {
+        <app-radio-dialog (finished)="finishRadio(option, $event)" (closed)="radioFor.set(null)" />
       }
 
       <!-- Settings Modal -->
@@ -310,7 +372,17 @@ export class GameScreenComponent {
   readonly isInventoryOpen = signal(false);
   /** NPCs da conversa aberta (null = nenhuma). */
   readonly chatWith = signal<string[] | null>(null);
+  /** Fala de quem puxou a conversa aberta (null = foi o jogador). */
+  readonly chatOpening = signal<OpeningLine | null>(null);
+  /** A tela já foi desenhada: antes disso o painel de narração ainda não sabe se está digitando. */
+  private readonly rendered = signal(false);
   readonly voidDisturbed = signal(false);
+  /** Cena que espera a mochila ser fechada (null = mochila já arrumada). */
+  readonly packingFor = signal<string | null>(null);
+  /** Ponto que abriu o rádio (null = fechado). */
+  readonly radioFor = signal<ExplorePoint | null>(null);
+  /** Com o rádio ligado, a trilha da cena dá lugar a ele. */
+  readonly musicLevel = computed(() => (this.radioFor() ? RADIO_MUSIC_LEVEL : this.dice.musicLevel()));
   /** Carta aberta para reler (null = fechada). */
   readonly letter = signal<CutsceneData | null>(null);
   /** Imagem da cena anterior, mantida por baixo durante o crossfade. */
@@ -348,8 +420,13 @@ export class GameScreenComponent {
     return this.mood.bodySrc(id) ? [{ id, name: this.game.playerProfile()?.name || 'Você' }] : [];
   });
 
-  /** As opções só aparecem quando a narração terminou de ser datilografada. */
-  readonly optionsReady = computed(() => !(this.narrative()?.isTyping() ?? false));
+  /** O Mestre está vendo o que ainda faz sentido na cena. */
+  readonly reviewing = signal(false);
+  private lastReview = 0;
+
+  readonly isTyping = computed(() => this.narrative()?.isTyping() ?? false);
+  /** As opções só aparecem quando a narração terminou de ser datilografada e a cena já se adaptou. */
+  readonly optionsReady = computed(() => !this.reviewing() && !this.isTyping());
 
   /** Bordas escuras que fecham conforme a sanidade cai (vermelhas perto do fim). */
   readonly vignetteShadow = computed(() => {
@@ -369,7 +446,7 @@ export class GameScreenComponent {
   readonly sceneBodies = computed(() =>
     this.npcsInScene()
       .map(canonicalNpcId)
-      .filter((id, i, all) => all.indexOf(id) === i && !!this.mood.bodySrc(id) && (id === 'muro' || id === 'mecanica'))
+      .filter((id, i, all) => all.indexOf(id) === i && !!this.mood.bodySrc(id) && BODY_NPCS.includes(id))
       .map(id => ({ id, name: NPC_NAMES[id] ?? id })),
   );
 
@@ -390,14 +467,22 @@ export class GameScreenComponent {
   readonly freeActionHint = computed(() => {
     const node = this.currentNode();
     if (!node) return null;
-    const action = sceneActions(node, this.game.engineState()).find(a => a.available);
-    return action ? 'Ex.: ' + action.text.replace(/[."]+$/g, '').replace(/^"/, '').toLowerCase() : null;
+    const action = suggestedAction(node, this.game.engineState());
+    return action ? 'Ex.: ' + action.replace(/[."]+$/g, '').replace(/^"/, '').toLowerCase() : null;
   });
 
   /** Onde a cena acontece agora (a mesma cena pode mudar de lugar conforme o estado, ex.: o trio no quarto dela). */
   readonly setting = computed(() => {
     const node = this.currentNode();
     return node ? resolveSetting(node, this.game.engineState()) : null;
+  });
+
+  /** O lugar desta cena, com o que dá para examinar. */
+  private readonly place = computed(() => (this.chase() ? null : getPlace(this.setting()?.explore)));
+  /** O que ainda não foi examinado aqui. */
+  readonly explorePoints = computed(() => {
+    const place = this.place();
+    return place ? visibleOptions(place, this.game.engineState()).filter(v => !v.locked).map(v => v.option as ExplorePoint) : [];
   });
 
   /** Botões de conversa: cada NPC presente e, se houver mais de um, todos juntos. */
@@ -479,18 +564,32 @@ export class GameScreenComponent {
       const node = this.currentNode();
       untracked(() => {
         if (!node || node.id === this.describedNodeId) return;
+        // Andar de um cômodo para o outro e voltar não devolve as tentativas
+        const cameBack = this.describedNodeId !== null && !!node.explore && this.game.world().visited.filter(id => id === node.id).length > 1;
         this.describedNodeId = node.id;
-        this.freeActionAttemptsRemaining.set(this.maxFreeActions());
+        if (!cameBack) this.freeActionAttemptsRemaining.set(this.maxFreeActions());
         const desc = resolveDescription(node, this.game.engineState());
         const recent = this.game.narrativeLog().slice(-RECENT_LOG_WINDOW);
         if (!recent.includes(desc)) this.game.appendLog(desc);
       });
+    });
+
+    // Quem tem iniciativa puxa conversa quando a narração termina e o jogador não está em outra janela.
+    afterNextRender(() => this.rendered.set(true));
+    effect(onCleanup => {
+      if (!this.rendered()) return;
+      const node = this.currentNode();
+      const opening = node && pendingOpening(node, this.game.engineState());
+      if (!opening || !this.optionsReady() || this.isBusy()) return;
+      const timer = setTimeout(() => this.openChatFrom(opening), OPENER_DELAY_MS);
+      onCleanup(() => clearTimeout(timer));
     });
   }
 
   handleKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+    if (this.hasTaskOpen()) return;
     if (this.chatWith() || this.letter() || this.dice.current()) return;
     if (event.key === 'i' || event.key === 'I') {
       if (!this.isInventoryOpen()) this.sfx.play('ziper', 0.6);
@@ -576,20 +675,98 @@ export class GameScreenComponent {
     }
   }
 
+  private isBusy(): boolean {
+    return !!this.chatWith() || !!this.letter() || !!this.dice.current() || this.isProcessingFreeAction()
+      || this.isInventoryOpen() || this.isSettingsOpen();
+  }
+
+  /** Um personagem puxa conversa com o jogador e com quem viaja com ele. */
+  private openChatFrom(opening: OpeningLine) {
+    this.chatOpening.set(opening);
+    this.chatWith.set([opening.npcId, ...this.game.party()]);
+  }
+
+  /** O assunto proibido apareceu numa conversa: aplica a opção da cena que quebra o personagem. */
+  readonly breakNpc = (npcId: string): string[] => {
+    const node = this.currentNode();
+    const broken = node && pendingBreak(node, this.game.world(), npcId);
+    const option = broken && node.options.find(o => o.id === broken.optionId);
+    if (!node || !option) return [];
+    const before = this.game.engineState();
+    const choice = this.game.choose(node, option);
+    this.game.appendLog(...choice.log, ...this.describeChanges(before, choice.state));
+    this.triggerVoidDisturbance();
+    return choice.log;
+  };
+
+  /** Fecha a conversa; se o jogador falou, a cena se adapta ao que foi dito. */
+  closeChat(npcIds: string[]) {
+    this.chatWith.set(null);
+    const node = this.currentNode();
+    const talked = this.game.narrativeLog().slice(-CHAT_LOG_TAIL).some(l => l.startsWith('[ Você conversou com'));
+    if (!node || !talked) return;
+    const heard = this.game.npcMemories()[npcIds[0]]?.recentMessages.slice(-REVIEW_CHAT_LINES) ?? [];
+    const conversation = heard.map(m => (m.role === 'user' ? 'Jogador' : npcName(m.speaker ?? npcIds[0])) + ': ' + m.content);
+    void this.reviewScene(node, { conversation });
+  }
+
+  /** Depois do que o jogador fez, o Mestre confere se o texto e as opções da cena ainda fazem sentido. */
+  private async reviewScene(node: StoryNode, { failed = false, conversation = [] }: { failed?: boolean; conversation?: string[] } = {}) {
+    const stillHere = () => !this.destroyed && this.game.currentNodeId() === node.id && !this.packingFor() && this.game.stats().hp > 0;
+    const state = this.game.engineState();
+    if (!stillHere() || !needsReview(node, state)) return;
+    const ticket = ++this.lastReview;
+    this.reviewing.set(true);
+    try {
+      const apiKey = this.auth.customGeminiKey();
+      const review = await Promise.race([
+        this.auth.postApi<SceneReview>('/scene-review', {
+          description: resolveDescription(node, state),
+          recentLog: this.game.narrativeLog().slice(-REVIEW_LOG_LINES),
+          conversation,
+          failed,
+          worldSummary: this.worldSummary(),
+          constraints: node.fourthOptionConstraints,
+          goals: openGoals(node, state).map(g => ({ id: g.id, text: g.text })),
+          options: buttonOptions(node, state).filter(v => !v.locked).map(v => ({ id: v.option.id, text: v.option.text, leaves: !v.option.stay })),
+          ...(apiKey ? { customKey: apiKey } : {}),
+        }),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), REVIEW_TIMEOUT_MS)),
+      ]);
+      if (!review || ticket !== this.lastReview || !stillHere()) return;
+      const { log, nextId } = this.game.applyReview(node, review);
+      this.game.appendLog(...log);
+      if (nextId) this.travelTo(nextId);
+    } catch (e) {
+      // Sem o Mestre, a cena fica com as condições escritas nela
+      console.warn('Revisão da cena falhou:', e);
+    } finally {
+      if (ticket === this.lastReview) this.reviewing.set(false);
+    }
+  }
+
   /** Abre a conversa com quem está na cena (sem ações: só diálogo). */
   openChat(npcIds: string[]) {
     if (this.dice.current() || this.isProcessingFreeAction()) return;
     if (this.chase()) return;
     const present = this.npcsInScene().map(canonicalNpcId);
     const ids = npcIds.map(canonicalNpcId).filter((id, i, all) => present.includes(id) && all.indexOf(id) === i);
-    if (ids.length) this.chatWith.set(ids);
+    if (!ids.length) return;
+    this.chatOpening.set(null);
+    this.chatWith.set(ids);
+  }
+
+  /** Mochila ou rádio na tela: a cena por trás espera. */
+  private hasTaskOpen(): boolean {
+    return !!this.packingFor() || !!this.radioFor();
   }
 
   handleOptionClick(optionId: string) {
+    if (this.hasTaskOpen()) return;
     const node = this.currentNode();
-    const option = node?.options.find(o => o.id === optionId);
-    if (!node || !option) return;
-    if (this.currentOptions().find(o => o.id === optionId)?.locked) return;
+    const shown = node && buttonOptions(node, this.game.engineState()).find(v => v.option.id === optionId);
+    if (!node || !shown || shown.locked || this.reviewing()) return;
+    const { option } = shown;
     if (this.dice.current() || this.isProcessingFreeAction()) return;
 
     if (option.dialogueTarget) {
@@ -616,8 +793,15 @@ export class GameScreenComponent {
     if (roll) this.game.appendLog(logLine(roll));
     if (roll?.tier === 'apagado') this.triggerVoidDisturbance();
 
+    if (node.breaks?.some(b => b.optionId === option.id)) this.triggerVoidDisturbance();
+    this.applyChoice(node, option, roll?.tier);
+    void this.reviewScene(node, { failed: roll?.tier === 'falha' || roll?.tier === 'apagado' });
+  }
+
+  /** Aplica o resultado de uma opção (de cena ou de um ponto examinado), narra e segue para onde ela leva. */
+  private applyChoice(node: OptionSource, option: StoryOption, verdict?: Verdict) {
     const before = this.game.engineState();
-    const choice = this.game.choose(node, option, roll?.tier);
+    const choice = this.game.choose(node, option, verdict);
     this.game.appendLog(...choice.log, ...this.describeChanges(before, choice.state));
 
     if (choice.nextId === MENU_NODE_ID) {
@@ -625,8 +809,60 @@ export class GameScreenComponent {
     } else if (choice.nextId === 'death') {
       this.game.updateStats({ hp: 0 });
     } else if (choice.nextId) {
-      this.game.goToNode(choice.nextId);
+      this.travelTo(choice.nextId);
     }
+  }
+
+  /** Vai para a cena; se for sair de casa com coisas separadas, primeiro arruma a mochila. */
+  private travelTo(nodeId: string) {
+    if (needsPacking(this.game.engineState(), getNode(nodeId))) {
+      this.sfx.play('ziper', 0.6);
+      this.packingFor.set(nodeId);
+      return;
+    }
+    this.game.goToNode(nodeId);
+  }
+
+  finishPacking(chosen: string[]) {
+    const next = this.packingFor();
+    if (!next) return;
+    this.sfx.play('ziper', 0.6);
+    this.game.pack(chosen);
+    this.game.appendLog(chosen.length ? '[ Na mochila: ' + chosen.join(', ') + '. ]' : '[ A mochila vai vazia. ]');
+    this.packingFor.set(null);
+    this.game.goToNode(next);
+  }
+
+  /** Examina um ponto do lugar. Não gasta tentativa de ação livre. */
+  examine(pointId: string) {
+    if (this.hasTaskOpen()) return;
+    const place = this.place();
+    const point = this.explorePoints().find(p => p.id === pointId);
+    if (!place || !point || this.dice.current() || this.isProcessingFreeAction()) return;
+    if (point.minigame) {
+      this.radioFor.set(point);
+      return;
+    }
+    this.game.appendLog('> ' + point.text);
+    this.sfx.play(point.effects?.stash || point.outcomes ? 'item' : 'papel', 0.5);
+    this.applyChoice(place, point);
+  }
+
+  finishRadio(point: ExplorePoint, result: MinigameResult) {
+    const place = this.place();
+    this.radioFor.set(null);
+    if (!place) return;
+    this.game.appendLog('> ' + point.text);
+    this.applyChoice(place, point, result);
+  }
+
+  /** Usa um item pela mochila. */
+  useItem(name: string) {
+    if (this.dice.current() || this.isProcessingFreeAction()) return;
+    this.isInventoryOpen.set(false);
+    const before = this.game.engineState();
+    const text = this.game.useItem(name);
+    if (text) this.game.appendLog(text, ...this.describeChanges(before, this.game.engineState()));
   }
 
   /** Linhas curtas mostrando o que mudou de concreto: grupo, itens, sanidade, fichas. */
@@ -637,13 +873,16 @@ export class GameScreenComponent {
     for (const id of before.world.party) if (!after.world.party.includes(id)) lines.push('[- ' + name(id) + ' não está mais com você.]');
     for (const item of after.inventory) if (!before.inventory.includes(item)) lines.push('[+ Item obtido: ' + item + ']');
     for (const item of before.inventory) if (!after.inventory.includes(item)) lines.push('[- Item perdido: ' + item + ']');
+    for (const item of after.world.stash) if (!before.world.stash.includes(item)) lines.push('[+ Separado para a mochila: ' + item + ']');
     const sanity = after.stats.sanity - before.stats.sanity;
     if (sanity > 0) lines.push('[+ ' + sanity + ' de Sanidade]');
     if (sanity < 0) lines.push('[- ' + -sanity + ' de Sanidade]');
     const stamina = after.stats.stamina - before.stats.stamina;
+    if (stamina > 0) lines.push('[+ ' + stamina + ' de Fôlego]');
     if (before.world.chase && stamina < 0) lines.push('[- ' + -stamina + ' de Fôlego]');
     const hp = after.stats.hp - before.stats.hp;
     if (hp < 0) lines.push('[- ' + -hp + ' de Vida]');
+    if (hp > 0) lines.push('[+ ' + hp + ' de Vida]');
     const tokens = after.tokens - before.tokens;
     if (tokens < 0) lines.push('[- ' + -tokens + ' ficha de orelhão]');
     return lines;
@@ -651,7 +890,7 @@ export class GameScreenComponent {
 
   /** Cena como o Mestre (IA) precisa ver: texto atual e só os itens escondidos que ainda não foram achados. */
   private nodeContextForAI(node: StoryNode) {
-    const inventory = this.game.inventory();
+    const inventory = [...this.game.inventory(), ...this.game.world().stash];
     const ctx = node.freeActionContext;
     return {
       ...node,
@@ -687,6 +926,7 @@ export class GameScreenComponent {
   }
 
   async handleFreeAction(action: string, fromChatWith: string[] = []) {
+    if (this.hasTaskOpen()) return;
     const node = this.currentNode();
     if (!node || this.freeActionAttemptsRemaining() <= 0 || this.dice.current()) return;
     const witnesses = this.witnesses();
@@ -703,7 +943,7 @@ export class GameScreenComponent {
         inventory: this.game.inventory(),
         companion: this.game.party().map(id => NPC_NAMES[id] ?? id).join(' e ') || null,
         worldSummary: this.worldSummary(),
-        sceneActions: sceneActions(node, this.game.engineState()),
+        sceneActions: this.actionsForAI(node),
         playerProfile: this.game.playerProfile(),
         npcMemories: this.witnessMemories(witnesses),
         npcNames: NPC_NAMES,
@@ -745,6 +985,13 @@ export class GameScreenComponent {
   }
 
   private applyFreeActionResult(node: StoryNode, data: any) {
+    const point = this.explorePoints().find(p => EXAMINE_PREFIX + p.id === data.sceneActionId);
+    if (point) {
+      this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
+      this.examine(point.id);
+      return;
+    }
+
     const sceneOption = this.matchedSceneOption(node, data.sceneActionId);
     if (sceneOption) {
       // A ação livre era uma das ações da cena: aplica as consequências escritas e não gasta tentativa.
@@ -805,6 +1052,13 @@ export class GameScreenComponent {
       this.game.appendLog('[+ Você encontrou um novo caminho.]');
       this.game.goToNode(data.hiddenPathFound);
     }
+    void this.reviewScene(node, { failed: data.approved !== true });
+  }
+
+  /** O que o jogador pode escrever para valer como escolha: as opções da cena e o que dá para examinar. */
+  private actionsForAI(node: StoryNode): SceneAction[] {
+    const points = this.explorePoints().map(p => ({ id: EXAMINE_PREFIX + p.id, text: p.text, available: true, leaves: false }));
+    return [...sceneActions(node, this.game.engineState()), ...points];
   }
 
   private matchedSceneOption(node: StoryNode, id: unknown): StoryOption | null {

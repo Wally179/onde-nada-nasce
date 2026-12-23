@@ -73,6 +73,15 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
                   [ Reler a carta ]
                 </button>
               }
+              @if (item.use; as use) {
+                <button
+                  type="button"
+                  (click)="this.use.emit(item.name)"
+                  class="mb-3 px-4 py-2 border border-terminal-green/60 text-terminal-green hover:bg-[#2b3028] text-xs uppercase tracking-widest"
+                >
+                  [ {{ use.label }} ]
+                </button>
+              }
               @if (examined().has(item.name)) {
                 <p class="text-sm leading-relaxed text-[#8b9c85] border-l-2 border-[#495845] pl-3">{{ item.examine }}</p>
               } @else {
@@ -107,6 +116,8 @@ export class InventoryDialogComponent {
   readonly close = output<void>();
   /** Pedido para reler a carta da tia-avó com o visual da abertura. */
   readonly rereadLetter = output<void>();
+  /** Usar o item (só os que têm uso no catálogo). */
+  readonly use = output<string>();
   readonly LETTER_ITEM = LETTER_ITEM;
 
   readonly items = computed(() => this.game.inventory().map(itemDefFor));

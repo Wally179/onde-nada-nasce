@@ -1,6 +1,7 @@
 const express = require('express');
 const { callGemini } = require('./freeAction');
 const { memoryText } = require('../memoryPrompt');
+const { BREAK_RULES, normalizeStates, sceneStateText, sanitizeBroke } = require('../npcState');
 
 const { TALK_RULES, sanitizeTalkTest, talkResultText } = require('../diceTest');
 
@@ -36,6 +37,8 @@ REGRAS:
 
 ${TALK_RULES}
 
+${BREAK_RULES}
+
 Responda EXCLUSIVAMENTE com um objeto JSON válido:
 {
   "test": { "kind": "mentir|convencer|intimidar", "risk": "arriscado|dificil|desesperador" } ou null,
@@ -43,7 +46,8 @@ Responda EXCLUSIVAMENTE com um objeto JSON válido:
   "relChanges": { "id do personagem": { "confianca": 0, "afeto": 0, "tensao": 0 } },
   "summaries": { "id do personagem": "resumo atualizado, em até 6 frases, em terceira pessoa (ex.: 'O jogador agradeceu ao Muro por ir junto; o Muro desconversou, mas ficou tocado.'), de tudo o que este personagem já conversou e viu com o jogador; junte o resumo anterior com o que aconteceu agora, sem perder nada importante" },
   "newFacts": { "id do personagem": ["só o que for NOVO e marcante nesta fala e que ele deve lembrar para sempre, em uma frase curta em terceira pessoa: promessas, segredos, revelações, mentiras descobertas, nomes, gostos, presentes, ofensas, pedidos de desculpa. Não repita lembranças que ele já tem. Lista vazia se nada marcante."] },
-  "actionIntent": "a ação que o jogador tentou fazer, em uma frase, ou null"
+  "actionIntent": "a ação que o jogador tentou fazer, em uma frase, ou null",
+  "broke": ["id de quem teve o GATILHO acionado nesta fala; lista vazia se ninguém"]
 }`;
 
 const FALLBACK_REPLY = '*olha pra você por um segundo longo demais, como se não tivesse escutado* ...Fala de novo?';
@@ -83,7 +87,7 @@ function clampDelta(value) {
   return Math.max(-MAX_REL_DELTA, Math.min(MAX_REL_DELTA, n));
 }
 
-function sanitize(parsed, npcIds) {
+function sanitize(parsed, npcIds, broke = []) {
   const replies = (Array.isArray(parsed?.replies) ? parsed.replies : [])
     .filter(r => r && npcIds.includes(r.npcId) && typeof r.reply === 'string' && r.reply.trim())
     .map(r => ({ npcId: r.npcId, reply: r.reply.trim() }))
@@ -94,7 +98,8 @@ function sanitize(parsed, npcIds) {
       else acc.push({ ...r });
       return acc;
     }, []);
-  if (!replies.length) replies.push({ npcId: npcIds[0], reply: FALLBACK_REPLY });
+  // Quem quebrou tem a reação escrita pelo jogo; os outros podem ficar sem palavras
+  if (!replies.length && !broke.length) replies.push({ npcId: npcIds[0], reply: FALLBACK_REPLY });
 
   const relChanges = {};
   for (const id of npcIds) {
@@ -116,7 +121,7 @@ function sanitize(parsed, npcIds) {
   const newFacts = sanitizeFacts(parsed?.newFacts, npcIds);
   const intent = parsed?.actionIntent;
   const actionIntent = typeof intent === 'string' && intent.trim() ? intent.trim().slice(0, MAX_ACTION_CHARS) : null;
-  return { replies, relChanges, summaries, newFacts, actionIntent };
+  return { replies, relChanges, summaries, newFacts, actionIntent: broke.length ? null : actionIntent, broke };
 }
 
 /** Lembranças novas por personagem: só textos curtos, poucos por fala, só de quem participa. */
@@ -139,6 +144,7 @@ router.post('/', async (req, res) => {
   const { message, gameContext } = body;
   const customKey = body.customApiKey || body.customKey;
   const { npcIds, profiles, memories, names } = normalizeRequest(body);
+  const states = normalizeStates(body.npcStates, npcIds);
 
   if (!npcIds.length || typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'npcIds e message são obrigatórios.' });
@@ -148,7 +154,7 @@ router.post('/', async (req, res) => {
   const pronouns = gameContext?.playerProfile?.pronouns || 'Ele/Dele';
   const participants = npcIds.map(id => `### ${names[id] || id} (id: ${id})
 ${profileText(profiles[id], id)}
-
+${sceneStateText(states[id])}
 ${memoryText(memories[id], names[id] || id, names)}`).join('\n\n');
 
   const diceText = talkResultText(body.diceResult);
@@ -183,9 +189,10 @@ Responda APENAS com o JSON especificado. Use só estes ids: ${npcIds.join(', ')}
       console.error('[dialogue] Resposta não é JSON:', text);
     }
     // Uma tentativa de mentir, convencer ou intimidar espera o dado antes de alguém responder
-    const test = diceText ? null : sanitizeTalkTest(parsed?.test);
+    const broke = sanitizeBroke(parsed?.broke, states);
+    const test = diceText || broke.length ? null : sanitizeTalkTest(parsed?.test);
     if (test) return res.json({ test, replies: [] });
-    result = sanitize(parsed, npcIds);
+    result = sanitize(parsed, npcIds, broke);
   } catch (err) {
     console.error('[dialogue] Erro:', err);
     result = sanitize(null, npcIds);
@@ -194,7 +201,7 @@ Responda APENAS com o JSON especificado. Use só estes ids: ${npcIds.join(', ')}
   // Campos antigos mantidos para clientes que ainda falam com um NPC só.
   res.json({
     ...result,
-    reply: result.replies[0].reply,
+    reply: result.replies[0]?.reply ?? '',
     newSummarizedContext: result.summaries[npcIds[0]] ?? null,
   });
 });

@@ -13,11 +13,16 @@ export type HudBodyLoop = 'idle' | 'vento' | 'tremor';
 const HUD_CHARACTERS: Record<string, { cabeloSolto: boolean; corpo: boolean }> = {
   mecanica: { cabeloSolto: true, corpo: true },
   frentista: { cabeloSolto: false, corpo: true },
+  cambista: { cabeloSolto: false, corpo: true },
   muro: { cabeloSolto: false, corpo: true },
   'prota-m': { cabeloSolto: false, corpo: true },
   'prota-f': { cabeloSolto: true, corpo: true },
   'prota-nb': { cabeloSolto: false, corpo: true },
 };
+
+/** NPCs de cena que usam a arte de outro id. */
+const ART_OF: Record<string, string> = { vendedor_posto: 'frentista', cambistas: 'cambista' };
+const artId = (id: string) => ART_OF[id] ?? id;
 
 /** Arte do protagonista por apresentação escolhida na criação; cai no masculino se faltar arte. */
 const PROTAGONISTA: Record<string, string> = {
@@ -102,17 +107,17 @@ export class HudMoodService {
   readonly playerId = computed(() => protagonistaId(this.game.playerProfile()?.gender));
 
   hasHud(id: string): boolean {
-    return id in HUD_CHARACTERS;
+    return artId(id) in HUD_CHARACTERS;
   }
 
   faceSrc(id: string, expr: HudExpression = this.expression()): string {
-    const c = HUD_CHARACTERS[id];
+    const c = HUD_CHARACTERS[artId(id)];
     if (!c) return '';
     const vento = c.cabeloSolto && this.vento() ? '-vento' : '';
-    return `/assets/characters/${id}/hud/rosto-${expr}${vento}.webp`;
+    return `/assets/characters/${artId(id)}/hud/rosto-${expr}${vento}.webp`;
   }
 
   bodySrc(id: string): string {
-    return HUD_CHARACTERS[id]?.corpo ? `/assets/characters/${id}/hud/corpo-${this.bodyLoop()}.webp` : '';
+    return HUD_CHARACTERS[artId(id)]?.corpo ? `/assets/characters/${artId(id)}/hud/corpo-${this.bodyLoop()}.webp` : '';
   }
 }

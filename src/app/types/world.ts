@@ -32,8 +32,12 @@ export type WorldState = {
   usedOptions: string[];
   /** null fora de uma fuga. */
   chase: ChaseState | null;
+  /** O que foi separado em casa para a mala; vai (ou não) para o inventário ao arrumar a mochila. */
+  stash: string[];
   /** Ferimentos dos companheiros, por id. */
   companionHarm: Record<string, CompanionHarm>;
+  /** Cenas adaptadas ao que o jogador já fez, por id. */
+  sceneEdits: Record<string, SceneEdits>;
 };
 
 export type StatKey = 'hp' | 'sanity' | 'stamina' | 'strength' | 'agility' | 'intelligence' | 'charisma';
@@ -44,7 +48,8 @@ export type StatKey = 'hp' | 'sanity' | 'stamina' | 'strength' | 'agility' | 'in
 export type Comparison = string | number;
 
 export type Condition = {
-  hasItem?: string;
+  /** Numa lista, precisa ter todos. */
+  hasItem?: string | string[];
   lacksItem?: string;
   flag?: string | string[];
   notFlag?: string | string[];
@@ -71,6 +76,8 @@ export type Effects = {
   leaveParty?: string[];
   addItem?: string[];
   removeItem?: string[];
+  /** Separa itens para a mala (ver engine/backpack.ts). */
+  stash?: string[];
   hp?: number;
   sanity?: number;
   stamina?: number;
@@ -86,6 +93,26 @@ export type TextVariant = {
   mode?: 'replace' | 'append' | 'prepend';
 };
 
+/** Um personagem da cena que puxa conversa sozinho, uma vez, quando a narração termina. */
+export type NpcOpener = {
+  npcId: string;
+  /** Primeira fala dele; vale a primeira cuja condição bater. */
+  lines: { when?: Condition; text: string }[];
+};
+
+/** Um personagem que age de um jeito na cena até alguém tocar no assunto que o quebra. */
+export type NpcBreak = {
+  npcId: string;
+  /** Opção da cena com o que acontece quando ele quebra (texto, efeitos); ela grava `flag`. */
+  optionId: string;
+  flag: string;
+  /** Para o Mestre (IA): o que precisa ser dito ou mostrado para ele quebrar. */
+  trigger: string;
+  /** Para o Mestre (IA): como ele age antes e depois. */
+  before: string;
+  after: string;
+};
+
 /** Troca onde a cena acontece (nome, imagem, som) conforme o estado. A primeira que bater vale. */
 export type SettingVariant = {
   when?: Condition;
@@ -94,6 +121,31 @@ export type SettingVariant = {
   imageTenso?: string;
   ambience?: string;
   ambienceTenso?: string;
+  explore?: string;
+};
+
+/** Algo que o jogador pode conseguir numa cena, seja qual for o caminho. */
+export type SceneGoal = {
+  id: string;
+  when?: Condition;
+  /** Para o Mestre (IA): o que conta como conseguido, seja quem for que fez. */
+  text: string;
+  /** Fatos gravados; com todos eles no mundo, o objetivo já foi cumprido. */
+  set?: string[];
+  /** Narrado ao ser alcançado (algo que o jogador não pode deixar de saber). */
+  result?: string;
+  /** Na fuga: conseguir isto já leva à próxima cena. */
+  nextId?: string;
+};
+
+/** O que o Mestre mudou numa cena depois do que o jogador fez. */
+export type SceneEdits = {
+  /** Opções que deixaram de fazer sentido. */
+  removed: string[];
+  /** Opções com o texto adaptado (o efeito é o mesmo). */
+  texts: Record<string, string>;
+  /** Como a cena está agora, se a descrição original não basta mais. */
+  now: string | null;
 };
 
 /** Resultado condicional de uma opção: o primeiro que bater é aplicado. */
@@ -117,4 +169,14 @@ export type OptionCheck = {
   mods?: { when: Condition; dc: number }[];
   /** Um resultado por desfecho; numa lista, vale o primeiro cuja condição bater. */
   results: Record<RollTier, OptionOutcome | OptionOutcome[]>;
+};
+
+/** Como um mini game terminou: não existe derrota, só jogar até o fim ou deixar para lá. */
+export type MinigameResult = 'venceu' | 'pulou';
+
+/** Opção que abre um mini game antes de aplicar o resultado. */
+export type OptionMinigame = {
+  id: 'radio';
+  /** Um resultado por desfecho; numa lista, vale o primeiro cuja condição bater. */
+  results: Record<MinigameResult, OptionOutcome | OptionOutcome[]>;
 };

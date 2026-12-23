@@ -1,3 +1,5 @@
+import type { Effects } from '../types/world';
+
 /**
  * Catálogo de itens. O inventário guarda o `name` de cada item; a IA e as cenas usam o mesmo nome.
  * `aliases` ajuda a reconhecer o item quando a IA o descreve com outras palavras.
@@ -12,6 +14,18 @@ export type ItemDef = {
   /** Texto mais longo mostrado ao examinar o item. */
   examine: string;
   aliases: string[];
+  /** Espaço que ocupa na mochila (sem isto, vai no bolso). */
+  size?: number;
+  /** Dá para usar pela mochila; o item se gasta. */
+  use?: ItemUse;
+};
+
+export type ItemUse = {
+  label: string;
+  effects: Effects;
+  result: string;
+  /** Resposta quando usar agora não mudaria nada. */
+  notNeeded: string;
 };
 
 export const ITEMS: ItemDef[] = [
@@ -35,6 +49,7 @@ export const ITEMS: ItemDef[] = [
     name: 'Canivete suíço',
     icon: '⚒',
     category: 'ferramenta',
+    size: 1,
     description: 'Vermelho, com a lâmina meio cega. Estava no fundo da gaveta.',
     examine: 'Lâmina, chave de fenda, saca-rolhas e uma tesourinha que ainda corta. Serve para forçar uma fechadura simples ou cortar uma corda.',
     aliases: ['canivete'],
@@ -70,6 +85,78 @@ export const ITEMS: ItemDef[] = [
     description: 'O que o seu irmão contou na ligação, escrito às pressas.',
     examine: 'Botucatu. A vila da Tia Maria. O posto de gasolina no fim da linha do ônibus. Uma frase sublinhada duas vezes: "se eu não ligar de volta, vem atrás".',
     aliases: ['anotações', 'anotacoes'],
+  },
+  {
+    name: 'Foto dos três',
+    icon: '▣',
+    category: 'pessoal',
+    size: 1,
+    description: 'Vocês três na laje, espremidos no quadro. Ninguém lembra quem tirou.',
+    examine: 'O Muro saiu de olho fechado. A Mecânica está rindo de alguma coisa fora da foto. Você está no meio. Atrás, na letra dela: "churrasco, 93. o carvão era do vizinho."',
+    aliases: ['foto'],
+  },
+  {
+    name: 'Gravador com a fita dos três',
+    icon: '◫',
+    category: 'pessoal',
+    size: 2,
+    description: 'Um gravador de mão, pesado, com uma fita K7 dentro. Sem pilhas.',
+    examine: 'Na etiqueta, "NÃO APAGAR". É uma madrugada inteira de vocês três falando bobagem. Dá para ouvir o Renan cantando, a Débora mandando ele parar, e os dois chamando você pelo nome.',
+    aliases: ['gravador', 'fita k7'],
+  },
+  {
+    name: 'Pilhas do controle',
+    icon: '▮',
+    category: 'ferramenta',
+    size: 1,
+    description: 'Duas pilhas pequenas, tiradas do controle da TV.',
+    examine: 'Meio gastas. Dão conta de alguma coisa pequena, por pouco tempo.',
+    aliases: ['pilha'],
+  },
+  {
+    name: 'Balas de café',
+    icon: '●',
+    category: 'pessoal',
+    size: 1,
+    description: 'Um punhado, de quem vira noite estudando.',
+    examine: 'Duras como pedra e doces demais. Seguram o corpo quando ele quer parar.',
+    aliases: ['balas de café', 'bala de café'],
+    use: {
+      label: 'Mastigar',
+      effects: { stamina: 25 },
+      result: 'Você mastiga três de uma vez. O açúcar chega antes do café, e as pernas lembram para que servem.',
+      notNeeded: 'Você não está cansado. Melhor guardar.',
+    },
+  },
+  {
+    name: 'Mertiolate',
+    icon: '✚',
+    category: 'ferramenta',
+    size: 1,
+    description: 'Do que arde. Vem com um rolo de gaze.',
+    examine: 'A Mecânica jura que o que não arde não funciona.',
+    aliases: ['mertiolate', 'gaze'],
+    use: {
+      label: 'Passar no machucado',
+      effects: { hp: 8 },
+      result: 'Arde como se fosse pessoal. Você enrola a gaze por cima e o sangue para.',
+      notNeeded: 'Você não está machucado. E isso arde.',
+    },
+  },
+  {
+    name: 'Moletom do Muro',
+    icon: '◓',
+    category: 'pessoal',
+    size: 2,
+    description: 'Cabem dois de você dentro. Ocupa meia mochila.',
+    examine: 'Tem cheiro de sabão em pó e de casa. A manga está puída no lugar em que você sempre segura.',
+    aliases: ['moletom'],
+    use: {
+      label: 'Vestir',
+      effects: { sanity: 10 },
+      result: 'Você veste e puxa as mangas por cima das mãos. O cheiro de casa dura só um pouco, mas dura.',
+      notNeeded: 'Sua cabeça está no lugar. Melhor guardar para quando não estiver.',
+    },
   },
 ];
 

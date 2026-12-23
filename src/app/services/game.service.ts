@@ -3,10 +3,14 @@ import {
   GameState, PlayerStats, DialogueMessage, PlayerProfile, PlayerCharacter, RelAxis, StoryNode, StoryOption, WorldState,
 } from '../types/game';
 import {
-  ChoiceResult, EngineState, applyEffects, chaseAfterFreeAction, chooseOption, createWorld, enterNode, normalizeWorld,
+  ChoiceResult, EngineState, OptionSource, Verdict, applyEffects, chaseAfterFreeAction, chooseOption, createWorld, enterNode, normalizeWorld,
 } from '../engine/story-engine';
 import type { RollTier } from '../engine/dice';
+import { PLAYER_ATTRIBUTES, withCurrentAttributes } from '../engine/attributes';
 import { handOverChaseFlags } from '../engine/chase';
+import { markOpened } from '../engine/npc-initiative';
+import { SceneReview, applyReview } from '../engine/scene-review';
+import { packBackpack, useItem } from '../engine/backpack';
 import { canonicalItemName } from '../data/items';
 import {
   NpcMemories, addFacts, appendMessages, describeEvent, mergeMemories, normalizeMemories, setSummaries,
@@ -22,10 +26,7 @@ const initialStats: PlayerStats = {
   maxHp: BASE_MAX_HP,
   sanity: 100,
   stamina: 100,
-  strength: 3,
-  agility: 3,
-  intelligence: 10,
-  charisma: 3,
+  ...PLAYER_ATTRIBUTES.Protagonista,
 };
 
 const initialInventory = ['Carta da Tia Maria', '300 Cruzeiros Reais'];
@@ -100,10 +101,30 @@ export class GameService {
   }
 
   /** Escolhe uma opção da cena atual e devolve o que deve ser narrado e para onde ir. */
-  choose(node: StoryNode, option: StoryOption, tier?: RollTier): ChoiceResult {
-    const result = chooseOption(this.engineState(), node, option, tier);
+  choose(node: OptionSource, option: StoryOption, verdict?: Verdict): ChoiceResult {
+    const result = chooseOption(this.engineState(), node, option, verdict);
     this.commitEngineState(result.state);
     return result;
+  }
+
+  /** Adapta a cena ao que o jogador acabou de fazer; devolve o que narrar e para onde ir. */
+  applyReview(node: StoryNode, review: SceneReview): ChoiceResult {
+    const result = applyReview(this.engineState(), node, review);
+    this.commitEngineState(result.state);
+    return result;
+  }
+
+  /** Fecha a mochila com os itens escolhidos; o resto fica em casa. */
+  pack(chosen: string[]): void {
+    this.commitEngineState(packBackpack(this.engineState(), chosen));
+  }
+
+  /** Usa um item da mochila; devolve o que narrar, ou null se ele não se usa assim. */
+  useItem(name: string): string | null {
+    const used = useItem(this.engineState(), name);
+    if (!used) return null;
+    this.commitEngineState(used.state);
+    return used.text;
   }
 
   /** Numa fuga, a ação livre também gasta tempo; devolve o que narrar se o Nada alcançar o grupo. */
@@ -187,6 +208,10 @@ export class GameService {
   /** Remove o item (reconhecendo apelidos); devolve o nome removido ou null se não estava lá. */
   removeFromInventory(item: string): string | null {
     const name = canonicalItemName(item);
+    if (this.world().stash.includes(name)) {
+      this.world.update(w => ({ ...w, stash: w.stash.filter(i => i !== name) }));
+      return name;
+    }
     if (!this.inventory().includes(name)) return null;
     this.inventory.update(inv => inv.filter(i => i !== name));
     return name;
@@ -197,14 +222,8 @@ export class GameService {
     if (this.activeCharacter() === 'Cacula') return;
 
     this.activeCharacter.set('Cacula');
-    this.stats.set({
-      ...initialStats,
-      intelligence: 3,
-      agility: 5,
-      strength: 5,
-      charisma: 3,
-    });
-    this.world.update(w => ({ ...w, party: [], companionHarm: {}, flags: handOverChaseFlags(w.flags) }));
+    this.stats.set(withCurrentAttributes(initialStats, 'Cacula'));
+    this.world.update(w => ({ ...w, party: [], stash: [], companionHarm: {}, sceneEdits: {}, flags: handOverChaseFlags(w.flags) }));
     const notes = this.world().flags['ligou_pro_irmao'] ? ['Anotações do Orelhão'] : [];
     this.inventory.set(['Revólver .38 raspado (6 balas)', ...notes]);
     this.appendLog('[ Três dias depois. Você é o irmão caçula. ]');
@@ -223,6 +242,12 @@ export class GameService {
       ...replies.map(r => ({ role: 'npc' as const, content: r.reply, speaker: r.npcId })),
     ];
     this.npcMemories.update(m => appendMessages(m, npcIds, exchange));
+  }
+
+  /** Um personagem puxou conversa: não repete nesta cena, e quem está na roda lembra do que ele disse. */
+  recordOpening(npcIds: string[], speaker: string, text: string): void {
+    this.world.update(w => markOpened(w, this.currentNodeId()));
+    this.npcMemories.update(m => appendMessages(m, npcIds, [{ role: 'npc', content: text, speaker }]));
   }
 
   /** Quem estava por perto lembra do que o jogador fez numa ação livre. */
@@ -291,7 +316,7 @@ export class GameService {
     const nodeId = /^cap1_rodoviaria_/.test(state.currentNodeId) ? 'cap1_rodoviaria' : state.currentNodeId;
 
     this.activeCharacter.set(state.activeCharacter);
-    this.stats.set(state.stats);
+    this.stats.set(withCurrentAttributes(state.stats, state.activeCharacter));
     this.world.set(world);
     this.narrativeLog.set(state.narrativeLog ?? []);
     this.inventory.set(state.inventory);

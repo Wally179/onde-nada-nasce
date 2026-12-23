@@ -2,9 +2,7 @@ import { npcProfiles } from './npcProfiles';
 
 /** NPCs de cena sem ficha completa: só o nome que aparece na tela. */
 const MINOR_NPC_NAMES: Record<string, string> = {
-  cambistas: 'Cambistas',
   passageiros: 'Passageiros',
-  vendedor_posto: 'Vendedor do posto',
   carroceiro: 'Carroceiro',
 };
 

@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const savesRoutes = require('./routes/saves');
 const freeActionRoutes = require('./routes/freeAction');
 const dialogueRoutes = require('./routes/dialogue');
+const sceneReviewRoutes = require('./routes/sceneReview');
 const memoriesRoutes = require('./routes/memories');
 
 const app = express();
@@ -26,6 +27,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/saves', savesRoutes);
 app.use('/api/free-action', freeActionRoutes);
 app.use('/api/dialogue', dialogueRoutes);
+app.use('/api/scene-review', sceneReviewRoutes);
 app.use('/api/memories', memoriesRoutes);
 
 // Health check endpoint for Render

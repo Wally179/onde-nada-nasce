@@ -32,10 +32,10 @@ const FALLEN_TEXT: Record<string, string> = {
   mecanica: 'A Mecânica solta um som curto, de surpresa. As pétalas se fecham em volta dela, e quando se abrem não há ninguém ali.',
 };
 
-/** Fatos da fuga que só valem para quem correu. */
+/** Fatos da rodoviária e da fuga que só valem para quem estava lá. */
 const RUNNER_FLAGS = [
-  'segurou_maos_na_descida', 'releu_carta_na_descida', 'viu_o_nada', 'muro_exausto', 'largou_a_carta_na_fuga',
-  'atirou_no_nada', 'chamou_muro_pelo_nome', 'chamou_mecanica_pelo_nome', 'disse_o_proprio_nome', 'encarou_o_nada',
+  'furou_fila', 'afastou_cambistas', 'segurou_a_mao_do_muro', 'segurou_a_mao_da_mecanica', 'releu_carta_na_descida', 'viu_o_nada', 'muro_exausto', 'largou_a_carta_na_fuga',
+  'atirou_no_nada', 'apagou_a_foto', 'tocou_a_fita', 'chamou_muro_pelo_nome', 'chamou_mecanica_pelo_nome', 'disse_o_proprio_nome', 'encarou_o_nada',
   'perdeu_muro', 'perdeu_mecanica', 'abandonou_muro', 'abandonou_mecanica', 'chegou_na_casa_da_tocha',
 ];
 

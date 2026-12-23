@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { StoryNode, StoryOption } from '../types/game';
 import { REROLL_STAMINA, RollTier, canReroll, judge, rollDie } from './dice';
 import { rollForOption } from './option-check';
+import { PLAYER_ATTRIBUTES } from './attributes';
 import { npcProfiles } from '../data/npcProfiles';
 import { COMPANION_MAX_HP, enterChase, handOverChaseFlags, resolveTouch } from './chase';
 import {
@@ -20,7 +21,7 @@ function makeState(party: string[] = [], over: Partial<EngineState['stats']> = {
   const hp = 20 + party.reduce((sum, id) => sum + PARTY_HP[id], 0);
   return {
     world: { ...createWorld(), party }, inventory, tokens: 3,
-    stats: { hp, maxHp: hp, sanity: 100, stamina: 100, strength: 3, agility: 3, intelligence: 10, charisma: 3, ...over },
+    stats: { hp, maxHp: hp, sanity: 100, stamina: 100, ...PLAYER_ATTRIBUTES.Protagonista, ...over },
   };
 }
 
@@ -137,13 +138,17 @@ function allEndings(start: EngineState): Ending[] {
   return out;
 }
 
+const HOME_BAG = ['Carta da Tia Maria', '300 Cruzeiros Reais', 'Foto dos três', 'Gravador com a fita dos três', 'Pilhas do controle', 'Canivete suíço'];
+
 const CASES: [string, EngineState][] = [
   ['sozinho', makeState()],
   ['sozinho sem carta', makeState([], {}, ['300 Cruzeiros Reais'])],
   ['com o Muro', makeState(['muro'])],
   ['com a Mecânica', makeState(['mecanica'])],
   ['os três', makeState(['muro', 'mecanica'])],
-  ['Caçula', makeState([], { agility: 5, strength: 5, intelligence: 3 }, ['Revólver .38 raspado (6 balas)'])],
+  ['sozinho com foto e gravador', makeState([], {}, HOME_BAG)],
+  ['os três com foto e gravador', makeState(['muro', 'mecanica'], {}, HOME_BAG)],
+  ['Caçula', makeState([], PLAYER_ATTRIBUTES.Cacula, ['Revólver .38 raspado (6 balas)'])],
 ];
 
 for (const [name, start] of CASES) {

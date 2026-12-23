@@ -151,6 +151,6 @@ test('prepend vem antes do texto e resolveSetting troca o lugar', () => {
   });
   const s = applyEffects(makeState(), { set: ['no_quarto'] });
   assert.equal(resolveDescription(node, s), 'No quarto dela.\n\nBase.');
-  assert.deepEqual(resolveSetting(node, s), { location: 'Quarto da Mecânica', image: 'mecanica.webp', imageTenso: undefined, ambience: undefined, ambienceTenso: undefined });
+  assert.deepEqual(resolveSetting(node, s), { location: 'Quarto da Mecânica', image: 'mecanica.webp', imageTenso: undefined, ambience: undefined, ambienceTenso: undefined, explore: undefined });
   assert.equal(resolveSetting(node, makeState()).location, 'Sala');
 });

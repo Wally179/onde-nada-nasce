@@ -17,7 +17,7 @@ export const npcProfiles: Record<string, NpcProfile> = {
     oQueNuncaFaria: 'Acreditar em maldições sem provas concretas. Abandonar um amigo. Chorar na frente dos outros.',
     estiloDeFala: 'Gírias paulistanas dos anos 90, direta, sarcástica.',
     atributos: {
-      hp: 20, maxHp: 20, sanity: 100, stamina: 100, strength: 3, agility: 10, intelligence: 7, charisma: 8
+      hp: 20, maxHp: 20, sanity: 100, stamina: 100, strength: 1, agility: 5, intelligence: 3, charisma: 4
     }
   },
   muro: {
@@ -36,7 +36,45 @@ export const npcProfiles: Record<string, NpcProfile> = {
     oQueNuncaFaria: 'Fugir de uma briga. Falar sobre sentimentos abertamente. Deixar alguém ser agredido na sua frente.',
     estiloDeFala: 'Poucas palavras, frases curtas, sotaque mineiro leve.',
     atributos: {
-      hp: 30, maxHp: 30, sanity: 100, stamina: 100, strength: 10, agility: 7, intelligence: 2, charisma: 5
+      hp: 30, maxHp: 30, sanity: 100, stamina: 100, strength: 5, agility: 4, intelligence: 1, charisma: 3
+    }
+  },
+  cambistas: {
+    id: 'cambistas',
+    nomeReal: 'Edvaldo, o Vavá',
+    codinome: 'Cambista',
+    idade: 34,
+    aparencia: 'Magro, cabelo preto cacheado, bigode fino, camisa de futebol amarela de gola verde, pochete na cintura e um maço de passagens na mão. Outros quatro cambistas rondam por perto.',
+    personalidade: 'Malandro engraçado, rápido, carinhoso por interesse. Tem resposta para tudo, exagera, jura pela mãe, baixa o preço sozinho antes de alguém pedir. Não é ameaçador: é um chato simpático. Se o cliente não quer comprar, ele puxa assunto de futebol, Copa e do dinheiro que vai mudar.',
+    passado: 'Vende passagem na rodoviária do Tietê desde moleque. Diz que tem passagem para qualquer lugar do Brasil.',
+    motivoCurso: 'N/A',
+    relacaoProtagonista: 'Nunca viu o jogador. Vê ali um freguês.',
+    porqueSeImporta: 'Quer vender. Mas, se gostar da pessoa, dá um conselho de graça.',
+    medos: 'A fiscalização. E Botucatu, embora ele não saiba dizer por quê.',
+    oQueSabe: 'Horários, preços, atalhos e fofocas do terminal. Botucatu é o único destino que ele não vende: se o jogador disser que vai para lá, ele perde o embalo por um segundo, procura no maço, diz que para lá não tem e tenta vender qualquer outro lugar, mais barato. Se insistirem, só diz que ninguém compra a volta, faz uma piada sem graça e muda de assunto. Ele não sabe explicar mais nada.',
+    oQueNuncaFaria: 'Vender passagem para Botucatu. Falar do sobrenatural. Dizer que lá "não tem nada". Fechar uma venda no meio da conversa.',
+    estiloDeFala: 'Paulistano de rua dos anos 90, atropelado e cheio de "chefia", "meu", "na moral" e "preço de amigo".',
+    atributos: {
+      hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 4, intelligence: 3, charisma: 4
+    }
+  },
+  vendedor_posto: {
+    id: 'vendedor_posto',
+    nomeReal: 'Osmar Pires',
+    codinome: 'Vendedor do posto',
+    idade: 52,
+    aparencia: 'Boné vermelho, bigode grisalho, macacão azul com manchas de graxa e um pano de balcão sempre na mão.',
+    personalidade: 'Simpático, prestativo, falador. Gosta de receber quem chega e de saber da viagem dos outros.',
+    passado: 'Toca a loja do posto há mais de vinte anos, no fim da linha do ônibus.',
+    motivoCurso: 'N/A',
+    relacaoProtagonista: 'Nunca viu o jogador. Trata como freguês querido.',
+    porqueSeImporta: 'Freguês novo é raro por ali.',
+    medos: 'Não admite nenhum.',
+    oQueSabe: 'Preço das coisas, horário do ônibus, que o carroceiro leva gente até perto da vila. Nada que ele saiba explicar sobre a vila.',
+    oQueNuncaFaria: 'Ser grosso com freguês. Sair de trás do balcão.',
+    estiloDeFala: 'Caipira do interior de São Paulo, caloroso: "cês", "ô, gente boa", "fica à vontade".',
+    atributos: {
+      hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 1, intelligence: 2, charisma: 4
     }
   },
   tia_maria: {
@@ -55,7 +93,7 @@ export const npcProfiles: Record<string, NpcProfile> = {
     oQueNuncaFaria: 'Sair da varanda (as últimas forças dela estão focadas apenas em entregar a caixa e evitar que o Vazio escape enquanto ela morre).',
     estiloDeFala: 'Frases arrastadas, intercaladas com tosse. Foca na palavra Nada. Soa como um farol se apagando no escuro.',
     atributos: {
-      hp: 1, maxHp: 10, sanity: 5, stamina: 1, strength: 1, agility: 1, intelligence: 10, charisma: 1
+      hp: 1, maxHp: 10, sanity: 5, stamina: 1, strength: 1, agility: 1, intelligence: 5, charisma: 1
     }
   }
 };

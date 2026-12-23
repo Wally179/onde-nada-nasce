@@ -1,4 +1,4 @@
-import { DestroyRef, Component, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { DestroyRef, Component, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
@@ -10,11 +10,14 @@ import { npcProfiles } from '../../data/npcProfiles';
 import { NPC_NAMES, npcName } from '../../data/npcs';
 import { getNode } from '../../data/story';
 import { describeWorldForAI, presentNpcs, relationOf, resolveDescription } from '../../engine/story-engine';
+import { OpeningLine, npcSceneStates, pendingBreak } from '../../engine/npc-initiative';
 import { RelAxis } from '../../types/game';
 
 /** Quantas falas antigas aparecem ao abrir a conversa (o NPC lembra de mais via resumo). */
 const HISTORY_ON_OPEN = 8;
 const MAX_MESSAGE_CHARS = 600;
+/** Tempo para ler alguém quebrando antes de os outros reagirem. */
+const BREAK_PAUSE_MS = 4500;
 
 const AXES: { key: RelAxis; label: string }[] = [
   { key: 'confianca', label: 'Confiança' },
@@ -27,6 +30,7 @@ type RelDeltas = Partial<Record<RelAxis, number>>;
 type ChatLine =
   | { kind: 'player'; text: string }
   | { kind: 'npc'; speaker: string; text: string }
+  | { kind: 'scene'; text: string }
   | { kind: 'rel'; text: string; positive: boolean }
   | { kind: 'divider'; text: string };
 
@@ -46,6 +50,8 @@ type DialogueResponse = {
   summaries?: Record<string, string>;
   newFacts?: Record<string, string[]>;
   actionIntent?: string | null;
+  /** Personagens em que o jogador tocou no assunto que os quebra. */
+  broke?: string[];
 };
 
 function signed(n: number): string {
@@ -106,7 +112,7 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
               </div>
             }
           </div>
-          <button type="button" (click)="close()" class="text-xs uppercase tracking-widest text-gray-500 hover:text-white border border-[#2b3028] px-2 py-1">
+          <button type="button" (click)="close()" class="shrink-0 whitespace-nowrap text-xs uppercase tracking-widest text-gray-500 hover:text-white border border-[#2b3028] px-2 py-1">
             [ Sair ]
           </button>
         </div>
@@ -121,6 +127,9 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
               }
               @case ('npc') {
                 <p><span class="text-terminal-green font-bold">{{ line.speaker }}:</span> {{ line.text }}</p>
+              }
+              @case ('scene') {
+                <p class="whitespace-pre-line text-gray-200 border-l-2 border-[#495845] pl-3 my-4">{{ line.text }}</p>
               }
               @case ('rel') {
                 <p class="text-[11px] italic" [ngClass]="line.positive ? 'text-[#6f8f62]' : 'text-[#a0524a]'">{{ line.text }}</p>
@@ -194,6 +203,10 @@ export class NpcChatDialogComponent {
   readonly npcIds = input.required<string[]>();
   /** Ações livres que ainda restam na cena (para oferecer agir a partir da conversa). */
   readonly freeActionsLeft = input<number>(0);
+  /** Fala de quem puxou a conversa (null = foi o jogador que chamou). */
+  readonly opening = input<OpeningLine | null>(null);
+  /** Aplica na história o momento em que o personagem quebra e devolve o que mostrar. */
+  readonly breakNpc = input.required<(npcId: string) => string[]>();
   readonly closed = output<void>();
   /** O jogador decidiu agir: a conversa fecha e a ação segue com o contexto dela. */
   readonly freeAction = output<{ action: string; npcIds: string[] }>();
@@ -220,7 +233,7 @@ export class NpcChatDialogComponent {
     return this.npcIds().map(id => ({
       id,
       name: npcName(id),
-      face: this.mood.hasHud(id) ? this.mood.faceSrc(id) : '',
+      face: this.mood.hasHud(id) ? this.mood.faceSrc(id, this.smiling(id) ? 'feliz' : undefined) : '',
       rel: id in world.relations ? relationOf(world, id) : null,
     }));
   });
@@ -250,7 +263,10 @@ export class NpcChatDialogComponent {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     // Congela o histórico de quando a janela abriu (o que for dito agora entra em "session").
     effect(() => {
-      if (this.openingHistory() === null) this.openingHistory.set(this.history());
+      if (this.openingHistory() !== null) return;
+      this.openingHistory.set(this.history());
+      const opening = this.opening();
+      if (opening) untracked(() => this.showOpening(opening));
     });
     // Sempre mostra a última fala.
     effect(() => {
@@ -262,6 +278,28 @@ export class NpcChatDialogComponent {
       });
     });
     afterNextRender(() => this.messageInput()?.nativeElement.focus());
+  }
+
+  /** Quem ainda não quebrou sorri, aconteça o que acontecer. */
+  private smiling(id: string): boolean {
+    const node = getNode(this.game.currentNodeId());
+    return !!node && !!pendingBreak(node, this.game.world(), id);
+  }
+
+  private showOpening({ npcId, text }: OpeningLine) {
+    this.session.set([{ kind: 'npc', speaker: npcName(npcId), text }]);
+    this.game.recordOpening(this.npcIds(), npcId, text);
+  }
+
+  /** O assunto proibido apareceu: a cena escrita entra no lugar da fala de quem quebrou. */
+  private playBreaks(ids: string[]): { npcId: string; reply: string }[] {
+    const node = getNode(this.game.currentNodeId());
+    const breaking = ids.filter(id => this.npcIds().includes(id) && node && pendingBreak(node, this.game.world(), id));
+    return breaking.map(npcId => {
+      const text = this.breakNpc()(npcId).join('\n\n');
+      this.session.update(l => [...l, { kind: 'scene', text }]);
+      return { npcId, reply: text };
+    });
   }
 
   async send() {
@@ -281,9 +319,11 @@ export class NpcChatDialogComponent {
         data = await this.auth.postApi<DialogueResponse>('/dialogue', { ...body, diceResult: { kind: data.test.kind, tier } });
         if (this.destroyed) return;
       }
-      const replies = (data.replies ?? []).filter(r => ids.includes(r.npcId) && r.reply);
+      const broken = this.playBreaks(data.broke ?? []);
+      const replies = (data.replies ?? []).filter(r => ids.includes(r.npcId) && r.reply && !broken.some(b => b.npcId === r.npcId));
+      this.game.recordChat(ids, message, [...broken, ...replies]);
+      if (broken.length && replies.length) await new Promise(resolve => setTimeout(resolve, BREAK_PAUSE_MS));
       this.session.update(l => [...l, ...replies.map((r): ChatLine => ({ kind: 'npc', speaker: npcName(r.npcId), text: r.reply }))]);
-      this.game.recordChat(ids, message, replies);
       if (data.summaries) this.game.updateNpcSummaries(data.summaries);
       if (data.newFacts) this.game.addNpcFacts(data.newFacts);
       this.pendingAction.set(typeof data.actionIntent === 'string' && data.actionIntent.trim() ? data.actionIntent.trim() : null);
@@ -319,6 +359,7 @@ export class NpcChatDialogComponent {
       npcNames: NPC_NAMES,
       npcProfiles: Object.fromEntries(ids.map(id => [id, npcProfiles[id] ?? null])),
       memoryContexts: Object.fromEntries(ids.map(id => [id, memories[id] ?? null])),
+      npcStates: node ? npcSceneStates(node, state.world, ids) : {},
       message,
       gameContext: {
         currentNode: node?.location,
@@ -378,6 +419,8 @@ export class NpcChatDialogComponent {
         if (text) lines.push('[' + (positive ? '+' : '-') + ' ' + npcName(id) + ': ' + text + ']');
       }
       this.game.appendLog(...lines);
+    } else if (this.opening()) {
+      this.game.appendLog('[ ' + npcName(this.opening()!.npcId) + ' puxou conversa. Você não respondeu. ]');
     }
   }
 }

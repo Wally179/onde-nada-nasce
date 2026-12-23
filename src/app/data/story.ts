@@ -1,11 +1,20 @@
 import storyDataRaw from './storyData.json';
-import { StoryNode } from '../types/game';
+import { ExplorePoint, StoryNode } from '../types/game';
 
 /** Todas as cenas da história, por id. */
 export const storyNodes = storyDataRaw.nodes as unknown as Record<string, StoryNode>;
 
 export function getNode(id: string): StoryNode | null {
   return storyNodes[id] ?? null;
+}
+
+/** Um lugar da casa e o que dá para examinar nele; as cenas que passam ali dividem os mesmos pontos. */
+export type ExplorePlace = { id: string; options: ExplorePoint[] };
+
+const places = storyDataRaw.places as unknown as Record<string, ExplorePlace>;
+
+export function getPlace(id: string | undefined): ExplorePlace | null {
+  return (id && places[id]) || null;
 }
 
 /** Cena especial: a opção que aponta para cá volta ao menu. */
