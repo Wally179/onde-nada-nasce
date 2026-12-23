@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, Injector, NgZone, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { FM_MAX, FM_MIN, FM_START, FM_STEP, HOLD_MS, ANNOUNCER_LINES, SONG_LINE, commentFor, isTuned, nearestStation } from '../../engine/radio';
 import { RadioAudio } from '../../services/radio-audio';
 import { SettingsService } from '../../services/settings.service';
@@ -7,7 +7,6 @@ import type { MinigameResult } from '../../types/world';
 import { FaceComponent, Mood } from './face.component';
 import { STAGE_H, STAGE_W, runStage } from './pixel-stage';
 import { RadioStage } from './radio-stage';
-import { RadioVideoComponent } from './radio-video.component';
 
 /** Tempo de cada fala do locutor antes da música. */
 const LINE_MS = 4200;
@@ -19,29 +18,21 @@ const NEAR_SIGNAL = 0.35;
 @Component({
   selector: 'app-radio-dialog',
   standalone: true,
-  imports: [FaceComponent, RadioVideoComponent],
+  imports: [FaceComponent],
   host: { '(document:keydown.escape)': 'leave()' },
   template: `
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-labelledby="radio-title"
-           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-4 lg:p-5"
-           [class]="video() ? 'max-w-5xl' : 'max-w-2xl'">
+           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-2xl max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-4 lg:p-5">
         <h2 id="radio-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ O rádio dela ]</h2>
         <p class="text-sm text-gray-400 mt-1">Gire até achar a estação da Mecânica e segure ali.</p>
 
-        <div class="mt-3 grid gap-4" [class.lg:grid-cols-2]="video()">
-          <div>
-            <canvas #stage [width]="width" [height]="height" class="block w-full border-2 border-[#5a4632] [image-rendering:pixelated]" aria-hidden="true"></canvas>
-            <div class="flex items-center gap-3 mt-2">
-              <span class="text-2xl font-bold tabular-nums text-[#e4c98a] whitespace-nowrap">{{ freq().toFixed(1) }}<span class="text-xs ml-1">FM</span></span>
-              <input type="range" class="w-full h-8 accent-[#c9a45c] cursor-pointer" aria-label="Botão de sintonia"
-                     [min]="min" [max]="max" [step]="step" [value]="freq()" [disabled]="found()"
-                     [attr.aria-valuetext]="freq().toFixed(1) + ' FM'" (input)="turn($event)" />
-            </div>
-          </div>
-          @if (video()) {
-            <app-radio-video (playing)="onVideo($event)" (closed)="closeVideo()" />
-          }
+        <canvas #stage [width]="width" [height]="height" class="mt-3 block w-full border-2 border-[#5a4632] [image-rendering:pixelated]" aria-hidden="true"></canvas>
+        <div class="flex items-center gap-3 mt-2">
+          <span class="text-2xl font-bold tabular-nums text-[#e4c98a] whitespace-nowrap">{{ freq().toFixed(1) }}<span class="text-xs ml-1">FM</span></span>
+          <input type="range" class="w-full h-8 accent-[#c9a45c] cursor-pointer" aria-label="Botão de sintonia"
+                 [min]="min" [max]="max" [step]="step" [value]="freq()" [disabled]="found()"
+                 [attr.aria-valuetext]="freq().toFixed(1) + ' FM'" (input)="turn($event)" />
         </div>
 
         <div class="mt-3 flex gap-3 min-h-[5.5rem] text-sm leading-relaxed">
@@ -54,11 +45,6 @@ const NEAR_SIGNAL = 0.35;
 
         <div class="flex flex-wrap justify-end gap-2 mt-3">
           @if (found()) {
-            @if (!video()) {
-              <button #openButton type="button" (click)="openVideo()" class="px-4 py-2 border border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-xs uppercase">
-                Ouvir Cheia de Manias (YouTube)
-              </button>
-            }
             <button type="button" (click)="finished.emit('venceu')"
                     class="px-4 py-2 border border-terminal-green/60 text-terminal-green hover:bg-[#2b3028] text-xs uppercase">
               Ouvir até o fim
@@ -80,8 +66,6 @@ export class RadioDialogComponent {
   readonly finished = output<MinigameResult>();
   /** Fechou sem decidir: o rádio continua lá. */
   readonly closed = output<void>();
-  /** O vídeo da música começou ou parou: a trilha da cena acompanha. */
-  readonly videoPlaying = output<boolean>();
 
   readonly width = STAGE_W;
   readonly height = STAGE_H;
@@ -91,7 +75,6 @@ export class RadioDialogComponent {
 
   readonly freq = signal(FM_START);
   readonly found = signal(false);
-  readonly video = signal(false);
   /** Fala do locutor na tela (null = já é a música). */
   private readonly line = signal<number | null>(null);
   private readonly near = computed(() => nearestStation(this.freq()));
@@ -113,8 +96,6 @@ export class RadioDialogComponent {
   });
 
   private readonly stage = viewChild.required<ElementRef<HTMLCanvasElement>>('stage');
-  private readonly openButton = viewChild<ElementRef<HTMLElement>>('openButton');
-  private readonly injector = inject(Injector);
   private readonly sfx = inject(SfxService);
   private readonly audio = new RadioAudio(inject(SettingsService).sfxVolume());
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
@@ -126,10 +107,7 @@ export class RadioDialogComponent {
     this.audio.tune(this.freq());
     this.sfx.preload(['radio-dial', 'radio-pega']);
     const zone = inject(NgZone);
-    afterNextRender(() => {
-      this.videoPlaying.emit(false);
-      zone.runOutsideAngular(() => this.startStage());
-    });
+    afterNextRender(() => zone.runOutsideAngular(() => this.startStage()));
     inject(DestroyRef).onDestroy(() => {
       this.clearHold();
       if (this.lineTimer) clearTimeout(this.lineTimer);
@@ -151,21 +129,6 @@ export class RadioDialogComponent {
     this.clickDial();
     this.clearHold();
     if (isTuned(freq)) this.holdTimer = setTimeout(() => this.lock(), HOLD_MS);
-  }
-
-  openVideo(): void {
-    this.video.set(true);
-  }
-
-  onVideo(playing: boolean): void {
-    this.audio.mute(playing);
-    this.videoPlaying.emit(playing);
-  }
-
-  closeVideo(): void {
-    this.video.set(false);
-    this.onVideo(false);
-    afterNextRender(() => this.openButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private startStage(): void {

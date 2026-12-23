@@ -7,6 +7,8 @@ export type Station = {
   line: string;
   /** O que a Mecânica comenta. */
   comment: string;
+  /** O que toca nela: um MP3 em public/assets/audio/radio, que o jogador pode trocar (veja o LEIA-ME da pasta). */
+  file?: string;
 };
 
 export const FM_MIN = 88;
@@ -45,12 +47,13 @@ export const ANNOUNCER_LINES = [
   '"...e essa vai pra quem ainda tá acordado e é cheio de manias, como canta o Raça Negra."',
 ];
 
+/** As falas descrevem o assunto, sem citar: servem para qualquer matéria que esteja no arquivo. */
 export const STATIONS: Station[] = [
-  { freq: 89.5, kind: 'voz', line: '"...a família do Romário ainda espera notícias do pai do jogador..."', comment: 'Notícia, não. Já deu de notícia hoje.' },
-  { freq: 92.1, kind: 'voz', line: '"...some, divida pela URV do dia, e o senhor terá o preço do pãozinho..."', comment: 'Eu faço Engenharia e não entendo isso.' },
-  { freq: 95, kind: 'voz', line: '"...e essa vai do Adilson para a Cleide, que pediu para ele parar de ligar..."', comment: 'Coitada da Cleide.' },
+  { freq: 89.5, kind: 'voz', file: '89.5-sequestro.mp3', line: 'Um repórter fala do sequestro do pai do Romário.', comment: 'Notícia, não. Já deu de notícia hoje.' },
+  { freq: 92.1, kind: 'voz', file: '92.1-copa.mp3', line: 'Um programa de esporte fala da Copa.', comment: 'A Copa é só em junho. Falam disso desde o Carnaval.' },
+  { freq: 95, kind: 'voz', file: '95.0-sequestro.mp3', line: 'Outra rádio, o mesmo sequestro.', comment: 'Coitado do seu Edevair. Passa.' },
   TARGET,
-  { freq: 100.7, kind: 'voz', line: '"...Touro: a semana é ótima para ficar em casa. Evite viagens..."', comment: 'Tá vendo? Até o horóscopo é contra.' },
+  { freq: 100.7, kind: 'voz', file: '100.7-copa.mp3', line: 'Mais gente discutindo a Seleção.', comment: 'Todo mundo é técnico. Consertar rádio, ninguém quer.' },
   { freq: 104.6, kind: 'nada', line: '(nada, nem chiado)', comment: 'Ué. Nem chiado? Deve ser o capacitor. Passa, passa.' },
 ];
 

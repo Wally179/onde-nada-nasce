@@ -1,4 +1,4 @@
-import { nearestStation, Station } from '../engine/radio';
+import { STATIONS, nearestStation, Station } from '../engine/radio';
 
 /** Volume de cada camada do rádio em relação ao volume de efeitos. */
 const STATIC_GAIN = 0.1;
@@ -11,8 +11,12 @@ const RAMP_S = 0.06;
 const NOISE_SECONDS = 2;
 
 const VOICE_SRC = '/assets/audio/sfx/radio-locutor.ogg';
-/** Troque este MP3 por outro com o mesmo nome e o rádio toca o novo (veja o LEIA-ME da pasta). */
-const SONG_SRC = '/assets/audio/radio/radio.mp3';
+/** Troque os MP3 desta pasta por outros com o mesmo nome e o rádio toca os novos (veja o LEIA-ME dela). */
+const RADIO_DIR = '/assets/audio/radio/';
+const SONG_SRC = RADIO_DIR + 'radio.mp3';
+
+/** O programa de uma estação: toca só enquanto ela está ao alcance e continua de onde parou. */
+type Program = { station: Station; player: HTMLAudioElement; gain: GainNode; broken: boolean };
 
 async function fetchAudio(ctx: AudioContext, src: string): Promise<AudioBuffer | null> {
   try {
@@ -35,6 +39,7 @@ export class RadioAudio {
   private readonly program = this.ctx.createGain();
   private readonly voice = this.ctx.createGain();
   private readonly music = this.ctx.createGain();
+  private readonly programs: Program[];
   private readonly meter = this.ctx.createAnalyser();
   private readonly samples = new Uint8Array(256);
   private station: Station | null = null;
@@ -51,6 +56,7 @@ export class RadioAudio {
     this.voice.gain.value = 0;
     this.music.gain.value = 0;
     this.buildSpeaker();
+    this.programs = STATIONS.filter(s => s.file).map(s => this.openProgram(s));
     this.startHiss();
     this.startWhistle();
     void this.loadVoice();
@@ -85,12 +91,6 @@ export class RadioAudio {
     this.songSource = this.loop(this.song, this.music);
   }
 
-  /** Cala o rádio enquanto o vídeo toca. */
-  mute(on: boolean): void {
-    if (this.closed) return;
-    void (on ? this.ctx.suspend() : this.ctx.resume());
-  }
-
   /** Volume que está saindo do programa agora, de 0 a 1 (move os alto-falantes). */
   loudness(): number {
     if (this.closed || this.ctx.state !== 'running') return 0;
@@ -105,14 +105,45 @@ export class RadioAudio {
 
   stop(): void {
     this.closed = true;
+    this.programs.forEach(({ player }) => {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+    });
     void this.ctx.close();
   }
 
   private mix(): void {
     const musical = this.station?.kind === 'musica';
-    const talking = this.station?.kind === 'voz' || (musical && this.announcing);
+    const onAir = this.programs.find(p => p.station === this.station && !p.broken);
+    this.programs.forEach(p => this.air(p, p === onAir));
+    const talking = (this.station?.kind === 'voz' && !onAir) || (musical && this.announcing);
     this.fade(this.voice, talking ? VOICE_GAIN : 0);
     this.fade(this.music, musical ? MUSIC_GAIN * (this.announcing ? UNDER_VOICE : 1) : 0);
+  }
+
+  /** Põe no ar ou tira do ar o arquivo de uma estação. */
+  private air({ player, gain }: Program, on: boolean): void {
+    this.fade(gain, on ? VOICE_GAIN : 0);
+    if (!on) player.pause();
+    else if (player.paused) player.play().catch(() => undefined); // girou o botão antes de começar
+  }
+
+  /** Abre o arquivo aos poucos, sem carregar uma matéria longa inteira na memória. Se faltar, entra a voz sem palavras. */
+  private openProgram(station: Station): Program {
+    const player = new Audio(RADIO_DIR + station.file);
+    player.loop = true;
+    player.preload = 'metadata';
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    this.ctx.createMediaElementSource(player).connect(gain).connect(this.program);
+    const program: Program = { station, player, gain, broken: false };
+    player.addEventListener('error', () => {
+      if (this.closed) return;
+      program.broken = true;
+      this.mix();
+    });
+    return program;
   }
 
   private fade(node: GainNode, value: number): void {

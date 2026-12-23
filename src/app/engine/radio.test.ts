@@ -28,6 +28,12 @@ test('a Mecânica comenta a estação ou diz se está quente ou frio', () => {
   assert.notEqual(commentFor(98.5), commentFor(107));
 });
 
+test('cada estação de voz tem o seu próprio arquivo', () => {
+  const files = STATIONS.filter(s => s.kind === 'voz').map(s => s.file);
+  assert.ok(files.every(Boolean));
+  assert.equal(new Set(files).size, files.length);
+});
+
 test('o locutor dá a notícia do pai do Romário e cita o Raça Negra', () => {
   assert.match(ANNOUNCER_LINES.join(), /Romário/);
   assert.match(ANNOUNCER_LINES[ANNOUNCER_LINES.length - 1], /Raça Negra/);

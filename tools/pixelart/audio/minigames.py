@@ -1,6 +1,6 @@
 """Sons dos mini games (rádio, queda de braço e truco), sintetizados, sem amostras de terceiros.
 uso: python tools/pixelart/audio/minigames.py      (na raiz do projeto)
-     -> public/assets/audio/sfx/*.ogg e public/assets/audio/radio/radio.mp3 (pagode instrumental original)
+     -> public/assets/audio/sfx/*.ogg e public/assets/audio/radio/*.mp3 (pagode instrumental original e estações provisórias)
 """
 import os, subprocess, sys
 import numpy as np
@@ -8,7 +8,7 @@ from scipy.signal import butter, sosfilt, lfilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from efeitos import SR, ruido, env, modos, solta, grava, amassado
 
-RADIO = "public/assets/audio/radio/radio.mp3"
+RADIO = "public/assets/audio/radio/"
 rng = np.random.default_rng(1994)
 
 
@@ -160,6 +160,30 @@ def pega():
     return assobio * 0.5 + ruido(n, rng, 1200, 6000) * np.exp(-t / 0.05) * 0.5 + soma(np.zeros(n), tique(240), 0.16, 1.2)
 
 
+def vinheta(notas, s=1.4):
+    """Chamada de noticiário: notas de teclado, uma atrás da outra."""
+    x = vazio(s); t = np.arange(int(0.5 * SR)) / SR
+    for k, m in enumerate(notas):
+        soma(x, modos(t, ((hz(m), 0.16, 1.0), (hz(m) * 2, 0.09, 0.5), (hz(m) * 3, 0.05, 0.25))), k * 0.15)
+    return x
+
+
+def torcida(s):
+    """Estádio ao fundo, em ondas."""
+    n = int(s * SR); t = np.arange(n) / SR
+    onda = 0.55 + 0.45 * np.sin(2 * np.pi * t / s * 2 - np.pi / 2)
+    return (ruido(n, rng, 350, 900) + 0.6 * ruido(n, rng, 900, 2200)) * onda
+
+
+def estacao(assunto, s):
+    """Som provisório de uma estação, até alguém pôr uma matéria de verdade no lugar."""
+    if assunto == "copa":
+        x = vazio(s); soma(x, torcida(s), 0, 0.22)
+        return soma(soma(x, vinheta((67, 72, 76, 79)), 0.1, 0.5), locutor(s - 1.6), 1.3, 0.8)
+    x = vazio(s)
+    return soma(soma(x, vinheta((76, 76, 71, 76)), 0.1, 0.5), locutor(s - 1.6), 1.3, 0.8)
+
+
 def locutor(s=9.0):
     """Voz de locutor sem palavras (o texto vai na tela): sílabas em frases que descem, com pausas para respirar."""
     x = vazio(s); t = 0.05
@@ -229,9 +253,16 @@ def pagode():
     return x[:n]
 
 
+def mp3(x, nome):
+    grava(x, "radio-base", 0.7)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "radio-base.ogg", "-b:a", "160k", RADIO + nome + ".mp3"], check=True)
+    os.remove("radio-base.ogg")
+    print("ok", RADIO + nome + ".mp3")
+
+
 if __name__ == "__main__":
     sfx = "public/assets/audio/sfx/"
-    os.makedirs(os.path.dirname(RADIO), exist_ok=True)
+    os.makedirs(RADIO, exist_ok=True)
     lista = [("braco-baque", baque(1.0), 0.75), ("braco-range", range_madeira(), 0.4), ("braco-forca-1", esforco(0), 0.4), ("braco-forca-2", esforco(1), 0.4),
              ("muro-risada", risada(), 0.45), ("braco-tique", tique(620), 0.3), ("braco-toque", baque(0.3), 0.45),
              ("carta-mesa-1", carta(0), 0.5), ("carta-mesa-2", carta(1), 0.5), ("carta-mesa-3", carta(2), 0.5), ("carta-desliza", desliza(), 0.3),
@@ -242,9 +273,9 @@ if __name__ == "__main__":
     for nome, x, pico in lista:
         grava(solta(x, 25), sfx + nome, pico)
         print("ok", nome)
-    # a música do rádio pode ter sido trocada: só cria se ainda não houver uma
-    if not os.path.exists(RADIO):
-        grava(pagode(), "radio-base", 0.7)
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "radio-base.ogg", "-b:a", "160k", RADIO], check=True)
-        os.remove("radio-base.ogg")
-        print("ok", RADIO)
+    # os MP3 do rádio podem ter sido trocados: só cria os que faltam
+    programas = [("radio", pagode), ("89.5-sequestro", lambda: estacao("sequestro", 14)), ("92.1-copa", lambda: estacao("copa", 16)),
+                 ("95.0-sequestro", lambda: estacao("sequestro", 17)), ("100.7-copa", lambda: estacao("copa", 13))]
+    for nome, faz in programas:
+        if not os.path.exists(RADIO + nome + ".mp3"):
+            mp3(faz(), nome)

@@ -351,7 +351,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
       <!-- Mini games: o rádio da Mecânica, a queda de braço e o truco com o Muro -->
       @if (minigameFor(); as option) {
         @switch (option.minigame?.id) {
-          @case ('radio') { <app-radio-dialog (videoPlaying)="radioVideo.set($event)" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('radio') { <app-radio-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
           @case ('braco') { <app-arm-wrestling-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
           @case ('truco') { <app-truco-dialog [npcs]="friendsHere()" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
           @case ('riso') { <app-laugh-dialog [npcs]="friendsHere()" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
@@ -409,11 +409,8 @@ export class GameScreenComponent {
   /** Com o rádio ligado, a trilha da cena dá lugar a ele. */
   readonly musicLevel = computed(() => {
     const game = this.minigameFor()?.minigame?.id;
-    if (game === 'radio' && this.radioVideo()) return 0;
     return game === 'radio' || game === 'riso' ? RADIO_MUSIC_LEVEL : this.dice.musicLevel();
   });
-  /** O vídeo do rádio está tocando: a trilha da cena se cala. */
-  readonly radioVideo = signal(false);
   /** Quem da casa está aqui para jogar: o Muro, a Mecânica ou os dois. */
   readonly friendsHere = computed(() => ['muro', 'mecanica'].filter(id => this.npcsInScene().includes(id)));
   /** Carta aberta para reler (null = fechada). */
