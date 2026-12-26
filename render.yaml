@@ -18,7 +18,8 @@ services:
         generateValue: true
       - key: CORS_ORIGIN
         value: https://onde-nada-nasce.vercel.app
-      # GEMINI_API_KEY fica de fora: sem ela, cada jogador usa a própria chave nas Opções.
+      - key: GEMINI_API_KEY
+        sync: false # o Render pede o valor ao criar o Blueprint; nunca vai para o git
 
 databases:
   - name: onde-nada-nasce-db
