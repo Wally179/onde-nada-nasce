@@ -1,4 +1,4 @@
-# API do jogo no Render. O banco fica no Neon; o frontend, no Vercel (vercel.json) e repassa /api para cá.
+# API do jogo no Render. O banco fica no Neon; o frontend fica no Vercel, que repassa /api para cá (vercel.json).
 services:
   - type: web
     name: onde-nada-nasce-api
