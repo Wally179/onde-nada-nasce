@@ -73,6 +73,10 @@ import { FormsModule } from '@angular/forms';
           </button>
         </div>
       </div>
+      <p class="w-[400px] max-w-full px-2 text-xs leading-relaxed text-center text-gray-400">
+        Este é um jogo de portfólio. Depois de um tempo sem ninguém jogar, o servidor dorme:
+        o primeiro login pode demorar cerca de 1 minuto.
+      </p>
       </div>
     </div>
   `
