@@ -77,6 +77,8 @@ Abra [http://localhost:4200](http://localhost:4200) no navegador, crie uma conta
 
 ## Publicar (Vercel + Render + Neon)
 
+No ar em [onde-nada-nasce.vercel.app](https://onde-nada-nasce.vercel.app), com a API em `onde-nada-nasce-api.onrender.com`.
+
 - **Banco:** PostgreSQL gratuito no Neon, que não expira (o do Render expira em 30 dias). Crie o projeto na região AWS US East 1 (N. Virginia) e copie a *connection string*.
 - **Backend:** no Render, *New > Blueprint* neste repositório. O `render.yaml` cria a API no plano gratuito e pede a `DATABASE_URL` (a do Neon). A API dorme depois de 15 minutos sem uso e leva cerca de 1 minuto para acordar.
 - **Frontend:** no Vercel, importe o repositório. O `vercel.json` já traz o build e repassa `/api` para o Render. Se a API ganhar outro endereço, troque o `destination` ali.
