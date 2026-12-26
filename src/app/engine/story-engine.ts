@@ -29,7 +29,7 @@ export type Verdict = RollTier | MinigameResult;
 export type OptionSource = Pick<StoryNode, 'id' | 'options'>;
 
 /** Ação da cena que o Mestre reconhece quando o jogador a escreve na ação livre. `leaves`: escolher encerra a cena. */
-export type SceneAction = { id: string; text: string; available: boolean; hint?: string; leaves: boolean };
+export type SceneAction = { id: string; text: string; available: boolean; hint?: string; leaves: boolean; secret?: boolean };
 
 /** Máximo de botões de opção numa cena; o resto fica na ação livre. */
 export const MAX_BUTTON_OPTIONS = 4;
@@ -292,7 +292,7 @@ export function visibleOptions(node: OptionSource, state: EngineState): VisibleO
 
 /** Opções que aparecem como botão. */
 export function buttonOptions(node: StoryNode, state: EngineState): VisibleOption[] {
-  return visibleOptions(node, state).filter(v => !v.option.hidden);
+  return visibleOptions(node, state).filter(v => !v.option.hidden && !v.option.secret);
 }
 
 const isBreakOption = (node: StoryNode, optionId: string) => (node.breaks ?? []).some(b => b.optionId === optionId);
@@ -302,12 +302,12 @@ export function sceneActions(node: StoryNode, state: EngineState): SceneAction[]
   const callable = callableNpcs(node, state.world);
   return visibleOptions(node, state)
     .filter(({ option, locked }) => !(locked && option.callsNpc && callable.includes(option.callsNpc)))
-    .map(({ option, locked }) => ({ id: option.id, text: option.text, available: !locked, hint: option.lockedHint, leaves: !option.stay }));
+    .map(({ option, locked }) => ({ id: option.id, text: option.text, available: !locked, hint: option.lockedHint, leaves: !option.stay, secret: option.secret }));
 }
 
 /** Exemplo para o campo de ação livre: algo que não é óbvio pelos botões. */
 export function suggestedAction(node: StoryNode, state: EngineState): string | null {
-  const found = visibleOptions(node, state).find(v => !v.locked && (v.option.hidden || isBreakOption(node, v.option.id)));
+  const found = visibleOptions(node, state).find(v => !v.locked && !v.option.secret && (v.option.hidden || isBreakOption(node, v.option.id)));
   return found?.option.text ?? null;
 }
 

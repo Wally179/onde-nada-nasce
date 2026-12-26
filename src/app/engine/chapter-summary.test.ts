@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHAPTER_ONE_MOMENTS } from '../data/chapter-summary';
 import { chapterSummary } from './chapter-summary';
-import { EngineState, OptionSource, applyEffects, buttonOptions, createWorld, resolveDescription } from './story-engine';
+import { EngineState, OptionSource, applyEffects, buttonOptions, createWorld, resolveDescription, sceneActions, suggestedAction } from './story-engine';
 import { StoryNode } from '../types/game';
 
 const raw = readFileSync(join(process.cwd(), 'src/app/data/storyData.json'), 'utf-8');
@@ -60,4 +60,23 @@ test('o riso do sofá só volta na fuga se a Mecânica estava lá', () => {
   const only = (flags: string[]) => resolveDescription(nodes['cap1_fuga_queda_mecanica'], stateWith(['mecanica'], flags));
   assert.match(only(['ganhou_no_riso', 'mecanica_riu_no_sofa']), /riso do sofá/);
   assert.doesNotMatch(only(['ganhou_no_riso']), /riso do sofá/);
+});
+
+test('levar os dois juntos é segredo: sem botão e sem sugestão, mas vale para quem escreve', () => {
+  for (const [id, secrets] of [['cap1_republica_start', ['E', 'F']], ['cap1_dialogo_mecanica', ['C', 'E']], ['cap1_dialogo_muro', ['C', 'E']]] as const) {
+    const s = stateWith([], [], ['Carta da Tia Maria']);
+    const texts = secrets.map(o => nodes[id].options.find(x => x.id === o)!.text);
+    assert.ok(!buttonOptions(nodes[id], s).some(v => texts.includes(v.option.text)), id);
+    assert.ok(!texts.includes(suggestedAction(nodes[id], s) ?? ''), id);
+    const written = sceneActions(nodes[id], s).filter(a => a.secret && a.available).map(a => a.id);
+    assert.deepEqual(written, [...secrets], id);
+  }
+});
+
+test('o resumo não conta nem insinua o que é segredo', () => {
+  const without = chapterSummary(stateWith(['muro']), places);
+  const found = chapterSummary(stateWith(['muro'], ['ganhou_no_riso']), places);
+  assert.equal(found.moments.total, without.moments.total + 1);
+  assert.ok(without.hints.every(h => h && !/baseado|sofá/i.test(h)));
+  assert.deepEqual(without.companions.map(c => c.id), ['muro']);
 });

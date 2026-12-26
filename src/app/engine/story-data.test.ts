@@ -211,18 +211,16 @@ test('o que há na república não cabe todo na mochila', () => {
   assert.ok(spaceUsed(homeItems) > BACKPACK_SLOTS);
 });
 
-test('o baseado só aparece para quem mexeu na sala inteira, e só se acende ali com companhia', () => {
+test('o baseado é segredo: nada na tela aponta para ele, e só se acende ali com companhia', () => {
   const base: EngineState = {
     world: createWorld(), inventory: [], tokens: 0,
     stats: { hp: 20, maxHp: 20, sanity: 50, stamina: 50, strength: 3, agility: 3, intelligence: 10, charisma: 3 },
   };
   const ids = (s: EngineState) => visibleOptions(places['sala'], s).map(v => v.option.id);
-  const searched = (...used: string[]): EngineState => ({ ...base, world: { ...base.world, usedOptions: used.map(u => 'lugar_sala:' + u) } });
-  assert.ok(!ids(searched('geladeira', 'controle', 'moletom')).includes('almofada'));
-  const all = searched('geladeira', 'controle', 'moletom', 'mesinha');
-  assert.ok(ids(all).includes('almofada'));
+  const pillow = visibleOptions(places['sala'], base).find(v => v.option.id === 'almofada')!.option;
+  assert.ok(pillow.secret);
 
-  const found = chooseOption(all, places['sala'], places['sala'].options.find(o => o.id === 'almofada')!).state;
+  const found = chooseOption(base, places['sala'], places['sala'].options.find(o => o.id === 'almofada')!).state;
   assert.deepEqual(found.inventory, ['Baseado']);
   assert.ok(!ids(found).includes('almofada') && !ids(found).includes('riso'));
   for (const join of [{ joinParty: ['muro'] }, { joinGuests: ['mecanica'] }]) {

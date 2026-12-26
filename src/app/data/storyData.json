@@ -21,7 +21,7 @@
       "options": [
         {
           "id": "A",
-          "text": "Fazer as malas e ir sozinho, sem envolver ninguém.",
+          "text": "Fazer as malas e ir sem envolver ninguém.",
           "effects": {
             "set": [
               "saiu_escondido"
@@ -77,12 +77,11 @@
             }
           },
           "nextId": "cap1_sala_trio",
-          "hidden": true
+          "secret": true
         },
         {
           "id": "F",
           "text": "Chamar os dois para o seu quarto e contar tudo de uma vez.",
-          "hidden": true,
           "effects": {
             "set": [
               "chamou_os_dois",
@@ -99,7 +98,8 @@
               }
             }
           },
-          "nextId": "cap1_sala_trio"
+          "nextId": "cap1_sala_trio",
+          "secret": true
         },
         {
           "id": "D",
@@ -175,7 +175,7 @@
         },
         {
           "id": "B",
-          "text": "Bater desesperado na porta da Mecânica.",
+          "text": "Bater com desespero na porta da Mecânica.",
           "effects": {
             "set": [
               "mecanica_soube"
@@ -301,7 +301,7 @@
             }
           },
           "nextId": "cap1_sala_trio",
-          "hidden": true
+          "secret": true
         },
         {
           "id": "D",
@@ -323,7 +323,6 @@
         {
           "id": "E",
           "text": "Chamar o Muro para o quarto da Mecânica e conversar com os dois ali.",
-          "hidden": true,
           "effects": {
             "set": [
               "mecanica_soube_primeiro",
@@ -336,7 +335,8 @@
               }
             }
           },
-          "nextId": "cap1_sala_trio"
+          "nextId": "cap1_sala_trio",
+          "secret": true
         }
       ],
       "allowFourthOption": true,
@@ -364,13 +364,13 @@
       "ambience": "sala.ogg",
       "imageTenso": "sala-tenso.webp",
       "ambienceTenso": "sala-tenso.ogg",
-      "baseDescription": "Ele está terminando uma série de flexões na sala.\n\nMURO: 'E aí... Tá pálido', ele diz, percebendo no ato que algo está errado.\n\nVOCÊ: Mostra a carta, tenso.\n\nEle franze a testa, ignorando a poesia macabra, focando apenas no seu estado de alerta.\n\nMURO: 'Que papo de maluco. Essa velha tá te ameaçando?'\n\nVOCÊ: Diz que precisa ir descobrir.\n\nSem questionar a lógica, ele levanta de um salto. O corpo ainda quente do treino diminui o espaço entre vocês.\n\nMURO: 'Fechou. Ninguém mexe com os nossos. Vou pegar minha jaqueta.'",
+      "baseDescription": "Ele está terminando uma série de flexões na sala.\n\nMURO: 'E aí... Tá sem cor nenhuma', ele diz, percebendo no ato que algo está errado.\n\nVOCÊ: Mostra a carta, com a mão tremendo.\n\nEle franze a testa, ignorando a poesia macabra, focando apenas no seu estado de alerta.\n\nMURO: 'Que papo de maluco. Essa velha tá te ameaçando?'\n\nVOCÊ: Diz que precisa ir descobrir.\n\nSem questionar a lógica, ele levanta de um salto. O corpo ainda quente do treino diminui o espaço entre vocês.\n\nMURO: 'Fechou. Ninguém mexe com os nossos. Vou pegar minha jaqueta.'",
       "variants": [
         {
           "when": {
             "lacksItem": "Carta da Tia Maria"
           },
-          "text": "Ele está terminando uma série de flexões na sala.\n\nMURO: 'E aí... Tá pálido', ele diz, percebendo no ato que algo está errado.\n\nVOCÊ: Conta da carta que não existe mais.\n\nEle não pede prova. Só olha pras suas mãos, que não param quietas.\n\nMURO: 'Não precisa me mostrar papel nenhum. Se você tá com essa cara, é sério.'\n\nEle levanta de um salto.\n\nMURO: 'Fechou. Vou pegar minha jaqueta.'"
+          "text": "Ele está terminando uma série de flexões na sala.\n\nMURO: 'E aí... Tá sem cor nenhuma', ele diz, percebendo no ato que algo está errado.\n\nVOCÊ: Conta da carta que não existe mais.\n\nEle não pede prova. Só olha pras suas mãos, que não param quietas.\n\nMURO: 'Não precisa me mostrar papel nenhum. Se você tá com essa cara, é sério.'\n\nEle levanta de um salto.\n\nMURO: 'Fechou. Vou pegar minha jaqueta.'"
         },
         {
           "when": {
@@ -383,7 +383,7 @@
           "when": {
             "flag": "mecanica_soube"
           },
-          "text": "MURO: 'A Mecânica sabe? Ela vai querer ir. Ou vai te chamar de doido. Ou os dois.'",
+          "text": "MURO: 'A Mecânica sabe? Ela vai querer ir. Ou vai dizer que é doideira. Ou os dois.'",
           "mode": "append"
         }
       ],
@@ -437,7 +437,7 @@
             }
           },
           "nextId": "cap1_sala_trio",
-          "hidden": true
+          "secret": true
         },
         {
           "id": "D",
@@ -459,7 +459,6 @@
         {
           "id": "E",
           "text": "Ir com o Muro até o quarto da Mecânica e contar pra ela também.",
-          "hidden": true,
           "effects": {
             "set": [
               "muro_soube_primeiro",
@@ -472,7 +471,8 @@
               }
             }
           },
-          "nextId": "cap1_sala_trio"
+          "nextId": "cap1_sala_trio",
+          "secret": true
         }
       ],
       "allowFourthOption": true,
@@ -498,7 +498,7 @@
       "ambience": "sala.ogg",
       "imageTenso": "sala-tenso.webp",
       "ambienceTenso": "sala-tenso.ogg",
-      "baseDescription": "Os três juntos, como em tantas madrugadas. O Muro se encosta na parede; a Mecânica fica de braços cruzados.\n\nVocê abre a carta entre vocês. O Muro lê por cima do seu ombro; a Mecânica finge que não está lendo.\n\nMECÂNICA: 'Demência. A velha tá sozinha no mato e quer companhia.'\nMURO: 'E se não for? Ele tá com medo. Isso basta.'\nMECÂNICA: 'Basta pra quê? Pra largar a faculdade e ir pro meio do nada atrás de uma carta?'\n\nOs dois olham pra você.",
+      "baseDescription": "Os três juntos, como em tantas madrugadas. O Muro se encosta na parede; a Mecânica fica de braços cruzados.\n\nVocê abre a carta entre vocês. O Muro lê por cima do seu ombro; a Mecânica finge que não está lendo.\n\nMECÂNICA: 'Demência. A velha tá sozinha no mato e quer companhia.'\nMURO: 'E se não for? Olha essa cara de medo. Isso basta.'\nMECÂNICA: 'Basta pra quê? Pra largar a faculdade e ir pro meio do nada atrás de uma carta?'\n\nOs dois olham pra você.",
       "variants": [
         {
           "when": {
@@ -528,7 +528,7 @@
           "when": {
             "lacksItem": "Carta da Tia Maria"
           },
-          "text": "Os três juntos, como em tantas madrugadas. O Muro se encosta na parede; a Mecânica fica de braços cruzados.\n\nVocê tenta contar o que estava escrito, mas sem o papel as palavras soam como delírio. 'Terá que temer nada.' Dito em voz alta, parece frase de filme ruim.\n\nMECÂNICA: 'Uma carta que ninguém viu. Ótimo.'\nMURO: 'Ele não ia inventar isso.'\nMECÂNICA: 'Não disse que inventou. Disse que ninguém viu.'\n\nOs dois olham pra você."
+          "text": "Os três juntos, como em tantas madrugadas. O Muro se encosta na parede; a Mecânica fica de braços cruzados.\n\nVocê tenta contar o que estava escrito, mas sem o papel as palavras soam como delírio. 'Terá que temer nada.' Dito em voz alta, parece frase de filme ruim.\n\nMECÂNICA: 'Uma carta que ninguém viu. Ótimo.'\nMURO: 'Ninguém inventa uma coisa dessas.'\nMECÂNICA: 'Não disse que inventou. Disse que ninguém viu.'\n\nOs dois olham pra você."
         },
         {
           "when": {
@@ -680,7 +680,7 @@
               }
             }
           },
-          "result": "O Muro abre a boca, fecha. MURO: '...Cuida dele.' A Mecânica não responde, mas segura a porta pra você passar.",
+          "result": "O Muro abre a boca, fecha. MURO: '...Se cuidem.' A Mecânica não responde, mas segura a porta pra você passar.",
           "nextId": "cap1_madrugada_quarto"
         },
         {
@@ -758,7 +758,7 @@
               }
             }
           },
-          "result": "A Mecânica puxa um caderno e começa a listar o que levar. O Muro bufa. MURO: 'Lista de compras. Enquanto a tia dele some.'",
+          "result": "A Mecânica puxa um caderno e começa a listar o que levar. O Muro bufa. MURO: 'Lista de compras. Enquanto a tia some.'",
           "hidden": true
         },
         {
@@ -1000,6 +1000,9 @@
               {
                 "flag": "mecanica_reclamou_do_barulho",
                 "notInParty": "mecanica"
+              },
+              {
+                "inParty": "muro"
               }
             ]
           },
@@ -1285,6 +1288,9 @@
               {
                 "flag": "mecanica_reclamou_do_barulho",
                 "notInParty": "mecanica"
+              },
+              {
+                "inParty": "muro"
               }
             ]
           },
@@ -1647,31 +1653,31 @@
       "ambience": "rodoviaria-tiete.ogg",
       "imageTenso": "rodoviaria-tiete-tenso.webp",
       "ambienceTenso": "rodoviaria-tiete-tenso.ogg",
-      "baseDescription": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve.",
+      "baseDescription": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve.\n\nVocê não dormiu. O corpo começou a cobrar agora, na claridade do terminal.",
       "variants": [
         {
           "when": {
             "partySize": "==0"
           },
-          "text": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. O peso de ter saído sozinho te atinge no meio da multidão. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve."
+          "text": "O terminal está um caos. Pessoas correndo, o noticiário na TV do bar fala repetidamente sobre o sequestro do pai do Romário. O peso de ter saído sem ninguém te atinge no meio da multidão. Em uma pilastra, há um telefone público amarelo brilhante, um Orelhão da Telesp. O ônibus para Botucatu sai em breve.\n\nVocê não dormiu. O corpo começou a cobrar agora, na claridade do terminal."
         },
         {
           "when": {
             "partySize": "==2"
           },
-          "text": "O terminal está um caos, mas vocês três abrem caminho como sempre fizeram nas festas da USP: o Muro na frente carregando as malas, a Mecânica atrás vigiando os bolsos de todo mundo, você no meio. A TV do bar fala do sequestro do pai do Romário. Perto de um Orelhão da Telesp, a Mecânica chega mais perto.\n\nMECÂNICA (baixinho): 'Espero que essa tia seja rica mesmo.'\n\nO Muro ri alto demais para essa hora."
+          "text": "O terminal está um caos, mas vocês três abrem caminho como sempre fizeram nas festas da USP: o Muro na frente carregando as malas, a Mecânica atrás vigiando os bolsos de todo mundo, você no meio. A TV do bar fala do sequestro do pai do Romário. Perto de um Orelhão da Telesp, a Mecânica chega mais perto.\n\nMECÂNICA (baixinho): 'Espero que essa tia seja rica mesmo.'\n\nO Muro ri alto demais para essa hora.\n\nVocê não dormiu. O corpo começou a cobrar agora, na claridade do terminal."
         },
         {
           "when": {
             "inParty": "muro"
           },
-          "text": "Você está na rodoviária com o Muro. Ele carrega as malas sem esforço, assumindo a postura de um guarda-costas estóico na multidão, nunca se afastando muito de você. A TV do bar fala do sequestro do pai do Romário. Um Orelhão da Telesp está livre próximo ao guichê."
+          "text": "Você está na rodoviária com o Muro. Ele carrega as malas sem esforço, assumindo a postura de um guarda-costas estoico na multidão, nunca se afastando muito de você. A TV do bar fala do sequestro do pai do Romário. Um Orelhão da Telesp está livre próximo ao guichê.\n\nVocê não dormiu. O corpo começou a cobrar agora, na claridade do terminal."
         },
         {
           "when": {
             "inParty": "mecanica"
           },
-          "text": "Você chegou à rodoviária com a Mecânica. Em público, a postura dela é distante e vigilante, observando o ambiente enquanto masca chiclete. A TV fala sobre o sequestro do pai do Romário. Perto de um Orelhão da Telesp, ela chega mais perto.\n\nMECÂNICA (baixinho): 'Espero que essa tia seja rica mesmo.'"
+          "text": "Você chegou à rodoviária com a Mecânica. Em público, a postura dela é distante e vigilante, observando o ambiente enquanto masca chiclete. A TV fala sobre o sequestro do pai do Romário. Perto de um Orelhão da Telesp, ela chega mais perto.\n\nMECÂNICA (baixinho): 'Espero que essa tia seja rica mesmo.'\n\nVocê não dormiu. O corpo começou a cobrar agora, na claridade do terminal."
         },
         {
           "when": {
@@ -1879,7 +1885,7 @@
                     }
                   }
                 },
-                "result": "Um deles não entende o recado e empurra. O Muro não devolve, só não sai do lugar, e você fica preso entre os dois até alguém cansar. Saindo, o cambista cospe no chão e diz baixinho: 'Botucatu? Lá não tem nada, não.'"
+                "result": "Um deles não entende o recado e empurra. O Muro não devolve, só não sai do lugar, e você fica no meio dos dois até alguém cansar. Saindo, o cambista cospe no chão e diz baixinho: 'Botucatu? Lá não tem nada, não.'"
               },
               "falha": {
                 "effects": {
@@ -2019,7 +2025,11 @@
           ]
         }
       ],
-      "explore": "rodoviaria"
+      "explore": "rodoviaria",
+      "onEnter": {
+        "stamina": -35,
+        "sanity": -8
+      }
     },
     "cap1_posto_gasolina": {
       "id": "cap1_posto_gasolina",
@@ -3787,7 +3797,7 @@
                 "effects": {
                   "chase": -4
                 },
-                "result": "Agora são três. Agora são cinco. Agora a rua inteira tem tochas, uma em cada porta, e você está parado no meio, escolhendo."
+                "result": "Agora são três. Agora são cinco. Agora a rua inteira tem tochas, uma em cada porta, e você continua no meio, escolhendo."
               }
             }
           }
@@ -6626,7 +6636,11 @@
         {
           "id": "Z",
           "text": "Fechar os olhos até a parada.",
-          "nextId": "cap1_parada"
+          "nextId": "cap1_parada",
+          "effects": {
+            "stamina": 10
+          },
+          "result": "Você cochila de janela, daquele jeito que não descansa a cabeça mas descansa as pernas."
         }
       ],
       "allowFourthOption": true,
@@ -7604,17 +7618,7 @@
         {
           "id": "almofada",
           "label": "Almofada descosturada",
-          "text": "Enfiar a mão no furo da almofada.",
-          "x": 24,
-          "y": 56,
-          "requires": {
-            "used": [
-              "lugar_sala:geladeira",
-              "lugar_sala:controle",
-              "lugar_sala:moletom",
-              "lugar_sala:mesinha"
-            ]
-          },
+          "text": "Procurar coisas pela sala e mexer nas almofadas.",
           "stay": true,
           "effects": {
             "addItem": [
@@ -7633,12 +7637,13 @@
                   }
                 ]
               },
-              "result": "Você já mexeu na sala inteira. Só faltava a almofada que ninguém deixa ninguém lavar. Lá no fundo da espuma, um baseadinho torto, enrolado num bilhete: \"emergência. não é pra terça-feira.\"\n\nMURO: 'Então foi AÍ que eu guardei.'"
+              "result": "Você mexe em tudo, até na almofada que ninguém deixa ninguém lavar. Lá no fundo da espuma, um baseadinho torto, enrolado num bilhete: \"emergência. não é pra terça-feira.\"\n\nMURO: 'Então foi AÍ que eu guardei.'"
             },
             {
-              "result": "Você já mexeu na sala inteira. Só faltava a almofada que ninguém deixa ninguém lavar. Lá no fundo da espuma, um baseadinho torto, enrolado num bilhete na letra do Muro: \"emergência. não é pra terça-feira.\""
+              "result": "Você mexe em tudo, até na almofada que ninguém deixa ninguém lavar. Lá no fundo da espuma, um baseadinho torto, enrolado num bilhete na letra do Muro: \"emergência. não é pra terça-feira.\""
             }
-          ]
+          ],
+          "secret": true
         },
         {
           "id": "riso",

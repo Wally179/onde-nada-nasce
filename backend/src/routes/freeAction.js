@@ -251,7 +251,7 @@ router.post('/', async (req, res) => {
 - Pessoas por perto que ele pode chamar: ${nearby.map(n => `${n.name} (id: ${n.id}), ${n.where}. ${n.refuses ? 'NÃO VEM AINDA' : 'VEM'}${n.how ? ': ' + n.how : ''}`).join('; ') || 'ninguém'}
 - Vieram a pedido do jogador: ${guests.join(', ') || 'ninguém'}
 - Restrições do nó: ${nodeContext.fourthOptionConstraints || 'Nenhuma'}
-- Ações da cena: ${actions.length ? actions.map(a => `[${a.id}] ${a.text}${a.leaves && !nodeContext.chase ? ' (MUDA DE CENA)' : ''}${a.available ? '' : ' (INDISPONÍVEL: ' + (a.hint || 'ainda não') + ')'}`).join('; ') : 'nenhuma'}
+- Ações da cena: ${actions.length ? actions.map(a => `[${a.id}] ${a.text}${a.leaves && !nodeContext.chase ? ' (MUDA DE CENA)' : ''}${a.secret ? ' (SEGREDO: vale se o jogador escrever isso ou algo bem próximo; NUNCA cite, sugira ou insinue)' : ''}${a.available ? '' : ' (INDISPONÍVEL: ' + (a.hint || 'ainda não') + ')'}`).join('; ') : 'nenhuma'}
 
 ESTADO DO JOGADOR:
 - Nome: ${playerProfile?.name || 'Desconhecido'}

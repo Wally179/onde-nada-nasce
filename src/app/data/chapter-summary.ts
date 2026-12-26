@@ -6,6 +6,8 @@ export type Moment = {
   lived: string;
   /** Pista para outra partida, sem contar o que acontece. */
   missed: string;
+  /** Caminho escondido: só entra na conta de quem viveu, e nunca vira pista. */
+  secret?: boolean;
   /** Só um dos dois passa por isto: quem saiu da república ou o Caçula, que foi atrás. Sem valor, os dois. */
   only?: 'primeiro' | 'cacula';
 };
@@ -13,7 +15,7 @@ export type Moment = {
 export const CHAPTER_ONE_MOMENTS: Moment[] = [
   { only: 'primeiro', when: { any: [{ flag: 'ganhou_no_truco' }, { flag: 'perdeu_no_truco' }] }, lived: 'Jogou truco em cima da caixa de pizza.', missed: 'Há um baralho na sala, e alguém que não sabe blefar.' },
   { only: 'primeiro', when: { any: [{ flag: 'ganhou_do_muro_na_queda_de_braco' }, { flag: 'perdeu_do_muro_na_queda_de_braco' }] }, lived: 'Mediu forças com o Muro.', missed: 'O Muro nunca recusou uma queda de braço.' },
-  { only: 'primeiro', when: { any: [{ flag: 'ganhou_no_riso' }, { flag: 'perdeu_no_riso' }] }, lived: 'Riu no sofá até a barriga doer.', missed: 'Alguém guardou um baseado para uma noite dessas.' },
+  { secret: true, only: 'primeiro', when: { any: [{ flag: 'ganhou_no_riso' }, { flag: 'perdeu_no_riso' }] }, lived: 'Riu no sofá até a barriga doer.', missed: '' },
   { only: 'primeiro', when: { flag: 'consertou_o_radio' }, lived: 'Fez o rádio da Mecânica tocar de novo.', missed: 'O rádio da Mecânica ainda pega alguma coisa.' },
   { only: 'primeiro', when: { flag: 'mecanica_dormiu_no_ombro' }, lived: 'Emprestou o ombro para a Mecânica dormir.', missed: 'A Mecânica também passou a noite em claro. No ônibus dá para notar.' },
   { only: 'primeiro', when: { flag: 'nair_contou_do_irmao' }, lived: 'Soube do irmão da Dona Nair.', missed: 'Dona Nair tinha um irmão.' },

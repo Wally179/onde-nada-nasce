@@ -127,6 +127,8 @@ export type StoryOption = {
    * corresponde a esta ação e o jogo aplica os mesmos efeitos.
    */
   hidden?: boolean;
+  /** Caminho escondido: como `hidden`, mas sem nenhuma pista na tela. Só quem escreve a ação descobre. */
+  secret?: boolean;
 };
 
 /** Algo para examinar num lugar: sem dado e sem risco. Some depois de examinado. */

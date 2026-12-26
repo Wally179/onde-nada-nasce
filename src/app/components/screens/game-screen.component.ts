@@ -544,11 +544,13 @@ export class GameScreenComponent {
 
   /** O lugar desta cena, com o que dá para examinar. */
   private readonly place = computed(() => (this.chase() ? null : getPlace(this.setting()?.explore)));
-  /** O que ainda não foi examinado aqui. */
-  readonly explorePoints = computed(() => {
+  /** O que ainda não foi examinado aqui, contando os segredos. */
+  private readonly allPoints = computed(() => {
     const place = this.place();
     return place ? visibleOptions(place, this.game.engineState()).filter(v => !v.locked).map(v => v.option as ExplorePoint) : [];
   });
+  /** O que a tela mostra para examinar: um segredo só aparece para quem o escreve. */
+  readonly explorePoints = computed(() => this.allPoints().filter(p => !p.secret));
 
   /** Botões de conversa: cada NPC presente e, se houver mais de um, todos juntos. */
   readonly talkTargets = computed(() => {
@@ -958,7 +960,7 @@ export class GameScreenComponent {
   examine(pointId: string) {
     if (this.hasTaskOpen()) return;
     const place = this.place();
-    const point = this.explorePoints().find(p => p.id === pointId);
+    const point = this.allPoints().find(p => p.id === pointId);
     if (!place || !point || this.dice.current() || this.isProcessingFreeAction()) return;
     if (point.minigame) {
       this.minigameFor.set(point);
@@ -1156,7 +1158,7 @@ export class GameScreenComponent {
 
   /** `moved`: alguém chegou ou saiu, e a cena já tem texto e opções escritos para isso. */
   private applyFreeActionResult(node: StoryNode, data: any, moved = false) {
-    const point = this.explorePoints().find(p => EXAMINE_PREFIX + p.id === data.sceneActionId);
+    const point = this.allPoints().find(p => EXAMINE_PREFIX + p.id === data.sceneActionId);
     if (point) {
       this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
       this.examine(point.id);
@@ -1237,7 +1239,7 @@ export class GameScreenComponent {
   private takeFoundItem(node: StoryNode, item: string, info: FoundItem | null): string[] {
     const place = this.place();
     const hidden = (node.freeActionContext?.hiddenItems ?? []).some(h => canonicalItemName(h) === item);
-    const point = hidden ? undefined : this.explorePoints().find(p => p.effects?.stash?.includes(item) || p.effects?.addItem?.includes(item));
+    const point = hidden ? undefined : this.allPoints().find(p => p.effects?.stash?.includes(item) || p.effects?.addItem?.includes(item));
     if (!place || !point) {
       this.game.addFoundItem(item, info);
       return ['[+ Item obtido: ' + item + ']'];
@@ -1248,7 +1250,7 @@ export class GameScreenComponent {
 
   /** O que o jogador pode escrever para valer como escolha: as opções da cena e o que dá para examinar. */
   private actionsForAI(node: StoryNode): SceneAction[] {
-    const points = this.explorePoints().map(p => ({ id: EXAMINE_PREFIX + p.id, text: p.text, available: true, leaves: false }));
+    const points = this.allPoints().map(p => ({ id: EXAMINE_PREFIX + p.id, text: p.text, available: true, leaves: false, secret: p.secret }));
     return [...sceneActions(node, this.game.engineState()), ...points];
   }
 
