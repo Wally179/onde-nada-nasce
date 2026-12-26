@@ -1,4 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:3001/api'
+  // Relativo: o Vercel repassa /api para o backend no Render (vercel.json).
+  apiUrl: '/api'
 };

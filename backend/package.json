@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Backend for Onde Nada Nasce",
   "main": "src/index.js",
+  "engines": {
+    "node": "^20.11.1 || ^22.0.0"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",

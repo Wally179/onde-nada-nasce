@@ -2,6 +2,9 @@
   "name": "onde-nada-nasce",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^20.11.1 || ^22.0.0"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -11,6 +14,7 @@
     "db:down": "docker compose stop",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:backend\"",
     "build": "ng build",
+    "build:vercel": "ng build && node tools/deploy/musica-do-site.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "tsc -p tsconfig.engine-test.json && node --test out-tsc/engine-test/"
   },

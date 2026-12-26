@@ -1,0 +1,27 @@
+# API e banco do jogo no Render. O frontend fica no Vercel (vercel.json) e repassa /api para cá.
+services:
+  - type: web
+    name: onde-nada-nasce-api
+    runtime: node
+    plan: free # sem isto o Render cria o serviço num plano pago
+    region: virginia
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: onde-nada-nasce-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://onde-nada-nasce.vercel.app
+      # GEMINI_API_KEY fica de fora: sem ela, cada jogador usa a própria chave nas Opções.
+
+databases:
+  - name: onde-nada-nasce-db
+    plan: free # o Render apaga bancos gratuitos: expiram 30 dias depois de criados
+    region: virginia
+    ipAllowList: [] # só a API acessa o banco
