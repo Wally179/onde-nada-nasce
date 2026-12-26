@@ -23,6 +23,7 @@ import { MENU_NODE_ID, getNode, getPlace } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
 import { AutosaveService } from '../../services/autosave.service';
+import { ChapterSummaryDialogComponent } from '../notebook/chapter-summary-dialog.component';
 import { NotebookDialogComponent } from '../notebook/notebook-dialog.component';
 import { DiceService, logLine } from '../../services/dice.service';
 import { imageFocus } from '../../data/image-focus';
@@ -61,6 +62,9 @@ const RECENT_LOG_WINDOW = 8;
 
 // Na fuga não há tempo para insistir: uma ação livre por cena
 const CHASE_FREE_ACTION_ATTEMPTS = 1;
+const CHAPTER_END_NODE_ID = 'cap2_start';
+// Tempo para ler a última frase antes de o resumo abrir
+const SUMMARY_DELAY_MS = 2500;
 // Visão turva na fuga: desfoque da imagem (px) conforme a distância do Nada (0 a 3 passos)
 const CHASE_BLUR_PX = [2.4, 2.4, 1.2, 0.5];
 
@@ -112,6 +116,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
     PackDialogComponent,
     CompanionDialogComponent,
     NotebookDialogComponent,
+    ChapterSummaryDialogComponent,
     RadioDialogComponent,
     ArmWrestlingDialogComponent,
     TrucoDialogComponent,
@@ -152,7 +157,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           class="bg-[#2d372b]/80 border-2 border-[#495845] px-1.5 sm:px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
           title="Caderno (C)"
         >
-          [ CADERNO ]
+          {{ isChapterOver() ? '[ RESUMO ]' : '[ CADERNO ]' }}
         </button>
         <button 
           (click)="isSettingsOpen.set(true)"
@@ -236,7 +241,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
         </div>
 
         <!-- Center Panel: Narrative and Actions -->
-        <div class="flex-1 flex flex-col bg-[#161815]/95 border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-0 min-h-0 lg:min-w-[500px]">
+        <div class="flex-1 flex flex-col bg-[#161815]/95 border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-0 min-h-0 xl:min-w-[500px]">
           <app-narrative-panel
             [location]="setting()?.location || 'Desconhecido'"
             [narrativeLog]="game.narrativeLog()"
@@ -353,7 +358,11 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
       <!-- O que fazer agora e o que disseram do lugar -->
       @if (isNotebookOpen()) {
-        <app-notebook-dialog (closed)="isNotebookOpen.set(false)" />
+        @if (isChapterOver()) {
+          <app-chapter-summary-dialog (closed)="isNotebookOpen.set(false)" />
+        } @else {
+          <app-notebook-dialog (closed)="isNotebookOpen.set(false)" />
+        }
       }
 
       <!-- Mochila, ficha e passado de um companheiro -->
@@ -412,6 +421,9 @@ export class GameScreenComponent {
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
   readonly isNotebookOpen = signal(false);
+  /** No fim do capítulo o caderno vira o resumo do que foi vivido, e abre sozinho uma vez. */
+  readonly isChapterOver = computed(() => this.game.currentNodeId() === CHAPTER_END_NODE_ID);
+  private summaryShown = false;
   private readonly autosave = inject(AutosaveService);
   /** Companheiro cuja mochila e ficha estão na tela (null = nenhum). */
   readonly companionSheet = signal<string | null>(null);
@@ -649,6 +661,12 @@ export class GameScreenComponent {
       const timer = setTimeout(() => this.openChatFrom(opening), OPENER_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
     });
+
+    effect(onCleanup => {
+      if (!this.rendered() || !this.isChapterOver() || this.summaryShown || !this.optionsReady() || this.isBusy()) return;
+      const timer = setTimeout(() => this.openNotebook(), SUMMARY_DELAY_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
   }
 
   handleKeydown(event: KeyboardEvent) {
@@ -701,6 +719,7 @@ export class GameScreenComponent {
 
   openNotebook() {
     if (this.isBusy() || this.hasTaskOpen()) return;
+    if (this.isChapterOver()) this.summaryShown = true;
     this.sfx.play('papel', 0.5);
     this.isNotebookOpen.set(true);
   }

@@ -6,7 +6,7 @@ O horror neste universo não provém de monstros de sangue ou garras, mas do "Va
 
 ## 🚀 Tecnologias Utilizadas
 
-- **Frontend:** Next.js, React, Zustand (gerenciamento de estado complexo, inventário e cutscenes) e TailwindCSS (com estilos de CRT e scanlines).
+- **Frontend:** Angular 19 (componentes standalone e signals) e TailwindCSS (com estilos de CRT e scanlines).
 - **Backend:** Node.js, Express e PostgreSQL (autenticação de usuários, salvamento no banco de dados e proxy seguro para requisições de IA).
 - **Inteligência Artificial:** Integração via SDK oficial `@google/genai` utilizando modelos `gemini-3-flash` e `gemini-2.0-flash` para agir como *Dungeon Master*.
 - **Ferramentas:** `concurrently` para rodar o frontend e o backend simultaneamente no ambiente de desenvolvimento.
@@ -72,5 +72,5 @@ Abra [http://localhost:4200](http://localhost:4200) no navegador, crie uma conta
 
 ## 📁 Estrutura do Projeto
 
-- `/src`: Código do frontend (componentes React, páginas do Next.js, store do Zustand).
+- `/src/app`: Código do frontend em Angular (telas em `components`, regras do jogo em `engine`, história em `data`).
 - `/backend`: Código do servidor (rotas Express, conexão com banco de dados em `db.js`).

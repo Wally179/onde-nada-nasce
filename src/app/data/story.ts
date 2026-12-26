@@ -11,10 +11,11 @@ export function getNode(id: string): StoryNode | null {
 /** Um lugar da casa e o que dá para examinar nele; as cenas que passam ali dividem os mesmos pontos. */
 export type ExplorePlace = { id: string; options: ExplorePoint[] };
 
-const places = storyDataRaw.places as unknown as Record<string, ExplorePlace>;
+/** Todos os lugares que dá para examinar, por nome. */
+export const storyPlaces = storyDataRaw.places as unknown as Record<string, ExplorePlace>;
 
 export function getPlace(id: string | undefined): ExplorePlace | null {
-  return (id && places[id]) || null;
+  return (id && storyPlaces[id]) || null;
 }
 
 /** Cena especial: a opção que aponta para cá volta ao menu. */

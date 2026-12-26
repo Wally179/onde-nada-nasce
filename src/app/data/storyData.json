@@ -2356,7 +2356,15 @@
           "when": {
             "partySize": "==0"
           },
-          "text": "Você está sozinho. Só há um par de passos na terra, e você torce para continuar assim.",
+          "text": "Não há ninguém do seu lado. Só um par de passos na terra, e você torce para continuar assim.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "mecanica_deu_a_mao_na_carroca",
+            "inParty": "mecanica"
+          },
+          "text": "A mão da Mecânica já estava na sua. Ela não soltou nem para descer.",
           "mode": "append"
         }
       ],
@@ -2565,6 +2573,21 @@
           },
           "text": "A Mecânica grita alguma coisa para você. Você só vê a boca dela abrindo e fechando.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "any": [
+              {
+                "flag": "ganhou_no_truco"
+              },
+              {
+                "flag": "perdeu_no_truco"
+              }
+            ],
+            "inParty": "muro"
+          },
+          "text": "Então o Muro para de gritar. Ele pisca um olho, sério, e puxa a boca para o lado. Você conhece essa cara. É a de quem tem carta.",
+          "mode": "append"
         }
       ],
       "orelhaoVisivel": false,
@@ -2682,6 +2705,33 @@
           }
         },
         {
+          "id": "S",
+          "text": "Responder ao Muro com os sinais do truco.",
+          "requires": {
+            "any": [
+              {
+                "flag": "ganhou_no_truco"
+              },
+              {
+                "flag": "perdeu_no_truco"
+              }
+            ],
+            "inParty": "muro"
+          },
+          "nextId": "$volta",
+          "effects": {
+            "stamina": -5,
+            "sanity": 5,
+            "rel": {
+              "muro": {
+                "confianca": 5,
+                "afeto": 3
+              }
+            }
+          },
+          "result": "Você levanta a sobrancelha: vi. Ele aponta com o queixo: por aqui. Vocês atravessam a rua muda combinando cada passo com a cara, sem errar nenhum. Na sala ele não sabia blefar. Agora não precisa."
+        },
+        {
           "id": "D",
           "text": "Segurar um ritmo que dê para manter até a casa.",
           "nextId": "$volta",
@@ -2689,7 +2739,18 @@
             "stamina": -10,
             "chase": -1
           },
-          "result": "Você conta os passos que não ouve. Perde a conta no quarenta."
+          "result": "Você conta os passos que não ouve. Perde a conta no quarenta.",
+          "hideWhen": {
+            "any": [
+              {
+                "flag": "ganhou_no_truco"
+              },
+              {
+                "flag": "perdeu_no_truco"
+              }
+            ],
+            "inParty": "muro"
+          }
         }
       ],
       "allowFourthOption": true,
@@ -2951,7 +3012,22 @@
                 },
                 "result": "Você grita. Ele olha para você com educação, como se olha para um estranho que grita na rua. Demora até ele lembrar que a piada era com ele."
               }
-            }
+            },
+            "mods": [
+              {
+                "when": {
+                  "any": [
+                    {
+                      "flag": "ganhou_do_muro_na_queda_de_braco"
+                    },
+                    {
+                      "flag": "perdeu_do_muro_na_queda_de_braco"
+                    }
+                  ]
+                },
+                "dc": -4
+              }
+            ]
           }
         },
         {
@@ -2989,7 +3065,23 @@
           "parar para conversar"
         ],
         "environmentDetails": "O Muro caiu por causa do joelho machucado e mandou o jogador seguir sem ele. Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "any": [
+              {
+                "flag": "ganhou_do_muro_na_queda_de_braco"
+              },
+              {
+                "flag": "perdeu_do_muro_na_queda_de_braco"
+              }
+            ]
+          },
+          "text": "O braço que você tentou virar na mesa da sala está solto na terra, aberto, como se fosse de outra pessoa.",
+          "mode": "append"
+        }
+      ]
     },
     "cap1_fuga_queda_mecanica": {
       "id": "cap1_fuga_queda_mecanica",
@@ -3117,7 +3209,15 @@
                 },
                 "result": "Você amarra o pano com cuidado, bem firme. Quando solta, ele está amarrado em nada. O pé dela está um pouco mais para lá, esperando."
               }
-            }
+            },
+            "mods": [
+              {
+                "when": {
+                  "flag": "mecanica_riu_no_sofa"
+                },
+                "dc": -4
+              }
+            ]
           }
         },
         {
@@ -3150,7 +3250,16 @@
           "parar para conversar"
         ],
         "environmentDetails": "A Mecânica torceu o tornozelo e está sentada no meio da rua. Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "flag": "mecanica_riu_no_sofa"
+          },
+          "text": "É o mesmo riso do sofá. Você sabe quanto tempo ele costuma durar. Desta vez não dura.",
+          "mode": "append"
+        }
+      ]
     },
     "cap1_fuga_pe": {
       "id": "cap1_fuga_pe",
@@ -3504,7 +3613,26 @@
           "parar para conversar"
         ],
         "environmentDetails": "O jogador escuta um passo a mais do que deveria, imitando o dele. Se olhar, não há ninguém. Rua deserta, casas apagadas dos dois lados. A única luz é a tocha da casa abandonada no fim do quarteirão. Zumbido nos ouvidos, visão turva. Atrás, a rua deixa de existir aos poucos."
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "flag": "muro_contou_a_gente",
+            "partySize": "==2"
+          },
+          "text": "Um, dois, três, o Muro tinha contado na carroça. 'E se der quatro?', a Mecânica tinha perguntado.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "muro_contou_a_gente",
+            "partySize": "==1",
+            "inParty": "muro"
+          },
+          "text": "O Muro também está contando. Você vê os lábios dele chegarem ao número errado e voltarem para o começo.",
+          "mode": "append"
+        }
+      ]
     },
     "cap1_fuga_voz": {
       "id": "cap1_fuga_voz",
@@ -3967,6 +4095,9 @@
                 "result": "Você entra no escuro do muro. Do lado de fora, na luz, a sua sombra continua correndo. Leva um tempo até você lembrar qual dos dois precisa chegar."
               }
             }
+          },
+          "hideWhen": {
+            "hasItem": "Caixa de fósforos"
           }
         },
         {
@@ -3978,6 +4109,21 @@
             "sanity": 5
           },
           "result": "Enquanto você olha, ela se comporta. Repete cada gesto na hora certa, bem mais certa do que antes. Você quase se acalma. Depois percebe que ela estava ensaiando."
+        },
+        {
+          "id": "F",
+          "text": "Acender a caixa de fósforos inteira e erguer a chama atrás de você.",
+          "requires": {
+            "hasItem": "Caixa de fósforos"
+          },
+          "nextId": "$volta",
+          "effects": {
+            "chase": 1,
+            "removeItem": [
+              "Caixa de fósforos"
+            ]
+          },
+          "result": "A chama sobe de uma vez. A sua sombra pula para a frente dos seus pés, onde dá para ver, e corre direito.\n\nQuando o fogo chega nos dedos, você solta. A caixa fica acesa no meio da rua, e o que vem atrás para. Luz nunca é demais. Ele apaga essa sem pressa."
         },
         {
           "id": "C",
@@ -4975,7 +5121,7 @@
           "when": {
             "partySize": "==0"
           },
-          "text": "Você está sozinho com o som da sua respiração. Nunca gostou tanto de um barulho.",
+          "text": "Só sobrou o som da sua respiração. Nunca gostou tanto de um barulho.",
           "mode": "append"
         },
         {
@@ -7015,6 +7161,22 @@
           },
           "text": "Você tenta lembrar o nome da senhora do ônibus. Do novelo azul você lembra. Do rosto, mais ou menos.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "hasItem": "Moletom do Muro",
+            "notInParty": "muro"
+          },
+          "text": "O moletom do Muro está na mochila. Você caberia duas vezes lá dentro. Ainda tem o cheiro dele, e você fecha o zíper depressa, para não gastar.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "trocou_de_lugar_com_o_muro",
+            "inParty": "muro"
+          },
+          "text": "O Muro estica as pernas no chão, as duas inteiras. MURO: 'Aqui pelo menos cabe.'",
+          "mode": "append"
         }
       ],
       "orelhaoVisivel": false,
@@ -7540,7 +7702,8 @@
                     "sanity": 12,
                     "stamina": -15,
                     "set": [
-                      "ganhou_no_riso"
+                      "ganhou_no_riso",
+                      "mecanica_riu_no_sofa"
                     ],
                     "rel": {
                       "muro": {
@@ -7592,7 +7755,8 @@
                     "sanity": 12,
                     "stamina": -15,
                     "set": [
-                      "ganhou_no_riso"
+                      "ganhou_no_riso",
+                      "mecanica_riu_no_sofa"
                     ],
                     "rel": {
                       "mecanica": {
@@ -7639,7 +7803,8 @@
                     "sanity": 12,
                     "stamina": -15,
                     "set": [
-                      "perdeu_no_riso"
+                      "perdeu_no_riso",
+                      "mecanica_riu_no_sofa"
                     ],
                     "rel": {
                       "muro": {
@@ -7691,7 +7856,8 @@
                     "sanity": 12,
                     "stamina": -15,
                     "set": [
-                      "perdeu_no_riso"
+                      "perdeu_no_riso",
+                      "mecanica_riu_no_sofa"
                     ],
                     "rel": {
                       "mecanica": {
