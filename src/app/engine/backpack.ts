@@ -6,6 +6,10 @@ import { itemDefFor } from '../data/items';
 import type { StoryNode } from '../types/game';
 import type { EngineState } from './story-engine';
 import { applyEffects } from './story-engine';
+import { changeStamina } from './stamina';
+import { isDying } from './chase';
+import { npcProfiles } from '../data/npcProfiles';
+import type { Effects } from '../types/world';
 
 /** Espaços da mochila. Tudo o que há na república soma mais que isto, de propósito. */
 export const BACKPACK_SLOTS = 5;
@@ -44,6 +48,40 @@ export function packBackpack(state: EngineState, chosen: string[]): EngineState 
 
 const sameStats = (a: EngineState, b: EngineState) =>
   a.stats.hp === b.stats.hp && a.stats.sanity === b.stats.sanity && a.stats.stamina === b.stats.stamina;
+
+const EFFECT_LABELS = { hp: 'Vida', sanity: 'Sanidade', stamina: 'Fôlego' } as const;
+
+/** O que o item faz, para a mochila mostrar antes de gastar: "+25 de Fôlego". */
+export function describeUse(effects: Effects): string {
+  return (Object.keys(EFFECT_LABELS) as (keyof typeof EFFECT_LABELS)[])
+    .filter(k => effects[k])
+    .map(k => `${effects[k]! > 0 ? '+' : '−'}${Math.abs(effects[k]!)} de ${EFFECT_LABELS[k]}`)
+    .join(', ');
+}
+
+/** Vida e sanidade do companheiro são guardadas como perda: curar é diminuir a perda. */
+function healCompanion(state: EngineState, id: string, effects: Effects): EngineState {
+  const harm = state.world.companionHarm[id] ?? { hp: 0, sanity: 0 };
+  const healed = {
+    ...harm,
+    hp: Math.max(0, harm.hp - (effects.hp ?? 0)),
+    sanity: Math.max(0, harm.sanity - (effects.sanity ?? 0)),
+  };
+  const next = { ...state, world: { ...state.world, companionHarm: { ...state.world.companionHarm, [id]: healed } } };
+  return effects.stamina ? changeStamina(next, id, effects.stamina) : next;
+}
+
+/** Dar o item a quem viaja junto. Quem está morrendo precisa do socorro da cena, não da mochila. */
+export function giveItem(state: EngineState, name: string, id: string): { state: EngineState; text: string } | null {
+  const use = itemDefFor(name, state.world.foundItems[name]).use;
+  if (!use || !state.inventory.includes(name) || !state.world.party.includes(id) || isDying(state.world, id)) return null;
+  const who = npcProfiles[id]?.codinome ?? id;
+  const harm = state.world.companionHarm[id];
+  const helps = !!harm && ((use.effects.hp && harm.hp) || (use.effects.sanity && harm.sanity) || (use.effects.stamina! > 0 && harm.stamina));
+  if (!helps) return { state, text: `${who} não precisa disso agora. Melhor guardar.` };
+  const text = use.given?.[id] ?? `${who} aceita sem discutir. Ajuda mais do que parecia.`;
+  return { state: applyEffects(healCompanion(state, id, use.effects), { removeItem: [name] }), text };
+}
 
 /** Usa um item da mochila. Se agora não faria diferença, ele não se gasta. */
 export function useItem(state: EngineState, name: string): { state: EngineState; text: string } | null {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BACKPACK_SLOTS, fillBackpack, needsPacking, packBackpack, packables, spaceUsed, togglePacked, useItem } from './backpack';
+import { BACKPACK_SLOTS, describeUse, fillBackpack, giveItem, needsPacking, packBackpack, packables, spaceUsed, togglePacked, useItem } from './backpack';
 import { EngineState, applyEffects, createWorld, normalizeWorld } from './story-engine';
 import type { StoryNode } from '../types/game';
 
@@ -53,4 +53,23 @@ test('usar um item gasta o item; sem precisar, ele fica guardado', () => {
 
 test('saves antigos abrem sem nada separado', () => {
   assert.deepEqual(normalizeWorld({ flags: {} }).stash, []);
+});
+
+test('dar um item cura quem viaja junto, gasta o item e não mexe no jogador', () => {
+  const hurt = (inventory: string[], hp: number): EngineState => {
+    const s = applyEffects(makeState([], inventory), { party: ['muro'] });
+    return { ...s, world: { ...s.world, companionHarm: { muro: { hp, sanity: 0, stamina: 40 } } } };
+  };
+  const treated = giveItem(hurt(['Mertiolate'], 10), 'Mertiolate', 'muro')!;
+  assert.equal(treated.state.world.companionHarm['muro'].hp, 2);
+  assert.deepEqual(treated.state.inventory, []);
+  assert.equal(giveItem(hurt([CANDY], 0), CANDY, 'muro')!.state.world.companionHarm['muro'].stamina, 15);
+
+  assert.deepEqual(giveItem(hurt(['Mertiolate'], 0), 'Mertiolate', 'muro')!.state.inventory, ['Mertiolate'], 'sem machucado, fica guardado');
+  assert.equal(giveItem(hurt(['Mertiolate'], 30), 'Mertiolate', 'muro'), null, 'morrendo, só o socorro da cena');
+  assert.equal(giveItem(hurt(['Mertiolate'], 10), 'Mertiolate', 'mecanica'), null, 'não está no grupo');
+});
+
+test('a mochila diz o que o item faz', () => {
+  assert.equal(describeUse({ sanity: 12, stamina: -15 }), '+12 de Sanidade, −15 de Fôlego');
 });

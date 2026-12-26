@@ -366,7 +366,7 @@ body.no-crt .crt { opacity: 0; }
 /* Pontos para examinar em cima da imagem da cena (as cenas são 256x140) */
 .explore-hotspots { position: absolute; inset: 0; overflow: hidden; container-type: size; }
 .explore-layer {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  position: absolute; left: var(--foco, 50%); top: 50%; transform: translate(calc(-1 * var(--foco, 50%)), -50%);
   width: max(100cqw, calc(100cqh * 256 / 140)); height: max(100cqh, calc(100cqw * 140 / 256));
 }
 .explore-spot { position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); }

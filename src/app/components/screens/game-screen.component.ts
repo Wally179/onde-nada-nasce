@@ -22,7 +22,10 @@ import { COMPANIONS } from '../../data/companions';
 import { MENU_NODE_ID, getNode, getPlace } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
+import { AutosaveService } from '../../services/autosave.service';
+import { NotebookDialogComponent } from '../notebook/notebook-dialog.component';
 import { DiceService, logLine } from '../../services/dice.service';
+import { imageFocus } from '../../data/image-focus';
 import { ExploreHotspotsComponent } from '../explore/explore-hotspots.component';
 import { CompanionDialogComponent } from '../companion/companion-dialog.component';
 import { PackDialogComponent } from '../inventory/pack-dialog.component';
@@ -78,7 +81,8 @@ const BODY_NPCS = ['muro', 'mecanica', 'vendedor_posto', 'cambistas'];
 // Volume da trilha enquanto o jogo do riso está na tela
 const LAUGH_MUSIC_LEVEL = 0.15;
 
-const OPTION_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** Espera antes de guardar o andamento, para juntar as mudanças de uma mesma escolha. */
+const AUTOSAVE_DELAY_MS = 400;
 // Silêncio antes da trilha virar a versão tensa (ms): a música some e volta já sombria
 const TENSE_SILENCE_MS = 2500;
 // Quanto tempo a imagem anterior fica por baixo enquanto a nova cena aparece (crossfade)
@@ -109,6 +113,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
     ExploreHotspotsComponent,
     PackDialogComponent,
     CompanionDialogComponent,
+    NotebookDialogComponent,
     RadioDialogComponent,
     ArmWrestlingDialogComponent,
     TrucoDialogComponent,
@@ -134,14 +139,22 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
       }
 
       <!-- Top Controls -->
-      <div class="relative lg:absolute lg:top-4 lg:right-6 z-50 flex justify-end gap-2 mb-2 lg:gap-4 lg:mb-0 shrink-0">
+      <div class="relative lg:absolute lg:top-4 lg:right-6 z-50 flex flex-wrap justify-end gap-1 sm:gap-2 mb-2 lg:w-80 lg:mb-0 shrink-0">
         <button
           (click)="openInventory()"
           [class.item-glow]="feedback.itemGlow()"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] px-1.5 sm:px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
           title="Mochila (I)"
         >
           [ MOCHILA ] ({{ game.inventory().length }})
+        </button>
+        <button
+          type="button"
+          (click)="openNotebook()"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] px-1.5 sm:px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
+          title="Caderno (C)"
+        >
+          [ CADERNO ]
         </button>
         <button 
           (click)="isSettingsOpen.set(true)"
@@ -153,9 +166,9 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
         <button 
           (click)="saveGame()"
           [disabled]="auth.isLoading() || isProcessingFreeAction()"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors disabled:opacity-50 disabled:pointer-events-none"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] px-1.5 sm:px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors disabled:opacity-50 disabled:pointer-events-none"
         >
-          [ SALVAR ] Orelhão ({{ game.payphoneTokens() }})
+          [ SALVAR ] <span class="hidden sm:inline">Orelhão</span> ({{ game.payphoneTokens() }})
         </button>
       </div>
 
@@ -178,7 +191,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           <div class="absolute inset-0 z-10 scene-kenburns" [class.scene-color-split]="colorSplit()"
                [class.chase-blur]="!!chase()" [style.--chase-blur]="chaseBlur()">
             @if (previousImageSrc(); as prev) {
-              <img [src]="prev" alt="" aria-hidden="true"
+              <img [src]="prev" alt="" aria-hidden="true" [style.object-position]="imageFocus(prev) + '% 50%'"
                    class="absolute inset-0 w-full h-full object-cover" style="image-rendering: pixelated;" />
             }
             @for (src of [locationImageSrc()]; track src) {
@@ -186,6 +199,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
                 [src]="src"
                 [alt]="setting()?.location"
                 class="absolute inset-0 w-full h-full object-cover scene-fade-in"
+                [style.object-position]="imageFocus(src) + '% 50%'"
                 style="image-rendering: pixelated;"
                 (error)="handleImageError($event)"
                 (load)="handleImageLoad($event)"
@@ -198,11 +212,12 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
                 aria-hidden="true"
                 class="absolute inset-0 w-full h-full object-cover transition-opacity duration-[1500ms] ease-in-out"
                 style="image-rendering: pixelated;"
+                [style.object-position]="imageFocus(tenseSrc) + '% 50%'"
                 [style.opacity]="isTense() ? 1 : 0"
               />
             }
             @if (explorePoints().length && optionsReady()) {
-              <app-explore-hotspots [points]="explorePoints()" (examine)="examine($event)" />
+              <app-explore-hotspots [points]="explorePoints()" [focus]="imageFocus(locationImageSrc())" (examine)="examine($event)" />
             }
           </div>
 
@@ -335,7 +350,12 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
       <!-- Inventory Modal -->
       @if (isInventoryOpen()) {
-        <app-inventory-dialog (close)="isInventoryOpen.set(false)" (rereadLetter)="openLetter()" (use)="useItem($event)" />
+        <app-inventory-dialog (close)="isInventoryOpen.set(false)" (rereadLetter)="openLetter()" (use)="useItem($event.name, $event.who)" />
+      }
+
+      <!-- O que fazer agora e o que disseram do lugar -->
+      @if (isNotebookOpen()) {
+        <app-notebook-dialog (closed)="isNotebookOpen.set(false)" />
       }
 
       <!-- Mochila, ficha e passado de um companheiro -->
@@ -393,6 +413,8 @@ export class GameScreenComponent {
   readonly freeActionAttemptsRemaining = signal(FREE_ACTION_ATTEMPTS);
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
+  readonly isNotebookOpen = signal(false);
+  private readonly autosave = inject(AutosaveService);
   /** Companheiro cuja mochila e ficha estão na tela (null = nenhum). */
   readonly companionSheet = signal<string | null>(null);
   /** NPCs da conversa aberta (null = nenhuma). */
@@ -488,7 +510,7 @@ export class GameScreenComponent {
     if (!node) return [];
     return buttonOptions(node, this.game.engineState()).map(({ option, locked }, i) => ({
       id: option.id,
-      label: OPTION_LABELS[i] ?? String(i + 1),
+      label: String(i + 1),
       text: option.text,
       locked,
       hint: option.lockedHint,
@@ -527,6 +549,7 @@ export class GameScreenComponent {
     return targets;
   });
 
+  readonly imageFocus = imageFocus;
   readonly locationImageSrc = computed(() => {
     const setting = this.setting();
     if (!setting) return '';
@@ -568,6 +591,14 @@ export class GameScreenComponent {
       this.dice.cancel();
       this.feedback.stop();
       for (const t of [this.voidTimer, this.crossfadeTimer, this.cardTimer, this.silenceTimer]) if (t) clearTimeout(t);
+    });
+
+    // Guarda o andamento a cada mudança (com a mochila ou um mini game aberto, a escolha ainda não acabou)
+    effect(onCleanup => {
+      const state = this.game.getState();
+      if (this.hasTaskOpen()) return;
+      const timer = setTimeout(() => this.autosave.store(state), AUTOSAVE_DELAY_MS);
+      onCleanup(() => clearTimeout(timer));
     });
 
     // Troca de cena: a imagem anterior fica por baixo até a nova aparecer; lugar novo ganha cartão
@@ -624,7 +655,19 @@ export class GameScreenComponent {
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
     if (this.hasTaskOpen()) return;
-    if (this.chatWith() || this.letter() || this.dice.current() || this.companionSheet()) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    if (this.chatWith() || this.letter() || this.dice.current() || this.companionSheet() || this.isSettingsOpen()) return;
+    if (event.key === 'c' || event.key === 'C') {
+      if (this.isNotebookOpen()) this.isNotebookOpen.set(false);
+      else this.openNotebook();
+      return;
+    }
+    if (this.isNotebookOpen()) return;
+    if (/^[1-9]$/.test(event.key)) {
+      const option = this.currentOptions()[Number(event.key) - 1];
+      if (option && !this.isInventoryOpen() && this.optionsReady()) this.handleOptionClick(option.id);
+      return;
+    }
     if (event.key === 'i' || event.key === 'I') {
       if (!this.isInventoryOpen()) this.sfx.play('ziper', 0.6);
       this.isInventoryOpen.update(v => !v);
@@ -654,6 +697,12 @@ export class GameScreenComponent {
       if (this.cardTimer) clearTimeout(this.cardTimer);
       this.cardTimer = setTimeout(() => this.locationCard.set(null), LOCATION_CARD_MS);
     }
+  }
+
+  openNotebook() {
+    if (this.isBusy() || this.hasTaskOpen()) return;
+    this.sfx.play('papel', 0.5);
+    this.isNotebookOpen.set(true);
   }
 
   openInventory() {
@@ -709,6 +758,7 @@ export class GameScreenComponent {
 
     const success = await this.auth.saveGame(this.game.getState());
     if (success) {
+      this.autosave.markOtherGame(false);
       this.game.appendLog('[+ Progresso salvo com sucesso no servidor.]');
     } else {
       this.game.appendLog('[- Falha na conexão do orelhão (Erro ao salvar).]');
@@ -718,7 +768,7 @@ export class GameScreenComponent {
 
   private isBusy(): boolean {
     return !!this.chatWith() || !!this.letter() || !!this.dice.current() || this.isProcessingFreeAction()
-      || this.isInventoryOpen() || this.isSettingsOpen() || !!this.companionSheet();
+      || this.isInventoryOpen() || this.isSettingsOpen() || this.isNotebookOpen() || !!this.companionSheet();
   }
 
   /** Um personagem puxa conversa com o jogador e com quem viaja com ele. */
@@ -908,18 +958,18 @@ export class GameScreenComponent {
     this.applyChoice(place, point, result);
   }
 
-  /** Usa um item pela mochila. */
-  useItem(name: string) {
+  /** Usa um item pela mochila, em si (null) ou num companheiro. */
+  useItem(name: string, who: string | null) {
     if (this.dice.current() || this.isProcessingFreeAction()) return;
     this.isInventoryOpen.set(false);
     // Se dá para dividir com quem está aqui, usar pela mochila é o mesmo que escolher isso na cena
-    const shared = this.explorePoints().find(p => p.minigame && p.requires?.hasItem === name);
+    const shared = !who && this.explorePoints().find(p => p.minigame && p.requires?.hasItem === name);
     if (shared) {
       this.examine(shared.id);
       return;
     }
     const before = this.game.engineState();
-    const text = this.game.useItem(name);
+    const text = this.game.useItem(name, who);
     if (text) this.game.narrate(text, ...this.describeChanges(before, this.game.engineState()));
   }
 
@@ -940,6 +990,7 @@ export class GameScreenComponent {
     if (before.world.chase && stamina < 0) lines.push('[- ' + -stamina + ' de Fôlego]');
     for (const id of after.world.party) {
       const spent = staminaOf(before, id) - staminaOf(after, id);
+      if (spent < 0) lines.push('[+ ' + -spent + ' de Fôlego: ' + name(id) + ']');
       if (before.world.chase && spent > 0) lines.push('[- ' + spent + ' de Fôlego: ' + name(id) + ']');
     }
     for (const id of after.world.party) {
@@ -947,6 +998,8 @@ export class GameScreenComponent {
       const gained = now - vitalsOf(before, id).hp;
       if (isDying(after.world, id) && !isDying(before.world, id)) lines.push('[- ' + name(id) + ' está morrendo: 0 de Vida.]');
       else if (gained > 0) lines.push('[+ ' + gained + ' de Vida: ' + name(id) + ']');
+      const calmer = vitalsOf(after, id).sanity - vitalsOf(before, id).sanity;
+      if (calmer > 0) lines.push('[+ ' + calmer + ' de Sanidade: ' + name(id) + ']');
     }
     const hp = after.stats.hp - before.stats.hp;
     if (hp < 0) lines.push('[- ' + -hp + ' de Vida]');

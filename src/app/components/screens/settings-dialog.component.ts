@@ -2,6 +2,7 @@ import { Component, output, inject, input } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { SettingsService } from '../../services/settings.service';
 import { GameService } from '../../services/game.service';
+import { AutosaveService } from '../../services/autosave.service';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -78,6 +79,7 @@ import { FormsModule } from '@angular/forms';
 export class SettingsDialogComponent {
   readonly auth = inject(AuthService);
   readonly game = inject(GameService);
+  private readonly autosave = inject(AutosaveService);
   
   readonly close = output<void>();
   readonly onReset = output<void>();
@@ -114,6 +116,7 @@ export class SettingsDialogComponent {
   async confirmReset() {
     if (confirm('Tem certeza? Isso apagará seu progresso do servidor e você voltará para o menu inicial.')) {
       await this.auth.deleteGame();
+      this.autosave.clear();
       this.game.resetToInitialState();
       this.onReset.emit();
     }

@@ -7,7 +7,7 @@ import { ExplorePoint } from '../../types/game';
   standalone: true,
   host: { class: 'explore-hotspots' },
   template: `
-    <div class="explore-layer">
+    <div class="explore-layer" [style.--foco]="focus() + '%'">
       @for (p of placed(); track p.id) {
         <button
           type="button"
@@ -25,6 +25,8 @@ import { ExplorePoint } from '../../types/game';
 })
 export class ExploreHotspotsComponent {
   readonly points = input.required<ExplorePoint[]>();
+  /** Que parte da imagem o recorte mostra (ver data/image-focus.ts). */
+  readonly focus = input(50);
   readonly examine = output<string>();
   /** Os que não têm posição ficam só na lista. */
   readonly placed = computed(() => this.points().filter(p => p.x !== undefined && p.y !== undefined));

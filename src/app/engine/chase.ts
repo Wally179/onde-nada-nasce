@@ -43,14 +43,26 @@ const FALLEN_TEXT: Record<string, string> = {
   mecanica: 'A Mecânica solta um som curto, de surpresa. As pétalas se fecham em volta dela, e quando se abrem só há névoa.',
 };
 
-/** Fatos da rodoviária e da fuga que só valem para quem estava lá. */
+/** Fatos da viagem e da fuga que só valem para quem estava lá. */
 const RUNNER_FLAGS = [
   'furou_fila', 'afastou_cambistas', 'segurou_a_mao_do_muro', 'segurou_a_mao_da_mecanica', 'releu_carta_na_descida', 'viu_o_nada', 'muro_exausto', 'largou_a_carta_na_fuga',
   'atirou_no_nada', 'apagou_a_foto', 'tocou_a_fita', 'chamou_muro_pelo_nome', 'chamou_mecanica_pelo_nome', 'disse_o_proprio_nome', 'encarou_o_nada',
   'ficou_sem_sapato', 'perdeu_a_sombra', 'abriu_a_mochila', 'ignorou_a_mochila', 'soltou_o_cachorro', 'deixou_o_cachorro', 'deixou_o_muro_no_chao',
   'chamou_muro_na_casa', 'chamou_mecanica_na_casa', 'muro_salvo', 'mecanica_salva', 'muro_morreu', 'mecanica_morreu',
   'perdeu_muro', 'perdeu_mecanica', 'abandonou_muro', 'abandonou_mecanica', 'chegou_na_casa_da_tocha',
+  'cambista_avisou', 'nair_euforica', 'nair_contou_do_irmao', 'mecanica_dormiu_no_ombro', 'trocou_de_lugar_com_o_muro',
+  'escutou_a_porta', 'abriu_a_porta', 'motorista_confessou', 'almocou_na_parada',
+  'carroceiro_trouxe_nada', 'carroceiro_falou_da_tia', 'cavalo_tem_medo_de_nada', 'muro_contou_a_gente', 'mecanica_deu_a_mao_na_carroca',
+  'abriu_a_porta_da_casa', 'viu_a_casa_acesa',
 ];
+
+/** Cenas e lugares da república: o que o irmão pegou ou gastou ali continua gasto. */
+const HOME_KEY = /^(lugar_(quarto|sala|oficina)|cap1_(republica|dialogo|sala|madrugada))/;
+
+/** Na estrada, o Caçula é outra pessoa: pode perguntar e examinar de novo o que o irmão já tinha visto. */
+export function forgetRoad(usedOptions: string[]): string[] {
+  return usedOptions.filter(key => HOME_KEY.test(key));
+}
 
 /** O Caçula não viveu a fuga do irmão: os fatos dela passam a ser "irmao_...", sem se perder. */
 export function handOverChaseFlags(flags: Record<string, boolean>): Record<string, boolean> {

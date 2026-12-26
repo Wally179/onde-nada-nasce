@@ -48,11 +48,11 @@ const infoOf = (state: EngineState, name: string): FoundItem | null => state.wor
 const USE_TEXT: Record<FoundEffect, { label: string; result: string; notNeeded: string; examine: string }> = {
   folego: {
     label: 'Consumir', result: 'Você não deixa sobrar nada. O corpo agradece antes da cabeça.',
-    notNeeded: 'Você não está cansado. Melhor guardar.', examine: 'Dá para recuperar um pouco de fôlego.',
+    notNeeded: 'Suas pernas ainda aguentam. Melhor guardar.', examine: 'Dá para recuperar um pouco de fôlego.',
   },
   vida: {
     label: 'Usar no machucado', result: 'Você cuida do machucado como dá. Ajuda mais do que parecia.',
-    notNeeded: 'Você não está machucado. Melhor guardar.', examine: 'Dá para cuidar de um machucado pequeno.',
+    notNeeded: 'Não há machucado para cuidar. Melhor guardar.', examine: 'Dá para cuidar de um machucado pequeno.',
   },
   sanidade: {
     label: 'Parar um minuto', result: 'Você para um minuto só para isso. A cabeça volta para o lugar.',

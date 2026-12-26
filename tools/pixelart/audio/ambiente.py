@@ -58,6 +58,15 @@ PRESETS = {
     "delegacia": dict(wind=0.0, gust=0.0, whistle=0.0, hum=0.3, crickets=0.0, murmur=0.3, traffic=0.35,
                       fan=0.35, fan_hz=1.5, drone=("G2", "D3", "Bb3"), bells=("G4", "Bb4", "D5", "F5"),
                       bell_every=8.0, music=0.3, seed=1994),
+    # dentro do ônibus: motor firme, vento na lataria e a emenda do asfalto batendo
+    "onibus_viagem": dict(wind=0.15, gust=0.3, whistle=0.0, hum=0.0, crickets=0.0, road=0.75, creak=0.2,
+                          drone=("G2", "D3", "Bb3"), bells=("G4", "Bb4", "D5", "F5"), bell_every=8.0, music=0.3, seed=187),
+    # lanchonete de estrada: geladeira, passarinho lá fora, um caminhão ou outro ao longe
+    "parada": dict(wind=0.12, gust=0.4, whistle=0.0, hum=0.45, crickets=0.0, traffic=0.25,
+                   drone=("F2", "C3", "Ab3"), bells=("F4", "Ab4", "C5", "Gb4"), bell_every=9.0, music=0.3, seed=1870),
+    # na carroça: passo do cavalo, madeira rangendo e pouco mais
+    "carroca": dict(wind=0.45, gust=0.6, whistle=0.1, hum=0.0, crickets=0.15, hoof=0.5, creak=0.7, creak_every=3,
+                    drone=("E1", "B1", "G2"), bells=("E4", "G4", "B4", "F4"), bell_every=8.0, music=0.35, seed=66),
     # menu/título: noite na cidade lá longe, vento fino, drone menor e um tema de sinos lento
     "menu": dict(wind=0.25, gust=0.4, whistle=0.1, hum=0.05, crickets=0.0, traffic=0.2,
                  drone=("A1", "E2", "C3"), bells=("A4", "C5", "E5", "B4", "G4"), bell_every=4.5,
@@ -250,14 +259,35 @@ def render(p, seconds):
         L[1] += (np.roll(sopro, SR // 9) * 0.5 + estalos * 0.1) * p["fire"]
     # ---- madeira velha: rangidos raros, graves, feitos de pulsos que desaceleram
     if p.get("creak"):
-        for k in range(int(seconds // 8)):
+        cada = p.get("creak_every", 8)             # um rangido a cada tantos segundos
+        for k in range(int(seconds // cada)):
             d = int(rng.uniform(0.5, 0.9) * SR); tt = np.arange(d) / SR
             pulso = np.sin(2 * np.pi * np.cumsum(np.linspace(55, 24, d)) / SR) > 0.93
             rang = sosfilt(butter(2, [250, 1100], "band", fs=SR, output="sos"), pulso.astype(float)) * np.hanning(d)
-            idx = (int((k * 8 + rng.uniform(1.5, 6)) * SR) + np.arange(d)) % n
+            idx = (int((k * cada + rng.uniform(0.19, 0.75) * cada) * SR) + np.arange(d)) % n
             lado = rng.uniform(0.25, 0.75)
             rang = rang / (np.abs(rang).max() + 1e-9) * p["creak"] * rng.uniform(0.2, 0.5)
             L[0, idx] += rang * lado; L[1, idx] += rang * (1 - lado)
+
+    # ---- por dentro do ônibus: motor constante, rodas no asfalto e o tum-tum das emendas
+    if p.get("road"):
+        f = round(41 * seconds) / seconds
+        motor = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * 2 * f * t) + 0.25 * np.sin(2 * np.pi * 3 * f * t)
+        motor *= 0.85 + 0.15 * periodic_env(t, seconds, rng, (2, 3, 7))
+        rodas = looped_noise(n, rng, butter(2, [70, 420], "band", fs=SR, output="sos"))
+        rodas /= np.abs(rodas).max() + 1e-9
+        ph = (t / 2.0) % 1
+        emenda = np.sin(2 * np.pi * 58 * t) * (np.exp(-((ph - 0.40) / 0.012) ** 2) + 0.7 * np.exp(-((ph - 0.48) / 0.012) ** 2))
+        L[0] += (motor * 0.28 + rodas * 0.5 + emenda * 0.4) * p["road"]
+        L[1] += (motor * 0.28 + np.roll(rodas, SR // 13) * 0.5 + emenda * 0.4) * p["road"]
+    # ---- passo do cavalo na terra: quatro batidas abafadas, a segunda e a quarta mais fracas
+    if p.get("hoof"):
+        d = int(0.09 * SR); tt = np.arange(d) / SR
+        for k in range(int(seconds / 0.4)):
+            casco = (np.sin(2 * np.pi * (150 - 500 * tt) * tt) + 0.35 * rng.standard_normal(d)) * np.exp(-tt * 55)
+            idx = (int((k * 0.4 + rng.uniform(0, 0.02)) * SR) + np.arange(d)) % n
+            g = p["hoof"] * (0.45 if k % 2 else 0.7) * rng.uniform(0.8, 1)
+            L[0, idx] += casco * g * 0.9; L[1, idx] += casco * g * (0.6 if k % 4 < 2 else 0.9)
 
     # ---- zumbido elétrico (lâmpada fluorescente / TV)
     if p["hum"]:

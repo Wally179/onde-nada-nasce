@@ -1,0 +1,34 @@
+import type { Condition } from '../types/world';
+
+/** O que alguém disse do lugar, anotado quando o jogador ouviu. */
+export type NotebookEntry = { when: Condition; who: string; where: string; text: string };
+
+/** O que o jogador está tentando fazer; vale a última que servir. */
+export type NotebookGoal = { when: Condition; text: string };
+
+export const NOTEBOOK_ENTRIES: NotebookEntry[] = [
+  { when: { hasItem: 'Carta da Tia Maria' }, who: 'Tia Maria', where: 'na carta', text: 'Terá que temer nada.' },
+  { when: { hasItem: 'Anotações do Orelhão' }, who: 'Meu irmão', where: 'no orelhão', text: 'Se eu não ligar de volta, vem atrás.' },
+  { when: { flag: 'cambista_avisou' }, who: 'Um cambista', where: 'na rodoviária', text: 'Botucatu? Lá não tem nada, não.' },
+  { when: { flag: 'nair_euforica' }, who: 'Dona Nair', where: 'no ônibus', text: 'Lá não tem nada, meu bem! Nada!' },
+  { when: { flag: 'nair_contou_do_irmao' }, who: 'Dona Nair', where: 'no ônibus', text: 'Meu irmão foi lá ver. Achou.' },
+  { when: { flag: 'escutou_a_porta' }, who: 'Um papel colado', where: 'numa porta da lanchonete', text: 'Não tem nada aqui.' },
+  { when: { flag: 'motorista_confessou' }, who: 'O motorista', where: 'na parada', text: 'É que lá não tem nada, sabe? Nada!' },
+  { when: { flag: 'vendedor_se_perdeu' }, who: 'O vendedor', where: 'no posto', text: 'Tem nada lá. Tem nada lá.' },
+  { when: { flag: 'carroceiro_falou_da_tia' }, who: 'O carroceiro', where: 'na carroça', text: 'Nada segura ela lá.' },
+  { when: { flag: 'cavalo_tem_medo_de_nada' }, who: 'O carroceiro', where: 'sobre o cavalo', text: 'Tem medo de nada.' },
+  { when: { flag: 'carroceiro_trouxe_nada' }, who: 'O carroceiro', where: 'na carroça', text: 'Trouxe nada. Pesou.' },
+];
+
+export const NOTEBOOK_GOALS: NotebookGoal[] = [
+  { when: {}, text: 'Decidir o que fazer com a carta.' },
+  { when: { visited: 'cap1_madrugada_quarto' }, text: 'Arrumar a mochila e sair antes de amanhecer.' },
+  { when: { visited: 'cap1_rodoviaria' }, text: 'Embarcar para Botucatu.' },
+  { when: { visited: 'cap1_onibus' }, text: 'Chegar ao fim da linha do ônibus.' },
+  { when: { visited: 'cap1_delegacia' }, text: 'Encontrar meu irmão. Começar pelo posto no fim da linha.' },
+  { when: { visited: 'cap1_posto_gasolina' }, text: 'Achar quem me leve até a vila.' },
+  { when: { visited: 'cap1_carroca' }, text: 'Chegar à casa da Tia Maria.' },
+  { when: { visited: 'cap1_a_descida' }, text: 'Correr até a casa da tocha.' },
+  { when: { visited: 'cap1_casa_da_tocha' }, text: 'Descobrir onde é que eu entrei.' },
+  { when: { flag: 'viu_a_casa_acesa' }, text: 'A única casa acesa, no fim da rua.' },
+];

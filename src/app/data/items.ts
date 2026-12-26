@@ -27,6 +27,8 @@ export type ItemUse = {
   result: string;
   /** Resposta quando usar agora não mudaria nada. */
   notNeeded: string;
+  /** Como fica quando o jogador dá o item a um companheiro, por id (sem isto, um texto geral). */
+  given?: Record<string, string>;
 };
 
 export const ITEMS: ItemDef[] = [
@@ -43,7 +45,7 @@ export const ITEMS: ItemDef[] = [
     icon: '$',
     category: 'dinheiro',
     description: 'Notas amassadas. Com o Plano Real chegando, ninguém sabe quanto vão valer amanhã.',
-    examine: 'Dá para a passagem de ônibus e um café na rodoviária. Talvez um pouco mais, se ninguém reajustar o preço até lá.',
+    examine: 'O da passagem está separado no outro bolso. Este é para o caminho: um almoço, um azar. Se ninguém reajustar o preço até lá.',
     aliases: ['cruzeiro', 'dinheiro', 'notas'],
   },
   {
@@ -126,7 +128,11 @@ export const ITEMS: ItemDef[] = [
       label: 'Mastigar',
       effects: { stamina: 25 },
       result: 'Você mastiga três de uma vez. O açúcar chega antes do café, e as pernas lembram para que servem.',
-      notNeeded: 'Você não está cansado. Melhor guardar.',
+      notNeeded: 'Suas pernas ainda aguentam. Melhor guardar.',
+      given: {
+        muro: 'O Muro abre a mão e você despeja o punhado inteiro. Ele mastiga tudo de uma vez, com um barulho de brita, e endireita as costas.',
+        mecanica: 'A Mecânica conta as balas, devolve uma para você e come o resto. É assim que ela diz obrigada.',
+      },
     },
   },
   {
@@ -141,7 +147,11 @@ export const ITEMS: ItemDef[] = [
       label: 'Passar no machucado',
       effects: { hp: 8 },
       result: 'Arde como se fosse pessoal. Você enrola a gaze por cima e o sangue para.',
-      notNeeded: 'Você não está machucado. E isso arde.',
+      notNeeded: 'Não há machucado para cuidar. E isso arde.',
+      given: {
+        muro: 'O Muro olha para o outro lado e aperta o seu ombro com cuidado demais. Você enrola a gaze. Ele só respira de novo no último nó.',
+        mecanica: 'A Mecânica xinga você, o frasco e a farmácia, nessa ordem. Depois confere o curativo e não acha defeito.',
+      },
     },
   },
   {
@@ -157,6 +167,10 @@ export const ITEMS: ItemDef[] = [
       effects: { sanity: 10 },
       result: 'Você veste e puxa as mangas por cima das mãos. O cheiro de casa dura só um pouco, mas dura.',
       notNeeded: 'Sua cabeça está no lugar. Melhor guardar para quando não estiver.',
+      given: {
+        muro: 'O Muro veste o próprio moletom e cheira a manga. Tem o seu cheiro agora. Ele não fala nada, mas os ombros descem.',
+        mecanica: 'O moletom vai até o joelho da Mecânica. Ela some dentro do capuz por um minuto e volta melhor.',
+      },
     },
   },
   {
@@ -172,6 +186,40 @@ export const ITEMS: ItemDef[] = [
       result: 'Você fuma devagar, olhando para nada em especial. Os ombros descem primeiro. As pernas, logo depois.',
       notNeeded: 'Agora não é hora.',
     },
+  },
+  {
+    name: 'Passagem para Botucatu',
+    icon: '▭',
+    category: 'pista',
+    description: 'Papel fino, carimbado às pressas.',
+    examine: 'Você pediu ida e volta. No bilhete só está impressa a ida. No lugar da volta, o moço do guichê carimbou o espaço em branco.',
+    aliases: ['passagem'],
+  },
+  {
+    name: 'Bolinhos de chuva',
+    icon: '●',
+    category: 'consumivel',
+    description: 'Embrulhados num guardanapo de pano, com dois nós.',
+    examine: 'Canela, açúcar e trinta anos de prática. O guardanapo tem um nome bordado, mas a linha desbotou.',
+    aliases: ['bolinho'],
+    use: {
+      label: 'Comer',
+      effects: { stamina: 15, sanity: 4 },
+      result: 'Ainda estão macios. Por três mordidas você está na cozinha de alguém, e é de manhã.',
+      notNeeded: 'Agora não. Bolinho bom merece fome.',
+      given: {
+        muro: 'O Muro come o primeiro inteiro e o segundo em pedacinhos, para durar.',
+        mecanica: "MECÂNICA: 'Tá, isso aqui é bom.' Vindo dela, é uma medalha.",
+      },
+    },
+  },
+  {
+    name: 'Caixa de fósforos',
+    icon: '♨',
+    category: 'ferramenta',
+    description: 'Brinde da lanchonete. Restam uns poucos.',
+    examine: 'Na tampa, um farol. Embaixo dele, "luz nunca é demais".',
+    aliases: ['fósforo'],
   },
 ];
 

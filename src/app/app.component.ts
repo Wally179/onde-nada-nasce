@@ -4,6 +4,8 @@ import { SfxService } from './services/sfx.service';
 import { GameService } from './services/game.service';
 import { AuthService } from './services/auth.service';
 import { MemorySyncService } from './services/memory-sync.service';
+import { AutosaveService } from './services/autosave.service';
+import { getNode } from './data/story';
 import { LoginScreenComponent } from './components/screens/login-screen.component';
 import { MenuScreenComponent } from './components/screens/menu-screen.component';
 import { CharacterCreationScreenComponent } from './components/screens/character-creation-screen.component';
@@ -47,6 +49,8 @@ type ScreenState = 'login' | 'menu' | 'character-creation' | 'intro' | 'game' | 
             class="block w-full h-full"
             [saveSummary]="savedGame()?.saveSummary ?? null"
             [hasSave]="!!savedGame()"
+            [progressPlace]="progressPlace()"
+            (resumeClick)="handleResume()"
             (continueClick)="handleContinue()"
             (newGameClick)="handleNewGame()"
           />
@@ -75,6 +79,12 @@ export class AppComponent implements OnInit {
   readonly game = inject(GameService);
   readonly auth = inject(AuthService);
   private readonly memorySync = inject(MemorySyncService);
+  private readonly autosave = inject(AutosaveService);
+  /** Onde parou a partida guardada neste navegador (null = não há). */
+  readonly progressPlace = computed(() => {
+    const progress = this.autosave.progress();
+    return progress && (getNode(progress.currentNodeId)?.location ?? null);
+  });
   /** Abertura com o texto do personagem criado (nome, herdeiro/herdeira/herdeire...). */
   readonly introCutscene = computed(() => buildIntroCutscene(this.game.playerProfile()));
   /** Save do servidor, lido ao entrar no menu (null = não há save). */
@@ -122,6 +132,10 @@ export class AppComponent implements OnInit {
       if (this.currentScreen() !== 'menu') return;
       untracked(() => this.refreshSave());
     });
+    // Morrer apaga o andamento: dali só se volta pelo Caçula ou pelo orelhão
+    effect(() => {
+      if (this.currentScreen() === 'death') untracked(() => this.autosave.clear());
+    });
   }
 
   ngOnInit() {
@@ -129,6 +143,7 @@ export class AppComponent implements OnInit {
   }
 
   private async refreshSave() {
+    this.autosave.refresh();
     this.savedGame.set(await this.auth.loadGame());
   }
 
@@ -136,13 +151,24 @@ export class AppComponent implements OnInit {
     this.localScreen.set('menu');
   }
 
-  handleContinue() {
+  handleResume() {
+    const progress = this.autosave.progress();
+    if (!progress) return;
+    this.game.loadState(progress);
+    this.localScreen.set('game');
+  }
+
+  async handleContinue() {
     const saved = this.savedGame();
     if (!saved) {
       this.handleNewGame();
       return;
     }
     this.game.loadState(saved);
+    // De outra partida, o servidor só guarda lembranças que este save não viveu
+    if (this.autosave.isOtherGame()) await this.memorySync.clear();
+    else await this.memorySync.pull();
+    this.autosave.markOtherGame(false);
     if (!this.game.hasCreatedCharacter()) this.localScreen.set('character-creation');
     else if (!this.game.hasSeenIntroCutscene()) this.localScreen.set('intro');
     else this.localScreen.set('game');
@@ -151,6 +177,8 @@ export class AppComponent implements OnInit {
   handleNewGame() {
     // o save do servidor só é trocado quando o jogador salvar de novo no orelhão
     this.game.resetToInitialState();
+    void this.memorySync.clear();
+    this.autosave.markOtherGame(true);
     this.localScreen.set('character-creation');
   }
 

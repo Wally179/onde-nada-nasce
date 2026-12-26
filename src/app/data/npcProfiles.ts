@@ -77,6 +77,63 @@ export const npcProfiles: Record<string, NpcProfile> = {
       hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 1, intelligence: 2, charisma: 4
     }
   },
+  dona_nair: {
+    id: 'dona_nair',
+    nomeReal: 'Nair Rodrigues',
+    codinome: 'Dona Nair',
+    idade: 71,
+    aparencia: 'Coque branco, casaquinho de lã, sacola no colo com um novelo azul e um pote de bolinhos.',
+    personalidade: 'Avó de ônibus: doce, faladeira, curiosa com a vida de todo mundo. Chama todos de "meu bem".',
+    passado: 'Há trinta anos vai e volta nessa linha para visitar a irmã. Tinha um irmão, de quem fala pouco.',
+    motivoCurso: 'N/A',
+    relacaoProtagonista: 'Nunca viu o jogador. Já gosta dele.',
+    porqueSeImporta: 'Viagem comprida fica curta com conversa.',
+    medos: 'Não admite nenhum.',
+    oQueSabe: 'O preço do novelo, o nome dos netos, cada curva da estrada. Sobre a vila, só que lá não tem nada.',
+    oQueNuncaFaria: 'Ser grossa. Explicar por que evita a vila.',
+    estiloDeFala: 'Vó do interior paulista: "meu bem", "meu filho", "uai", frases calmas e muita comida oferecida.',
+    atributos: {
+      hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 2, intelligence: 3, charisma: 4
+    }
+  },
+  balconista: {
+    id: 'balconista',
+    nomeReal: 'Valdir Moura',
+    codinome: 'Balconista',
+    idade: 44,
+    aparencia: 'Avental branco, pano no ombro, olhar que escapa para o corredor dos fundos.',
+    personalidade: 'Gentil e apressado. Serve café antes de pedirem e muda de assunto antes de perguntarem.',
+    passado: 'Cuida da lanchonete desde que o dono anterior foi embora. Ninguém disse para onde.',
+    motivoCurso: 'N/A',
+    relacaoProtagonista: 'Freguês de passagem.',
+    porqueSeImporta: 'Gosta de lanchonete cheia. Quase nunca está.',
+    medos: 'Não admite nenhum.',
+    oQueSabe: 'O cardápio, o defeito de sempre do ônibus. A porta do corredor é um armário de vassouras comum, e ele diz só que ali não tem nada.',
+    oQueNuncaFaria: 'Abrir a porta do corredor sozinho. Explicar o motivo.',
+    estiloDeFala: 'Interior de São Paulo, frases curtas: "opa", "vai um cafezinho?", "nada mesmo".',
+    atributos: {
+      hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 2, intelligence: 3, charisma: 4
+    }
+  },
+  carroceiro: {
+    id: 'carroceiro',
+    nomeReal: 'Sebastião Prado',
+    codinome: 'Carroceiro',
+    idade: 66,
+    aparencia: 'Chapéu de palha, camisa abotoada até em cima, mãos grossas de rédea.',
+    personalidade: 'Manso, de pouca conversa. Pensa antes de falar e fala com o cavalo mais do que com gente.',
+    passado: 'Leva mantimento até a beira da vila toda semana, há mais tempo do que sabe contar. O cavalo se chama Domingo.',
+    motivoCurso: 'N/A',
+    relacaoProtagonista: 'Mais um que quer ir até lá.',
+    porqueSeImporta: 'Leva todo mundo. Volta sempre de carroça vazia.',
+    medos: 'Não admite nenhum.',
+    oQueSabe: 'A estrada e a hora de voltar. Que Dona Maria mora na vila. Que o cavalo não passa do limite.',
+    oQueNuncaFaria: 'Entrar na vila. Ficar depois de escurecer. Explicar.',
+    estiloDeFala: 'Caipira, manso, de poucas palavras. Usa "nada" de um jeito que parece ser uma coisa: "nada segura ela lá".',
+    atributos: {
+      hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 2, intelligence: 3, charisma: 4
+    }
+  },
   tia_maria: {
     id: 'tia_maria',
     nomeReal: 'Maria Aparecida de Souza',

@@ -2,6 +2,9 @@ import { Component, computed, inject, output, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { GameService } from '../../services/game.service';
 import { ItemDef, itemDefFor } from '../../data/items';
+import { BACKPACK_SLOTS, describeUse, spaceUsed } from '../../engine/backpack';
+import { isDying } from '../../engine/chase';
+import { npcName } from '../../data/npcs';
 
 /** A carta pode ser relida inteira, como na abertura. */
 const LETTER_ITEM = 'Carta da Tia Maria';
@@ -35,7 +38,9 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
       >
         <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b-2 border-[#2b3028]">
           <h2 id="inventory-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ MOCHILA ]</h2>
-          <span class="text-xs text-[#495845] uppercase tracking-widest">Fichas de orelhão: {{ game.payphoneTokens() }}</span>
+          <span class="text-xs text-gray-400 uppercase tracking-widest text-right">
+            Espaço: {{ used() }} de {{ slots }}<br />Fichas de orelhão: {{ game.payphoneTokens() }}
+          </span>
         </div>
 
         <div class="flex flex-1 min-h-0">
@@ -63,7 +68,7 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
                 <span class="text-3xl text-terminal-green" aria-hidden="true">{{ item.icon }}</span>
                 <h3 class="text-base text-white font-bold">{{ item.name }}</h3>
               </div>
-              <p class="text-[10px] uppercase tracking-widest text-[#495845] mb-4">{{ categoryLabel(item) }}</p>
+              <p class="text-[10px] uppercase tracking-widest text-gray-400 mb-4">{{ categoryLabel(item) }} · {{ sizeLabel(item) }}</p>
               <p class="text-sm leading-relaxed mb-4">{{ item.description }}</p>
               @if (item.name === LETTER_ITEM) {
                 <button
@@ -75,13 +80,25 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
                 </button>
               }
               @if (item.use; as use) {
-                <button
-                  type="button"
-                  (click)="this.use.emit(item.name)"
-                  class="mb-3 px-4 py-2 border border-terminal-green/60 text-terminal-green hover:bg-[#2b3028] text-xs uppercase tracking-widest"
-                >
-                  [ {{ use.label }} ]
-                </button>
+                <p class="text-xs text-[#c9a45c] mb-2">{{ describeUse(use.effects) }}</p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                  <button
+                    type="button"
+                    (click)="this.use.emit({ name: item.name, who: null })"
+                    class="px-4 py-2 border border-terminal-green/60 text-terminal-green hover:bg-[#2b3028] text-xs uppercase tracking-widest"
+                  >
+                    [ {{ use.label }} ]
+                  </button>
+                  @for (friend of friends(); track friend.id) {
+                    <button
+                      type="button"
+                      (click)="this.use.emit({ name: item.name, who: friend.id })"
+                      class="px-4 py-2 border border-[#495845] hover:bg-[#2b3028] text-xs uppercase tracking-widest"
+                    >
+                      [ Dar: {{ friend.name }} ]
+                    </button>
+                  }
+                </div>
               }
               @if (examined().has(item.name)) {
                 <p class="text-sm leading-relaxed text-[#8b9c85] border-l-2 border-[#495845] pl-3">{{ item.examine }}</p>
@@ -117,8 +134,14 @@ export class InventoryDialogComponent {
   readonly close = output<void>();
   /** Pedido para reler a carta da tia-avó com o visual da abertura. */
   readonly rereadLetter = output<void>();
-  /** Usar o item (só os que têm uso no catálogo). */
-  readonly use = output<string>();
+  /** Usar o item (só os que têm uso no catálogo), em si (`who` null) ou em quem viaja junto. */
+  readonly use = output<{ name: string; who: string | null }>();
+  readonly slots = BACKPACK_SLOTS;
+  readonly describeUse = describeUse;
+  readonly used = computed(() => spaceUsed(this.game.inventory()));
+  /** Quem pode receber um item: está no grupo e não está morrendo (isso é com o socorro da cena). */
+  readonly friends = computed(() =>
+    this.game.party().filter(id => !isDying(this.game.world(), id)).map(id => ({ id, name: npcName(id) })));
   readonly LETTER_ITEM = LETTER_ITEM;
 
   readonly items = computed(() => this.game.inventory().map(name => itemDefFor(name, this.game.world().foundItems[name])));
@@ -132,6 +155,11 @@ export class InventoryDialogComponent {
 
   categoryLabel(item: ItemDef): string {
     return CATEGORY_LABEL[item.category];
+  }
+
+  sizeLabel(item: ItemDef): string {
+    if (!item.size) return 'no bolso';
+    return item.size === 1 ? 'ocupa 1 espaço' : `ocupa ${item.size} espaços`;
   }
 
   examine(name: string): void {

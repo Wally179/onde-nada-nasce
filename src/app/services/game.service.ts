@@ -7,11 +7,11 @@ import {
 } from '../engine/story-engine';
 import type { RollTier } from '../engine/dice';
 import { PLAYER_ATTRIBUTES, withCurrentAttributes } from '../engine/attributes';
-import { handOverChaseFlags } from '../engine/chase';
+import { forgetRoad, handOverChaseFlags } from '../engine/chase';
 import { nextScene } from '../engine/chase-events';
 import { markOpened } from '../engine/npc-initiative';
 import { SceneReview, applyReview } from '../engine/scene-review';
-import { packBackpack, useItem } from '../engine/backpack';
+import { giveItem, packBackpack, useItem } from '../engine/backpack';
 import { addFound, leaveKeysBehind, spendKey } from '../engine/found-items';
 import type { FoundItem } from '../types/world';
 import { canonicalItemName } from '../data/items';
@@ -129,9 +129,9 @@ export class GameService {
     this.commitEngineState(packBackpack(this.engineState(), chosen));
   }
 
-  /** Usa um item da mochila; devolve o que narrar, ou null se ele não se usa assim. */
-  useItem(name: string): string | null {
-    const used = useItem(this.engineState(), name);
+  /** Usa um item da mochila, no jogador ou em quem viaja com ele; devolve o que narrar, ou null se ele não se usa assim. */
+  useItem(name: string, who: string | null = null): string | null {
+    const used = who ? giveItem(this.engineState(), name, who) : useItem(this.engineState(), name);
     if (!used) return null;
     this.commitEngineState(used.state);
     return used.text;
@@ -257,7 +257,7 @@ export class GameService {
 
     this.activeCharacter.set('Cacula');
     this.stats.set(withCurrentAttributes(initialStats, 'Cacula'));
-    this.world.update(w => ({ ...w, party: [], guests: [], stash: [], companionHarm: {}, sceneEdits: {}, flags: handOverChaseFlags(w.flags) }));
+    this.world.update(w => ({ ...w, party: [], guests: [], stash: [], companionHarm: {}, sceneEdits: {}, usedOptions: forgetRoad(w.usedOptions), flags: handOverChaseFlags(w.flags) }));
     const notes = this.world().flags['ligou_pro_irmao'] ? ['Anotações do Orelhão'] : [];
     this.inventory.set(['Revólver .38 raspado (6 balas)', ...notes]);
     this.appendLog('[ Três dias depois. Você é o irmão caçula. ]');

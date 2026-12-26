@@ -86,7 +86,7 @@ test('sem ajuda, a pessoa morre, e não dá para chamar de novo', () => {
     const { state, node } = call(atHouse([], [id]), id);
     const r = chooseOption(state, node, find(node, state, /Só segurar a mão/));
     assert.ok(r.state.world.flags[`${id}_morreu`]);
-    assert.deepEqual(buttons(AFTER, enterNode(r.state, AFTER)).map(o => o.nextId), ['cap2_start']);
+    assert.deepEqual(buttons(AFTER, enterNode(r.state, AFTER)).map(o => o.nextId), ['cap1_casa_dentro']);
   }
 });
 

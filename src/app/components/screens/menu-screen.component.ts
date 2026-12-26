@@ -24,9 +24,17 @@ import { SettingsDialogComponent } from './settings-dialog.component';
         </div>
 
         <div class="flex flex-col gap-4 w-72">
+          @if (progressPlace(); as place) {
+            <button type="button" (click)="resumeClick.emit()" class="group relative border-[3px] border-hud-bg bg-[#0d0f0c]/80 p-4 text-gray-300 font-bold uppercase tracking-widest hover:border-terminal-green hover:text-terminal-green hover:bg-[#161815] transition-all overflow-hidden">
+              <span class="relative z-10 block text-xl">Retomar</span>
+              <span class="relative z-10 block text-xs font-normal tracking-wider text-gray-400 group-hover:text-terminal-green/70 mt-1 normal-case">De onde você parou: {{ place }}</span>
+              <div class="absolute inset-0 bg-[#4ade80]/10 translate-y-full group-hover:translate-y-0 transition-transform"></div>
+            </button>
+          }
+
           @if (hasSave()) {
             <button type="button" (click)="continueClick.emit()" class="group relative border-[3px] border-hud-bg bg-[#0d0f0c]/80 p-4 text-gray-300 font-bold uppercase tracking-widest hover:border-terminal-green hover:text-terminal-green hover:bg-[#161815] transition-all overflow-hidden">
-              <span class="relative z-10 block text-xl">Continuar</span>
+              <span class="relative z-10 block text-xl">{{ progressPlace() ? 'Voltar ao orelhão' : 'Continuar' }}</span>
               @if (saveSummary(); as summary) {
                 <span class="relative z-10 block text-[10px] font-normal tracking-wider text-gray-500 group-hover:text-terminal-green/70 mt-1 normal-case">{{ summary }}</span>
               }
@@ -35,7 +43,7 @@ import { SettingsDialogComponent } from './settings-dialog.component';
           }
 
           <button type="button" (click)="startNewGame()" class="group relative border-[3px] border-hud-bg bg-[#0d0f0c]/80 p-4 text-xl text-gray-300 font-bold uppercase tracking-widest hover:border-terminal-green hover:text-terminal-green hover:bg-[#161815] transition-all overflow-hidden">
-            <span class="relative z-10">{{ hasSave() ? 'Novo jogo' : 'Jogar' }}</span>
+            <span class="relative z-10">{{ hasSave() || progressPlace() ? 'Novo jogo' : 'Jogar' }}</span>
             <div class="absolute inset-0 bg-[#4ade80]/10 translate-y-full group-hover:translate-y-0 transition-transform"></div>
           </button>
 
@@ -62,14 +70,18 @@ export class MenuScreenComponent {
   readonly saveSummary = input<string | null>(null);
   readonly hasSave = input(false);
 
+  /** Lugar da partida em andamento neste navegador (null = não há). */
+  readonly progressPlace = input<string | null>(null);
+
+  readonly resumeClick = output<void>();
   readonly continueClick = output<void>();
   readonly newGameClick = output<void>();
 
   readonly isSettingsOpen = signal(false);
 
   startNewGame() {
-    const ok = !this.hasSave() || confirm(
-      'Começar um jogo novo? O save atual só será substituído quando você salvar de novo no orelhão.',
+    const ok = !(this.hasSave() || this.progressPlace()) || confirm(
+      'Começar um jogo novo? A partida em andamento será perdida. O save do orelhão só muda quando você salvar de novo.',
     );
     if (ok) this.newGameClick.emit();
   }

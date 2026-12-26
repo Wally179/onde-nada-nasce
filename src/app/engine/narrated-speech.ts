@@ -9,7 +9,7 @@ export type NarratedLine = { speaker?: string; text: string };
 
 const PLAYER_LABEL = 'VOCE';
 /** Outros nomes que a narração usa para a mesma pessoa. */
-const EXTRA_LABELS: Record<string, string> = { DEBORA: 'mecanica', RENAN: 'muro', VENDEDOR: 'vendedor_posto' };
+const EXTRA_LABELS: Record<string, string> = { DEBORA: 'mecanica', RENAN: 'muro', VENDEDOR: 'vendedor_posto', MOTORISTA: 'motorista' };
 
 const plainLabel = (label: string) => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 

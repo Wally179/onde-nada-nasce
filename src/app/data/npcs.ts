@@ -3,7 +3,7 @@ import { npcProfiles } from './npcProfiles';
 /** NPCs de cena sem ficha completa: só o nome que aparece na tela. */
 const MINOR_NPC_NAMES: Record<string, string> = {
   passageiros: 'Passageiros',
-  carroceiro: 'Carroceiro',
+  motorista: 'Motorista',
 };
 
 /** Ids antigos que apontam para o mesmo personagem. */

@@ -37,6 +37,12 @@ for e in longe meio porta; do
   python3 -I $T/scenes/fuga.py $A/vila.png $TMP/fuga-$e --etapa $e
   cp $TMP/fuga-$e.webp $LOC/
 done
+# o caminho até a vila e a casa da tocha por dentro
+for c in onibus parada carroca casa-dentro; do
+  python3 -I $T/scenes/${c//-/_}.py $A/$c.png $TMP/$c
+  python3 -I $T/scenes/${c//-/_}.py $A/$c.png $TMP/$c-tenso --clima tenso
+  cp $TMP/$c.webp $TMP/$c-tenso.webp $LOC/
+done
 # abertura: a casa da tia-avó na beira do rio (fundo dos slides sobre a Maria)
 python3 -I $T/scenes/casa_do_rio.py art/cenas/antigravity/casa-do-rio.png $TMP/casa-do-rio --clima normal
 mkdir -p public/assets/cutscene && cp $TMP/casa-do-rio.webp public/assets/cutscene/
@@ -63,6 +69,12 @@ python3 -I $T/audio/ambiente.py $TMP/vila            --preset vila      --clima 
 python3 -I $T/audio/ambiente.py $TMP/vila-tenso      --preset vila      --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/delegacia       --preset delegacia --hora dia --clima normal
 python3 -I $T/audio/ambiente.py $TMP/delegacia-tenso --preset delegacia --hora dia --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/onibus-viagem       --preset onibus_viagem --hora dia --clima normal
+python3 -I $T/audio/ambiente.py $TMP/onibus-viagem-tenso --preset onibus_viagem --hora dia --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/parada              --preset parada  --hora dia --clima normal
+python3 -I $T/audio/ambiente.py $TMP/parada-tenso        --preset parada  --hora dia --clima tenso
+python3 -I $T/audio/ambiente.py $TMP/carroca             --preset carroca --clima normal
+python3 -I $T/audio/ambiente.py $TMP/carroca-tenso       --preset carroca --clima tenso
 python3 -I $T/audio/ambiente.py $TMP/menu      --preset menu     --clima tenso --seconds 48
 python3 -I $T/audio/ambiente.py $TMP/abertura  --preset abertura --clima tenso --seconds 48
 # camadas sem música que tocam por baixo da trilha (src/app/data/ambience-layers.ts)
