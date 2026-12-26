@@ -80,4 +80,3 @@ Abra [http://localhost:4200](http://localhost:4200) no navegador, crie uma conta
 - **Backend e banco:** no Render, *New > Blueprint* neste repositório. O `render.yaml` cria a API e o PostgreSQL, os dois no plano gratuito. A API dorme depois de 15 minutos sem uso e leva cerca de 1 minuto para acordar. **O banco gratuito expira 30 dias depois de criado**, e contas e saves vão junto.
 - **Frontend:** no Vercel, importe o repositório. O `vercel.json` já traz o build e repassa `/api` para o Render. Se a API ganhar outro endereço, troque o `destination` ali.
 - **Gemini:** o `render.yaml` não define `GEMINI_API_KEY`; sem ela, cada jogador põe a própria chave nas Opções.
-- **Rádio:** no site, a 97.3 toca `tools/deploy/radio-original.mp3`, e não o `radio.mp3` da pasta `public`.
