@@ -75,8 +75,9 @@ Abra [http://localhost:4200](http://localhost:4200) no navegador, crie uma conta
 - `/src/app`: Código do frontend em Angular (telas em `components`, regras do jogo em `engine`, história em `data`).
 - `/backend`: Código do servidor (rotas Express, conexão com banco de dados em `db.js`).
 
-## Publicar (Vercel + Render)
+## Publicar (Vercel + Render + Neon)
 
-- **Backend e banco:** no Render, *New > Blueprint* neste repositório. O `render.yaml` cria a API e o PostgreSQL, os dois no plano gratuito. A API dorme depois de 15 minutos sem uso e leva cerca de 1 minuto para acordar. **O banco gratuito expira 30 dias depois de criado**, e contas e saves vão junto.
+- **Banco:** PostgreSQL gratuito no Neon, que não expira (o do Render expira em 30 dias). Crie o projeto na região AWS US East 1 (N. Virginia) e copie a *connection string*.
+- **Backend:** no Render, *New > Blueprint* neste repositório. O `render.yaml` cria a API no plano gratuito e pede a `DATABASE_URL` (a do Neon). A API dorme depois de 15 minutos sem uso e leva cerca de 1 minuto para acordar.
 - **Frontend:** no Vercel, importe o repositório. O `vercel.json` já traz o build e repassa `/api` para o Render. Se a API ganhar outro endereço, troque o `destination` ali.
 - **Gemini:** o Render pede a `GEMINI_API_KEY` ao criar o Blueprint. Todos os jogadores usam essa chave, menos quem puser a própria nas Opções.

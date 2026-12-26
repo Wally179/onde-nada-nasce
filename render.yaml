@@ -1,4 +1,4 @@
-# API e banco do jogo no Render. O frontend fica no Vercel (vercel.json) e repassa /api para cá.
+# API do jogo no Render. O banco fica no Neon; o frontend, no Vercel (vercel.json) e repassa /api para cá.
 services:
   - type: web
     name: onde-nada-nasce-api
@@ -11,18 +11,10 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: onde-nada-nasce-db
-          property: connectionString
+        sync: false # endereço do banco no Neon; o Render pede o valor ao criar o Blueprint
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGIN
         value: https://onde-nada-nasce.vercel.app
       - key: GEMINI_API_KEY
         sync: false # o Render pede o valor ao criar o Blueprint; nunca vai para o git
-
-databases:
-  - name: onde-nada-nasce-db
-    plan: free # o Render apaga bancos gratuitos: expiram 30 dias depois de criados
-    region: virginia
-    ipAllowList: [] # só a API acessa o banco
