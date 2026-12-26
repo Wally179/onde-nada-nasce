@@ -33,12 +33,18 @@ export function needsReview(node: StoryNode, state: EngineState): boolean {
   return !node.chase && unlockedButtons(node, state).length > 1;
 }
 
+/** Opção que dá o que outra exige (olhar a janela libera a saída): sem ela, a outra ficaria trancada para sempre. */
+function unlocksAnother(node: StoryNode, option: StoryNode['options'][number]): boolean {
+  const gives = option.effects?.set ?? [];
+  return node.options.some(o => o !== option && [o.requires?.flag ?? []].flat().some(f => gives.includes(f)));
+}
+
 /** Tira e reescreve opções, sem nunca deixar o jogador sem um jeito de sair da cena. */
 function editOptions(state: EngineState, node: StoryNode, review: SceneReview): SceneEdits {
   const current = state.world.sceneEdits[node.id] ?? NO_EDITS;
   const buttons = unlockedButtons(node, state);
   const canLeave = buttons.some(o => !o.stay && !review.remove.includes(o.id));
-  const removed = buttons.filter(o => review.remove.includes(o.id) && (o.stay || canLeave)).map(o => o.id);
+  const removed = buttons.filter(o => review.remove.includes(o.id) && !unlocksAnother(node, o) && (o.stay || canLeave)).map(o => o.id);
   const texts = Object.fromEntries(buttons
     .filter(o => review.rewrite[o.id] && !removed.includes(o.id))
     .map(o => [o.id, review.rewrite[o.id]]));

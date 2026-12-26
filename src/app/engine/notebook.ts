@@ -2,17 +2,21 @@
 import { NOTEBOOK_ENTRIES, NOTEBOOK_GOALS, NotebookEntry } from '../data/notebook';
 import { EngineState, checkCondition } from './story-engine';
 
-export const notebookEntries = (state: EngineState): NotebookEntry[] =>
-  NOTEBOOK_ENTRIES.filter(e => checkCondition(e.when, state));
-
-/**
- * O objetivo é o da última etapa alcançada. O Caçula herda as cenas visitadas pelo irmão,
- * então para ele só contam as etapas de depois da delegacia.
- */
-export function currentGoal(state: EngineState): string {
+/** O Caçula herda as cenas visitadas pelo irmão: para ele só contam as de depois da delegacia. */
+function ownRoad(state: EngineState): EngineState {
   const { visited } = state.world;
   const start = visited.lastIndexOf('cap1_delegacia');
   const own = start < 0 ? visited : visited.slice(start);
-  const mine: EngineState = { ...state, world: { ...state.world, visited: own } };
+  return { ...state, world: { ...state.world, visited: own } };
+}
+
+export function notebookEntries(state: EngineState): NotebookEntry[] {
+  const mine = ownRoad(state);
+  return NOTEBOOK_ENTRIES.filter(e => checkCondition(e.when, mine));
+}
+
+/** O objetivo é o da última etapa alcançada. */
+export function currentGoal(state: EngineState): string {
+  const mine = ownRoad(state);
   return NOTEBOOK_GOALS.filter(g => checkCondition(g.when, mine)).at(-1)?.text ?? '';
 }

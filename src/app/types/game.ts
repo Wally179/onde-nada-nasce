@@ -88,6 +88,10 @@ export type GameState = {
   hasSeenIntroCutscene: boolean;
   hasCreatedCharacter: boolean;
   playerProfile: PlayerProfile | null;
+  /** Tentativas de ação livre que restam na cena. Só o andamento usa: voltar ao orelhão devolve todas. */
+  freeActionsLeft?: number;
+  /** De onde sai o próximo dado: recarregar no meio de uma rolagem não muda o número. */
+  diceSeed?: number;
 };
 
 export type StoryOption = {

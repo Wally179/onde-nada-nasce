@@ -2,7 +2,7 @@ import { canImprovise, foundHere } from '../../engine/found-items';
 import type { FoundItem } from '../../types/world';
 import { Component, inject, computed, signal, effect, untracked, output, DestroyRef, viewChild, afterNextRender } from '@angular/core';
 import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
-import { GameService } from '../../services/game.service';
+import { FREE_ACTION_ATTEMPTS, GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
 import { StatusHUDComponent } from '../hud/status-hud.component';
 import { NarrativePanelComponent } from '../narrative/narrative-panel.component';
@@ -56,8 +56,6 @@ const VOID_DISTURB_MS = 30000;
 const VOID_DISTURB_SANITY_COST = 5;
 // Abaixo desta sanidade o jogador vê as cenas sempre na versão sombria
 const VOID_LOW_SANITY = 30;
-// Tentativas de ação livre por cena
-const FREE_ACTION_ATTEMPTS = 3;
 // Quantas linhas recentes conferir antes de repetir a descrição da cena (ao carregar um save)
 const RECENT_LOG_WINDOW = 8;
 
@@ -410,7 +408,7 @@ export class GameScreenComponent {
   readonly maxFreeActions = computed(() => (this.currentNode()?.chase ? CHASE_FREE_ACTION_ATTEMPTS : FREE_ACTION_ATTEMPTS));
   readonly isProcessingFreeAction = signal(false);
   private destroyed = false;
-  readonly freeActionAttemptsRemaining = signal(FREE_ACTION_ATTEMPTS);
+  readonly freeActionAttemptsRemaining = this.game.freeActionsLeft;
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
   readonly isNotebookOpen = signal(false);
@@ -593,10 +591,10 @@ export class GameScreenComponent {
       for (const t of [this.voidTimer, this.crossfadeTimer, this.cardTimer, this.silenceTimer]) if (t) clearTimeout(t);
     });
 
-    // Guarda o andamento a cada mudança (com a mochila ou um mini game aberto, a escolha ainda não acabou)
+    // Guarda o andamento a cada mudança (com a mochila, um dado ou um mini game na tela, a escolha ainda não acabou)
     effect(onCleanup => {
       const state = this.game.getState();
-      if (this.hasTaskOpen()) return;
+      if (this.hasTaskOpen() || this.dice.current()) return;
       const timer = setTimeout(() => this.autosave.store(state), AUTOSAVE_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
     });
@@ -629,9 +627,11 @@ export class GameScreenComponent {
       untracked(() => {
         if (!node || node.id === this.describedNodeId) return;
         // Andar de um cômodo para o outro e voltar não devolve as tentativas
-        const cameBack = this.describedNodeId !== null && !!node.explore && this.game.world().visited.filter(id => id === node.id).length > 1;
+        const resumed = this.describedNodeId === null;
+        const cameBack = !resumed && !!node.explore && this.game.world().visited.filter(id => id === node.id).length > 1;
         this.describedNodeId = node.id;
-        if (!cameBack) this.freeActionAttemptsRemaining.set(this.maxFreeActions());
+        if (resumed) this.freeActionAttemptsRemaining.update(left => Math.min(left, this.maxFreeActions()));
+        else if (!cameBack) this.freeActionAttemptsRemaining.set(this.maxFreeActions());
         const desc = resolveDescription(node, this.game.engineState());
         const recent = this.game.narrativeLog().slice(-RECENT_LOG_WINDOW);
         if (!recent.includes(desc)) this.game.narrate(desc);

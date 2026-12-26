@@ -120,3 +120,12 @@ test('escrever o que um botão diz também vale, e o Mestre sabe quando muda de 
   const actions = sceneActions(terminal, stateWith(TRIO));
   assert.deepEqual(actions.map(a => [a.id, a.leaves]), [['A', false], ['B', false], ['C', false], ['E', true]]);
 });
+
+test('o Mestre não tira a opção que libera a saída', () => {
+  const house = nodes['cap1_casa_dentro'];
+  const start = stateWith(TRIO);
+  const { state } = applyReview(start, house, review({ remove: ['J'] }));
+  assert.ok(ids(house, state).includes('J'));
+  const exit = buttonOptions(house, choose(house, state, 'J')).find(v => v.option.id === 'Z');
+  assert.equal(exit?.locked, false);
+});

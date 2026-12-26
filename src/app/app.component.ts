@@ -91,6 +91,8 @@ export class AppComponent implements OnInit {
   readonly savedGame = signal<GameState | null>(null);
   private readonly sfx = inject(SfxService);
 
+  /** Lendo do servidor o que os personagens lembram: os outros botões do menu esperam. */
+  private isContinuing = false;
   readonly isInitializing = signal(true);
   readonly localScreen = signal<ScreenState>('login');
 
@@ -153,21 +155,25 @@ export class AppComponent implements OnInit {
 
   handleResume() {
     const progress = this.autosave.progress();
-    if (!progress) return;
+    if (!progress || this.isContinuing) return;
     this.game.loadState(progress);
     this.localScreen.set('game');
   }
 
   async handleContinue() {
+    if (this.isContinuing) return;
     const saved = this.savedGame();
     if (!saved) {
       this.handleNewGame();
       return;
     }
-    this.game.loadState(saved);
+    if (this.progressPlace() && !confirm('Voltar ao orelhão? O que você fez depois de salvar será perdido.')) return;
+    this.isContinuing = true;
+    this.game.loadState({ ...saved, freeActionsLeft: undefined, diceSeed: undefined });
     // De outra partida, o servidor só guarda lembranças que este save não viveu
     if (this.autosave.isOtherGame()) await this.memorySync.clear();
     else await this.memorySync.pull();
+    this.isContinuing = false;
     this.autosave.markOtherGame(false);
     if (!this.game.hasCreatedCharacter()) this.localScreen.set('character-creation');
     else if (!this.game.hasSeenIntroCutscene()) this.localScreen.set('intro');
@@ -175,6 +181,7 @@ export class AppComponent implements OnInit {
   }
 
   handleNewGame() {
+    if (this.isContinuing) return;
     // o save do servidor só é trocado quando o jogador salvar de novo no orelhão
     this.game.resetToInitialState();
     void this.memorySync.clear();

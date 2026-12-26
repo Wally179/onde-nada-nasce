@@ -71,11 +71,13 @@ function healCompanion(state: EngineState, id: string, effects: Effects): Engine
   return effects.stamina ? changeStamina(next, id, effects.stamina) : next;
 }
 
+const COMPANION_ARTICLE: Record<string, string> = { muro: 'O ', mecanica: 'A ' };
+
 /** Dar o item a quem viaja junto. Quem está morrendo precisa do socorro da cena, não da mochila. */
 export function giveItem(state: EngineState, name: string, id: string): { state: EngineState; text: string } | null {
   const use = itemDefFor(name, state.world.foundItems[name]).use;
   if (!use || !state.inventory.includes(name) || !state.world.party.includes(id) || isDying(state.world, id)) return null;
-  const who = npcProfiles[id]?.codinome ?? id;
+  const who = (COMPANION_ARTICLE[id] ?? '') + (npcProfiles[id]?.codinome ?? id);
   const harm = state.world.companionHarm[id];
   const helps = !!harm && ((use.effects.hp && harm.hp) || (use.effects.sanity && harm.sanity) || (use.effects.stamina! > 0 && harm.stamina));
   if (!helps) return { state, text: `${who} não precisa disso agora. Melhor guardar.` };

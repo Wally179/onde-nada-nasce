@@ -62,6 +62,17 @@ function tierOf(die: number, blanks: number, total: number, dc: number): RollTie
   return total >= dc - PRICE_MARGIN ? 'preco' : 'falha';
 }
 
+const SEED_MODULUS = 2147483647;
+const SEED_STEP = 48271;
+
+export const randomSeed = (): number => 1 + Math.floor(Math.random() * (SEED_MODULUS - 1));
+
+/** Sorteio repetível: a mesma semente dá o mesmo dado, e devolve a semente do dado seguinte. */
+export function rollFromSeed(seed: number): { die: number; seed: number } {
+  const next = (seed * SEED_STEP) % SEED_MODULUS;
+  return { die: rollDie(() => next / SEED_MODULUS), seed: next };
+}
+
 export function rollDie(random: () => number = Math.random): number {
   return 1 + Math.floor(random() * DICE_FACES);
 }

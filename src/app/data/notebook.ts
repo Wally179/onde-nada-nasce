@@ -14,7 +14,7 @@ export const NOTEBOOK_ENTRIES: NotebookEntry[] = [
   { when: { flag: 'nair_contou_do_irmao' }, who: 'Dona Nair', where: 'no ônibus', text: 'Meu irmão foi lá ver. Achou.' },
   { when: { flag: 'escutou_a_porta' }, who: 'Um papel colado', where: 'numa porta da lanchonete', text: 'Não tem nada aqui.' },
   { when: { flag: 'motorista_confessou' }, who: 'O motorista', where: 'na parada', text: 'É que lá não tem nada, sabe? Nada!' },
-  { when: { flag: 'vendedor_se_perdeu' }, who: 'O vendedor', where: 'no posto', text: 'Tem nada lá. Tem nada lá.' },
+  { when: { flag: 'vendedor_se_perdeu', visited: 'cap1_posto_gasolina' }, who: 'O vendedor', where: 'no posto', text: 'Tem nada lá. Tem nada lá.' },
   { when: { flag: 'carroceiro_falou_da_tia' }, who: 'O carroceiro', where: 'na carroça', text: 'Nada segura ela lá.' },
   { when: { flag: 'cavalo_tem_medo_de_nada' }, who: 'O carroceiro', where: 'sobre o cavalo', text: 'Tem medo de nada.' },
   { when: { flag: 'carroceiro_trouxe_nada' }, who: 'O carroceiro', where: 'na carroça', text: 'Trouxe nada. Pesou.' },

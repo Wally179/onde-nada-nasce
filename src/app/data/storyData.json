@@ -6416,7 +6416,7 @@
                 "result": "Ela pega a sua mão por cima do corredor. A dela é leve e muito fria.\n\nDONA NAIR: 'Meu irmão pensou igual. Foi lá ver. Achou.' Ela diz tudo isso sorrindo, e demora mais do que devia para soltar."
               },
               "falha": {
-                "result": "DONA NAIR: 'Ué. Por isso mesmo.' Ela ri como se a piada fosse sua e estende o pote de bolinhos. O pote está vazio. Ela não recolhe a mão."
+                "result": "DONA NAIR: 'Ué. Por isso mesmo.' Ela ri como se a piada fosse sua e estende o pote de bolinhos. O pote já esteve mais cheio. Ela não recolhe a mão."
               },
               "apagado": {
                 "effects": {
@@ -6741,7 +6741,7 @@
               "result": "O motor pega na primeira. O motorista não parece contente com isso. Depois de Botucatu a linha continua, quase sem ninguém, parando em cada porteira para gente que não está esperando."
             },
             {
-              "result": "Passa das duas quando o motor volta a pegar, sem que ninguém tenha encostado nele. Depois de Botucatu a linha continua, quase sem ninguém, parando em cada porteira para gente que não está esperando."
+              "result": "Passa das duas quando o motor volta a pegar, sem que ninguém tenha consertado nada. Depois de Botucatu a linha continua, quase sem ninguém, parando em cada porteira para gente que não está esperando."
             }
           ]
         }

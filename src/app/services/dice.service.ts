@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { GameService } from './game.service';
 import type { CheckResult, CheckRoll } from '../engine/option-check';
-import { REROLL_STAMINA, RollResult, STAT_LABELS, TIER_LABELS, canReroll, judge, rollDie } from '../engine/dice';
+import { REROLL_STAMINA, RollResult, STAT_LABELS, TIER_LABELS, canReroll, judge } from '../engine/dice';
 import { Helper, betterResult, helpersFor } from '../engine/dice-help';
 import { staminaOf } from '../engine/stamina';
 import { npcName } from '../data/npcs';
@@ -48,7 +48,7 @@ export class DiceService {
     if (this.current()) return Promise.reject(new Error('Já há um dado rolando.'));
     return new Promise(resolve => {
       this.resolve = resolve;
-      const result = judge(rollDie(), check);
+      const result = judge(this.game.nextDie(), check);
       this.current.set({ title, check, result, thrown: result, unavailable, throwId: ++this.throws });
     });
   }
@@ -70,7 +70,7 @@ export class DiceService {
     const helper = this.helpers().find(h => h.id === id && !h.tired);
     if (!roll || !helper) return;
     this.game.drainStamina(REROLL_STAMINA, id);
-    const thrown = judge(rollDie(), helper.check);
+    const thrown = judge(this.game.nextDie(), helper.check);
     this.current.set({ ...roll, thrown, result: betterResult(roll.result, thrown), unavailable: [...roll.unavailable, id], throwId: ++this.throws });
   }
 
@@ -79,7 +79,7 @@ export class DiceService {
     const roll = this.current();
     if (!roll || !this.canReroll()) return;
     this.game.drainStamina(REROLL_STAMINA, roll.check.who);
-    const result = judge(rollDie(), roll.check);
+    const result = judge(this.game.nextDie(), roll.check);
     this.current.set({ ...roll, result, thrown: result, throwId: ++this.throws });
   }
 

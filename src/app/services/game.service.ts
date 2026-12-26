@@ -5,7 +5,7 @@ import {
 import {
   ChoiceResult, EngineState, OptionSource, Verdict, applyEffects, chaseAfterFreeAction, chooseOption, createWorld, enterNode, moveGuests, refuseCall, normalizeWorld,
 } from '../engine/story-engine';
-import type { RollTier } from '../engine/dice';
+import { randomSeed, rollFromSeed, type RollTier } from '../engine/dice';
 import { PLAYER_ATTRIBUTES, withCurrentAttributes } from '../engine/attributes';
 import { forgetRoad, handOverChaseFlags } from '../engine/chase';
 import { nextScene } from '../engine/chase-events';
@@ -23,6 +23,8 @@ import { changeStamina } from '../engine/stamina';
 import { PARTY_HP_BONUS, getNode, storyNodes } from '../data/story';
 
 const BASE_MAX_HP = 20;
+/** Tentativas de ação livre ao chegar numa cena. */
+export const FREE_ACTION_ATTEMPTS = 3;
 /** Quantas linhas da narrativa vão no save (o suficiente para lembrar onde você estava). */
 const SAVED_LOG_LINES = 60;
 
@@ -71,6 +73,9 @@ export class GameService {
   readonly hasCreatedCharacter = signal<boolean>(initialState.hasCreatedCharacter);
   readonly playerProfile = signal<PlayerProfile | null>(initialState.playerProfile);
 
+  readonly freeActionsLeft = signal(FREE_ACTION_ATTEMPTS);
+  private readonly diceSeed = signal(randomSeed());
+
   // --- Computed ---
   readonly party = computed(() => this.world().party);
   readonly hpPercent = computed(() => (this.stats().hp / this.stats().maxHp) * 100);
@@ -103,6 +108,13 @@ export class GameService {
         hp: next.stats.hp <= 0 ? 0 : Math.min(next.stats.hp + gained, maxHp),
       };
     });
+  }
+
+  /** O próximo d20 desta partida. */
+  nextDie(): number {
+    const { die, seed } = rollFromSeed(this.diceSeed());
+    this.diceSeed.set(seed);
+    return die;
   }
 
   /** Escolhe uma opção da cena atual e devolve o que deve ser narrado e para onde ir. */
@@ -194,6 +206,8 @@ export class GameService {
     this.hasSeenIntroCutscene.set(initialState.hasSeenIntroCutscene);
     this.hasCreatedCharacter.set(initialState.hasCreatedCharacter);
     this.playerProfile.set(initialState.playerProfile);
+    this.freeActionsLeft.set(FREE_ACTION_ATTEMPTS);
+    this.diceSeed.set(randomSeed());
   }
 
   updateStats(updates: Partial<PlayerStats>): void {
@@ -341,6 +355,8 @@ export class GameService {
       hasSeenIntroCutscene: this.hasSeenIntroCutscene(),
       hasCreatedCharacter: this.hasCreatedCharacter(),
       playerProfile: this.playerProfile(),
+      freeActionsLeft: this.freeActionsLeft(),
+      diceSeed: this.diceSeed(),
     };
   }
 
@@ -363,5 +379,7 @@ export class GameService {
     this.hasSeenIntroCutscene.set(state.hasSeenIntroCutscene);
     this.hasCreatedCharacter.set(state.hasCreatedCharacter);
     this.playerProfile.set(state.playerProfile);
+    this.freeActionsLeft.set(state.freeActionsLeft ?? FREE_ACTION_ATTEMPTS);
+    this.diceSeed.set(state.diceSeed ?? randomSeed());
   }
 }

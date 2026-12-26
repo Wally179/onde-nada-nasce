@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REROLL_STAMINA, RollRequest, blankFaces, canReroll, judge, riskLabel, rollDie } from './dice';
+import { REROLL_STAMINA, RollRequest, blankFaces, canReroll, judge, randomSeed, riskLabel, rollDie, rollFromSeed } from './dice';
 
 const request = (over: Partial<RollRequest> = {}): RollRequest => ({ stat: 'agility', bonus: 3, dc: 12, sanity: 100, ...over });
 
@@ -42,4 +42,15 @@ test('o dado vai de 1 a 20', () => {
 
 test('a dificuldade vira palavra', () => {
   assert.deepEqual([12, 16, 20].map(riskLabel), ['arriscado', 'difícil', 'desesperador']);
+});
+
+test('a mesma semente dá o mesmo dado, e a sequência cobre as vinte faces', () => {
+  assert.deepEqual(rollFromSeed(1994), rollFromSeed(1994));
+  const faces = new Set<number>();
+  for (let i = 0, seed = randomSeed(); i < 2000; i++) {
+    const roll = rollFromSeed(seed);
+    faces.add(roll.die);
+    seed = roll.seed;
+  }
+  assert.equal(faces.size, 20);
 });
