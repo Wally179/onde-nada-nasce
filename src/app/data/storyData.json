@@ -2407,7 +2407,8 @@
           "id": "D",
           "text": "Agarrar a mão da Mecânica e correr.",
           "requires": {
-            "inParty": "mecanica"
+            "inParty": "mecanica",
+            "notFlag": "mecanica_deu_a_mao_na_carroca"
           },
           "nextId": "cap1_fuga_mochila",
           "effects": {
@@ -2424,6 +2425,29 @@
             }
           },
           "result": "Ela não faz piada. Só entrelaça os dedos nos seus e corre."
+        },
+        {
+          "id": "F",
+          "text": "Correr sem soltar a mão da Mecânica.",
+          "requires": {
+            "inParty": "mecanica",
+            "flag": "mecanica_deu_a_mao_na_carroca"
+          },
+          "nextId": "cap1_fuga_mochila",
+          "effects": {
+            "set": [
+              "segurou_a_mao_da_mecanica"
+            ],
+            "sanity": 5,
+            "stamina": -10,
+            "chase": -1,
+            "rel": {
+              "mecanica": {
+                "afeto": 5
+              }
+            }
+          },
+          "result": "Ela não faz piada. Só aperta os dedos nos seus e corre."
         },
         {
           "id": "B",

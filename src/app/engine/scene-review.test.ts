@@ -108,6 +108,19 @@ test('a mão que a Mecânica lembra é a dela, não a do Muro', () => {
   assert.doesNotMatch(call('segurou_a_mao_do_muro'), /A mão dela/);
 });
 
+test('quem desce da carroça de mãos dadas com a Mecânica não precisa pegar a mão dela de novo', () => {
+  const descida = nodes['cap1_a_descida'];
+  const held = choose(nodes['cap1_carroca'], stateWith(TRIO), 'D');
+  assert.match(resolveDescription(descida, held), /mão da Mecânica já estava na sua/);
+  const options = buttonOptions(descida, held).map(v => v.option.text);
+  assert.ok(options.includes('Correr sem soltar a mão da Mecânica.'));
+  assert.ok(!options.includes('Agarrar a mão da Mecânica e correr.'));
+  assert.ok(options.includes('Agarrar a mão do Muro e correr.'));
+  assert.ok(choose(descida, held, 'F').world.flags['segurou_a_mao_da_mecanica']);
+  assert.ok(ids(descida, stateWith(TRIO)).includes('D') && !ids(descida, stateWith(TRIO)).includes('F'));
+  assert.ok(!ids(descida, stateWith(['muro'], ['mecanica_deu_a_mao_na_carroca'])).includes('F'));
+});
+
 test('o vendedor que já se perdeu não recebe ninguém sorrindo', () => {
   for (const party of [[], TRIO]) {
     const lost = stateWith(party, ['vendedor_se_perdeu']);
