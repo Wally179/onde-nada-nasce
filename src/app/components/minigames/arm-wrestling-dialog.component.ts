@@ -32,8 +32,8 @@ const END_SOUND_MS = 420;
           <div class="react" [class.strain]="straining()" [class.winning]="lead() === 'muro'" [class.losing]="lead() === 'voce'">
             <app-face who="muro" [mood]="mood()" class="w-full h-full" />
           </div>
-          <span class="arm-name left-2">Muro ganha</span>
-          <span class="arm-name right-2">Você ganha</span>
+          <span class="arm-name left-2">Você ganha</span>
+          <span class="arm-name right-2">Muro ganha</span>
         </div>
 
         <div class="relative mt-3 h-9 bg-[#0d0f0c] border border-[#495845] overflow-hidden" aria-hidden="true">
