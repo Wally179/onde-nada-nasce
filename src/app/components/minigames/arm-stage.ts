@@ -1,7 +1,7 @@
 import type { PushQuality } from '../../engine/arm-wrestling';
 import { Particle, STAGE_H, STAGE_W, drawParticles, isReady, loadArt, prefersReducedMotion, stepParticles } from './pixel-stage';
 
-/** A folha dos braços: 21 posições, da mão do jogador na mesa (0) à do Muro na mesa (20). */
+/** A folha dos braços: 21 posições, das mãos deitadas à esquerda (0, o jogador ganha) às deitadas à direita (20, o Muro ganha). */
 const FRAMES = 21;
 const PER_ROW = 7;
 const TABLE_Y = 155;
@@ -27,6 +27,7 @@ export class ArmStage {
   private readonly room = loadArt('sala-fundo');
   private readonly table = loadArt('mesinha');
   private readonly calm = prefersReducedMotion();
+  /** Inclinação no desenho: -1 = mãos à esquerda, 1 = à direita. É o contrário do `lean` do jogo. */
   private lean = 0;
   private kick = 0;
   private shake = 0;
@@ -42,7 +43,7 @@ export class ArmStage {
   /** A mão bateu na mesa. */
   slam(winnerIsPlayer: boolean): void {
     this.shake = this.calm ? 0 : SHAKE_FRAMES;
-    this.burst({ x: gripAt(winnerIsPlayer ? 1 : -1).x, y: TABLE_Y + 8 }, 22, DUST_COLORS, 2.4);
+    this.burst({ x: gripAt(winnerIsPlayer ? -1 : 1).x, y: TABLE_Y + 8 }, 22, DUST_COLORS, 2.4);
   }
 
   drawRoom(ctx: CanvasRenderingContext2D): void {
@@ -57,7 +58,7 @@ export class ArmStage {
   drawFront(ctx: CanvasRenderingContext2D, target: number, straining: boolean): void {
     this.tick++;
     this.kick *= 0.86;
-    this.lean += (Math.min(1, Math.max(-1, target + this.kick)) - this.lean) * 0.35;
+    this.lean += (Math.min(1, Math.max(-1, -(target + this.kick))) - this.lean) * 0.35;
     ctx.clearRect(0, 0, STAGE_W, STAGE_H);
     if (!isReady(this.arms) || !isReady(this.table)) return;
     const jolt = this.shake > 0 ? (this.shake-- % 2 ? 2 : -1) : 0;

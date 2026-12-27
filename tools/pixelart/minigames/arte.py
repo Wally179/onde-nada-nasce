@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 BASE, SAIDA = "art/minigames/", "public/assets/minigames/"
 LARGURA, ALTURA = 336, 189
-QUADROS, QUADRO_W, QUADRO_H = 21, LARGURA, ALTURA          # queda de braço: do Muro ganhando ao jogador ganhando
+QUADROS, QUADRO_W, QUADRO_H = 21, LARGURA, ALTURA          # queda de braço: do jogador ganhando (esquerda) ao Muro ganhando
 
 
 def salva(im, nome):
@@ -43,8 +43,18 @@ def fecha_vaos(img, maximo=9):
 
 
 def bracos():
-    """Os dois antebraços presos nos cotovelos, com as mãos indo de um lado ao outro (esqueleto simples, pixel a pixel)."""
+    """Folha de 7 x 3, a mesma pegada do começo ao fim: 0 = o jogador ganha, 10 = mãos no alto, 20 = o Muro ganha."""
     src = np.asarray(Image.open(BASE + "mini-bracos.png").convert("RGB")).astype(float)          # o jogador à esquerda, o Muro à direita
+    folha, paleta = folha_bracos(src)
+    perdendo, _ = folha_bracos(src, muro_perde=True, paleta=paleta)                    # as mesmas cores, para a manga não mudar de tom no meio
+    for k in range(QUADROS // 2):
+        x, y = (k % 7) * QUADRO_W, (k // 7) * QUADRO_H
+        folha.paste(perdendo.crop((x, y, x + QUADRO_W, y + QUADRO_H)), (x, y))
+    salva(folha, "bracos")
+
+
+def folha_bracos(src, muro_perde=False, paleta=None):
+    """Os dois antebraços presos nos cotovelos, com as mãos indo de um lado ao outro (esqueleto simples, pixel a pixel)."""
     r, g, b = src[..., 0], src[..., 1], src[..., 2]
     solido = ~((g > 110) & (g > r * 1.25) & (g > b * 1.5))
     coluna = np.indices(solido.shape)[1]
@@ -60,16 +70,21 @@ def bracos():
     e = cotovelos[lado]
     eixo = mao - e
     along = np.clip(((p - e) * eixo).sum(1) / (eixo ** 2).sum(1), 0, 1.4)
-    w_mao = np.clip((along - 0.62) / 0.22, 0, 1); w_mao = w_mao * w_mao * (3 - 2 * w_mao)
+    w_mao = np.clip((along - (0.46 if muro_perde else 0.62)) / (0.4 if muro_perde else 0.22), 0, 1); w_mao = w_mao * w_mao * (3 - 2 * w_mao)
     fora = np.where(lado == 0, e[:, 0] - p[:, 0], p[:, 0] - e[:, 0])                    # manga e ombro, além do cotovelo
     preso = np.clip((fora + 8) / 70, 0, 1)
+    jeans = (lado == 0) & ((cor[:, 2] > cor[:, 0] - 6) | (p[:, 0] < 420))
+    if muro_perde:                                                                     # a manga fica parada, o antebraço gira inteiro e o braço do Muro abre numa curva só
+        preso[lado == 0] = jeans[lado == 0]
+        curva = np.clip((fora + 90) / 210, 0, 1)
+        preso = np.where(lado == 1, curva * curva * (3 - 2 * curva), preso)
     escala = 1 / 4
     quadros = []
     for k in range(QUADROS):
-        lean = -1 + 2 * k / (QUADROS - 1)                                              # 1 = jogador ganha: mãos para a direita
+        lean = -1 + 2 * k / (QUADROS - 1)                                              # -1 = jogador ganha, 1 = Muro ganha
         a = lean * np.radians(74)
         alvo = np.array([mao[0] + 313 * np.sin(a) / np.sin(np.radians(74)), 668 - 430 * np.cos(a)])
-        giro = a * 0.9
+        giro = a * (0.75 if muro_perde else 0.9)                                       # a mão do jogador dobra menos, para não quebrar o pulso
         R = np.array([[np.cos(giro), -np.sin(giro)], [np.sin(giro), np.cos(giro)]])
         pos_mao = (p - mao) @ R.T + alvo
         novo = alvo - e
@@ -87,8 +102,11 @@ def bracos():
         # as mãos ficam na frente do antebraço quando se cruzam
         frente = w_mao > 0.5
         img = np.zeros((QUADRO_H, QUADRO_W, 4))
-        for camada in (~frente, frente):
-            m = ok & camada
+        camadas = (ok & ~frente, ok & frente)
+        if muro_perde:                                                                 # de trás para a frente: Muro, antebraço do jogador, mãos e, por cima de tudo, a manga
+            pele = (lado == 0) & ~jeans & ~((pos[:, 0] < 424) & (pos[:, 1] > 684))       # nada de pele sobrando embaixo do punho
+            camadas = (ok & (lado == 1) & ~frente, ok & pele & ~frente, ok & frente & ~jeans, ok & jeans)
+        for m in camadas:
             soma = np.zeros((QUADRO_H, QUADRO_W, 3)); n = np.zeros((QUADRO_H, QUADRO_W))
             np.add.at(soma, (yi[m], xi[m]), cor[m]); np.add.at(n, (yi[m], xi[m]), 1)
             cheio = n >= 5
@@ -99,15 +117,17 @@ def bracos():
             cheios = sum(tem)
             furo = (img[..., 3] == 0) & ((tem[0] & tem[1]) | (tem[2] & tem[3]))
             img[furo] = (sum(viz)[furo] / cheios[furo][:, None]); img[furo, 3] = 255
-        img = fecha_vaos(img)
+        if not muro_perde:
+            img = fecha_vaos(img)
         quadros.append(Image.fromarray(img.astype("uint8"), "RGBA"))
     folha = Image.new("RGBA", (QUADRO_W * 7, QUADRO_H * 3))
     for k, q in enumerate(quadros):
         folha.paste(q, ((k % 7) * QUADRO_W, (k // 7) * QUADRO_H))
     alfa = folha.getchannel("A")
-    rgb = folha.convert("RGB").quantize(48, dither=Image.Dither.NONE).convert("RGB")
+    indexada = folha.convert("RGB").quantize(48, palette=paleta, dither=Image.Dither.NONE)
+    rgb = indexada.convert("RGB")
     rgb.putalpha(alfa)
-    salva(rgb, "bracos")
+    return rgb, indexada
 
 
 def sala():
