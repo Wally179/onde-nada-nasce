@@ -10,6 +10,12 @@ Funciona no computador e no celular. O servidor dorme quando ninguém está joga
 
 ![Terminal Rodoviário Tietê no jogo, com a cena animada à esquerda, o texto e as escolhas no centro e os personagens à direita](docs/readme/rodoviaria.jpg)
 
+## Trailer
+
+[![Trechos do trailer: a carta da tia-avó, o vendedor do posto, a rua sumindo em blocos e o d20 perdendo o número](docs/readme/trailer.gif)](https://cdn.jsdelivr.net/gh/Wally179/onde-nada-nasce@fc3b82f9485033944299d93fb1d341314dbe93a8/docs/readme/trailer.mp4)
+
+**[▶ Assistir ao trailer com som](https://cdn.jsdelivr.net/gh/Wally179/onde-nada-nasce@fc3b82f9485033944299d93fb1d341314dbe93a8/docs/readme/trailer.mp4)** (32 segundos)
+
 ## A história
 
 Você estuda História na USP e mora numa república no Butantã. Uma noite chega uma carta de Maria, a tia-avó que ninguém mais visitava, chamando você para uma vila no interior de São Paulo. Quem mora no caminho garante que não há nada lá.
