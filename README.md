@@ -12,9 +12,9 @@ Funciona no computador e no celular. O servidor dorme quando ninguém está joga
 
 ## Trailer
 
-[![Trechos do trailer: a carta da tia-avó, o vendedor do posto, a rua sumindo em blocos e o d20 perdendo o número](docs/readme/trailer.gif)](docs/readme/trailer.mp4)
+[![Trechos do trailer: a carta da tia-avó, o vendedor do posto, a rua sumindo em blocos e o d20 perdendo o número](docs/readme/trailer.gif)](https://cdn.jsdelivr.net/gh/Wally179/onde-nada-nasce@fc3b82f9485033944299d93fb1d341314dbe93a8/docs/readme/trailer.mp4)
 
-**[▶ Assistir ao trailer com som](docs/readme/trailer.mp4)** (32 segundos)
+**[▶ Assistir ao trailer com som](https://cdn.jsdelivr.net/gh/Wally179/onde-nada-nasce@fc3b82f9485033944299d93fb1d341314dbe93a8/docs/readme/trailer.mp4)** (32 segundos)
 
 ## A história
 
