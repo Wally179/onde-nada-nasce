@@ -86,7 +86,7 @@ export class CutsceneSlideRendererComponent implements OnDestroy {
 
   /** Narração numa coluna central de leitura confortável; a carta usa o próprio papel. */
   columnClass() {
-    return this.isLetter() ? 'px-4' : 'px-8 mx-auto max-w-[72ch] text-base md:text-xl leading-relaxed text-gray-200';
+    return this.isLetter() ? 'px-4' : 'px-5 md:px-8 mx-auto max-w-[72ch] text-lg md:text-xl leading-relaxed text-gray-200';
   }
 
   private isLetter() {

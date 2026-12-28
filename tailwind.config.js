@@ -21,5 +21,13 @@ module.exports = {
       }
     },
   },
-  plugins: [],
+  plugins: [
+    // Celular deitado (tela baixa) e celular em pé, onde o tamanho por largura (sm, md, lg) não basta.
+    // O `html` dá precedência sobre as variantes de largura.
+    ({ addVariant }) => {
+      addVariant('deitado', '@media (max-width: 1023.98px) and (max-height: 500px) and (orientation: landscape) { html & }');
+      addVariant('tablet-em-pe', '@media (min-width: 768px) and (max-width: 1023.98px) and (orientation: portrait) { html & }');
+      addVariant('retrato', '@media (max-width: 767.98px) and (orientation: portrait) { html & }');
+    },
+  ],
 }

@@ -16,11 +16,11 @@ import { GameService } from '../../services/game.service';
       <!-- Vignette intensa -->
       <div class="absolute inset-0 shadow-[0_0_200px_rgba(255,0,0,0.2)_inset] pointer-events-none"></div>
 
-      <div class="z-10 max-w-md w-full death-text">
-        <h1 class="text-6xl md:text-8xl font-bold text-terminal-red mb-6 tracking-widest animate-pulse opacity-80" style="font-family: serif;">
+      <div class="z-10 max-w-md w-full max-h-full overflow-y-auto py-4 death-text">
+        <h1 class="text-[clamp(2.5rem,min(15vw,16vh),3.75rem)] leading-none lg:text-8xl font-bold text-terminal-red mb-4 lg:mb-6 tracking-wide lg:tracking-widest animate-pulse opacity-80" style="font-family: serif;">
           O VAZIO
         </h1>
-        <p class="text-gray-400 font-mono text-sm md:text-base mb-12 uppercase tracking-wide">
+        <p class="text-gray-400 font-mono text-sm md:text-base mb-6 lg:mb-12 uppercase tracking-wide">
           Sua mente cedeu à escuridão.
         </p>
 

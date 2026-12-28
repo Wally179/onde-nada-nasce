@@ -33,18 +33,18 @@ const ANSWER_MOMENTS = { corre: 'corre', aceita: 'aceita', aumenta: 'seis' } as 
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
       @if (state(); as s) {
       <div #dialog tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="truco-title"
-           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-2xl max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-4 lg:p-5">
-        <div class="flex items-baseline justify-between gap-3">
-          <h2 id="truco-title" class="whitespace-nowrap text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ Truco ]</h2>
+           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-2xl max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-3 sm:p-4 lg:p-5 deitado:max-w-none deitado:p-2 deitado:grid deitado:grid-cols-[1.1fr_1fr] deitado:gap-x-3 deitado:content-start">
+        <div class="flex items-baseline justify-between gap-3 deitado:col-start-1 deitado:row-start-1">
+          <h2 id="truco-title" class="deitado:sr-only whitespace-nowrap text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ Truco ]</h2>
           <span class="text-xs text-gray-400">Quem fizer {{ target }} leva. Esta mão vale <strong class="text-[#f3e3b0]">{{ s.stake }}</strong>.</span>
         </div>
 
         <!-- Os outros: placar, cartas de costas e o jeito de cada um -->
-        <div class="mt-3 flex flex-col gap-2">
+        <div class="mt-3 deitado:mt-1 flex flex-col gap-2 max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(125px,1fr))] deitado:grid deitado:grid-cols-2 deitado:col-start-1 deitado:row-start-2">
           @for (npc of npcs(); track npc) {
-            <div class="flex max-sm:flex-wrap items-center gap-x-3 gap-y-1 border p-2 transition-colors" [class]="waitingFor() === npc ? 'border-[#c9a45c]' : 'border-[#2b3028]'"
+            <div class="flex max-sm:flex-wrap deitado:flex-wrap content-start items-center gap-x-3 gap-y-1 border p-2 max-lg:p-1.5 transition-colors" [class]="waitingFor() === npc ? 'border-[#c9a45c]' : 'border-[#2b3028]'"
                  [class.opacity-50]="s.folded.includes(npc)">
-              <app-face [who]="npc" [mood]="moodOf(s, npc)" class="w-14 h-14 shrink-0 bg-[#0d0f0c]" />
+              <app-face [who]="npc" [mood]="moodOf(s, npc)" class="w-14 h-14 max-sm:w-11 max-sm:h-11 deitado:w-9 deitado:h-9 shrink-0 bg-[#0d0f0c]" />
               <div class="w-[4.75rem] shrink-0">
                 <p class="text-xs uppercase" [class.text-[#c9a45c]]="waitingFor() === npc">{{ name(npc) }}</p>
                 <p class="beans" role="img" [attr.aria-label]="s.score[npc] + ' pontos'">
@@ -54,13 +54,13 @@ const ANSWER_MOMENTS = { corre: 'corre', aceita: 'aceita', aumenta: 'seis' } as 
               <div class="flex gap-1 shrink-0 min-w-[98px] min-h-[42px]" [attr.data-seat]="npc" [attr.aria-label]="s.hands[npc].length + ' cartas na mão'">
                 @for (c of s.hands[npc]; track c.rank + c.suit) { <app-playing-card data-deal [card]="c" [hidden]="true" /> }
               </div>
-              <p class="text-xs text-gray-400 leading-snug max-sm:basis-full">{{ s.folded.includes(npc) ? 'Correu.' : tells()[npc] }}</p>
+              <p class="text-xs text-gray-400 leading-snug max-sm:basis-full deitado:basis-full max-sm:leading-tight deitado:leading-tight">{{ s.folded.includes(npc) ? 'Correu.' : tells()[npc] }}</p>
             </div>
           }
         </div>
 
         <!-- Mesa -->
-        <div class="felt relative mt-3 border-2 border-[#5a4632] p-3 flex items-start gap-3 min-h-[168px]" [class.shaken]="shout()">
+        <div class="felt relative mt-3 border-2 border-[#5a4632] p-3 flex items-start gap-3 min-h-[168px] max-sm:min-h-[124px] max-sm:p-2 deitado:min-h-0 deitado:mt-0 deitado:col-start-2 deitado:row-start-1 deitado:row-span-2" [class.shaken]="shout()">
           <div class="text-center text-[11px] text-[#f3e3b0]">
             <div data-deck><app-playing-card data-deal [card]="s.vira" /></div>
             <p class="tag">Virada</p>
@@ -82,20 +82,20 @@ const ANSWER_MOMENTS = { corre: 'corre', aceita: 'aceita', aumenta: 'seis' } as 
           @for (word of shout() ? [shout()] : []; track word) { <p class="shout" aria-hidden="true">{{ word }}</p> }
         </div>
 
-        <div class="mt-2 min-h-[3rem] text-sm leading-relaxed" aria-live="polite">
+        <div class="mt-2 min-h-[3rem] deitado:mt-1 deitado:col-start-1 deitado:row-start-3 text-sm leading-relaxed" aria-live="polite">
           @if (speech(); as talk) { <p class="text-white">{{ name(talk.who).toUpperCase() }}: '{{ talk.text }}'</p> }
           <p class="text-gray-400">{{ status() }}</p>
         </div>
 
         <!-- Sua mão -->
-        <div class="mt-2 flex items-end gap-4">
+        <div class="mt-2 deitado:mt-1 flex items-end gap-4 deitado:gap-2 deitado:col-start-2 deitado:row-start-3">
           <div>
             <p class="text-xs uppercase" [class.text-[#c9a45c]]="waitingFor() === you">Você</p>
             <p class="beans" role="img" [attr.aria-label]="s.score[you] + ' pontos'">
               @for (i of beans(s, you); track i) { <span class="bean"></span> }
             </p>
           </div>
-          <div class="flex gap-3 min-h-[84px]" [attr.data-seat]="you">
+          <div class="flex gap-3 deitado:gap-2 min-h-[84px]" [attr.data-seat]="you">
             @for (c of s.hands[you]; track c.rank + c.suit) {
               <button type="button" (click)="play(c)" [disabled]="!myTurn()" [attr.aria-label]="describe(c)" [attr.data-card]="c.rank + c.suit" data-deal
                       class="transition-transform enabled:hover:-translate-y-2 focus-visible:-translate-y-2 disabled:brightness-75">
@@ -105,7 +105,7 @@ const ANSWER_MOMENTS = { corre: 'corre', aceita: 'aceita', aumenta: 'seis' } as 
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-2 mt-3 min-h-[38px]">
+        <div class="flex flex-wrap gap-2 mt-3 min-h-[38px] deitado:mt-0 deitado:max-w-[8.5rem] deitado:justify-end deitado:justify-self-end deitado:self-end deitado:col-start-2 deitado:row-start-3">
           @if (mustAnswer()) {
             <button type="button" (click)="reply('corre')" [class]="button">Correr</button>
             <button type="button" (click)="reply('aceita')" [class]="button">Aceitar ({{ s.call!.value }})</button>
@@ -117,7 +117,7 @@ const ANSWER_MOMENTS = { corre: 'corre', aceita: 'aceita', aumenta: 'seis' } as 
           }
         </div>
 
-        <details class="mt-2 text-xs text-gray-400">
+        <details class="mt-2 text-xs text-gray-400 deitado:col-span-2 deitado:row-start-5">
           <summary class="cursor-pointer">Como joga</summary>
           <p class="mt-1 leading-relaxed">Cada mão tem três vazas, e quem levar duas marca. Da mais fraca para a mais forte: {{ order }}.
             A carta seguinte à virada é a manilha (borda dourada) e ganha de todas. Entre manilhas: ouros, espadas, copas, paus.
@@ -125,7 +125,7 @@ const ANSWER_MOMENTS = { corre: 'corre', aceita: 'aceita', aumenta: 'seis' } as 
             O sete de copas da casa sumiu e virou um papelão: todo mundo vê quem está com ele.</p>
         </details>
 
-        <div class="flex flex-wrap justify-end gap-2 mt-3">
+        <div class="flex flex-wrap justify-end gap-2 mt-3 deitado:mt-2 deitado:justify-start deitado:col-start-1 deitado:row-start-4">
           @if (result(); as end) {
             <button type="button" (click)="restart()" [class]="button">Revanche</button>
             <button type="button" (click)="finished.emit(end)" [class]="button + ' border-terminal-green/60 text-terminal-green'">Guardar o baralho</button>

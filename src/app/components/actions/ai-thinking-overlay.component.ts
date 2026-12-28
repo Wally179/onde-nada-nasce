@@ -29,12 +29,12 @@ const THINKING_PHRASES = [
       <!-- Central thinking box -->
       <div
         [ngClass]="{ 'translate-x-[1px]': glitchActive() }"
-        class="relative border-2 border-terminal-green/40 bg-[#0d0f0c]/95 px-8 py-6 max-w-md w-full mx-4 shadow-[0_0_30px_rgba(74,222,128,0.1),inset_0_0_30px_rgba(0,0,0,0.5)] transition-transform duration-75"
+        class="relative border-2 border-terminal-green/40 bg-[#0d0f0c]/95 px-5 sm:px-8 py-6 max-w-md w-full mx-4 shadow-[0_0_30px_rgba(74,222,128,0.1),inset_0_0_30px_rgba(0,0,0,0.5)] transition-transform duration-75"
       >
         <!-- Top bar decoration -->
         <div class="flex items-center gap-2 mb-4 pb-3 border-b border-terminal-green/20">
           <div class="w-2 h-2 rounded-full bg-terminal-green animate-pulse shadow-[0_0_6px_rgba(74,222,128,0.6)]"></div>
-          <span class="text-terminal-green/60 text-[10px] uppercase tracking-[0.3em] font-mono">
+          <span class="text-terminal-green/60 text-[10px] uppercase tracking-widest sm:tracking-[0.3em] font-mono">
             Sistema Neural Ativo
           </span>
         </div>

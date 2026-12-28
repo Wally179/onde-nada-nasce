@@ -33,14 +33,14 @@ const STATS = Object.keys(STAT_LABELS) as DiceStat[];
         role="dialog"
         aria-modal="true"
         aria-labelledby="companion-title"
-        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-3xl h-[82vh] max-h-[620px] font-mono text-gray-300 flex flex-col"
+        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-3xl h-[82vh] max-lg:h-[98dvh] max-h-[620px] max-lg:max-h-none font-mono text-gray-300 flex flex-col"
         (click)="$event.stopPropagation()"
       >
-        <div class="flex items-center gap-4 px-4 md:px-6 py-4 border-b-2 border-[#2b3028]">
+        <div class="flex items-center gap-4 px-4 md:px-6 py-4 deitado:py-1 border-b-2 border-[#2b3028]">
           <img
             [src]="dying() ? mood.faceSrc(npcId(), 'dor') : mood.faceSrc(npcId())"
             alt=""
-            class="w-16 h-16 shrink-0 object-cover object-top border-2 border-[#495845] bg-[#4E4A4E]"
+            class="w-16 h-16 deitado:w-11 deitado:h-11 shrink-0 object-cover object-top border-2 border-[#495845] bg-[#4E4A4E]"
             style="image-rendering: pixelated"
           />
           <div class="min-w-0">
@@ -62,7 +62,7 @@ const STATS = Object.keys(STAT_LABELS) as DiceStat[];
               [attr.aria-selected]="tab() === t.id"
               (click)="tab.set(t.id)"
               [ngClass]="tab() === t.id ? 'bg-[#2d372b] text-white' : 'text-gray-400 hover:text-white hover:bg-[#1f231d]'"
-              class="flex-1 px-2 py-3 text-[11px] md:text-xs uppercase tracking-wide md:tracking-widest transition-colors"
+              class="flex-1 px-1 sm:px-2 py-3 deitado:py-1 text-[11px] md:text-xs uppercase tracking-wide md:tracking-widest transition-colors"
             >
               {{ t.label }}
             </button>
@@ -72,8 +72,8 @@ const STATS = Object.keys(STAT_LABELS) as DiceStat[];
         <div id="companion-panel" role="tabpanel" [attr.aria-labelledby]="'companion-tab-' + tab()" class="flex-1 min-h-0">
           @switch (tab()) {
             @case ('mochila') {
-              <div class="flex h-full">
-                <ul class="w-1/2 border-r-2 border-[#2b3028] overflow-y-auto p-3 space-y-1">
+              <div class="flex retrato:flex-col h-full">
+                <ul class="w-1/2 border-r-2 border-[#2b3028] retrato:w-full retrato:max-h-[45%] retrato:shrink-0 retrato:border-r-0 retrato:border-b-2 overflow-y-auto p-3 space-y-1">
                   @for (item of items(); track item.name) {
                     <li>
                       <button
@@ -88,7 +88,7 @@ const STATS = Object.keys(STAT_LABELS) as DiceStat[];
                     </li>
                   }
                 </ul>
-                <div class="w-1/2 p-4 md:p-5 overflow-y-auto">
+                <div class="w-1/2 p-4 md:p-5 overflow-y-auto retrato:w-full retrato:flex-1 retrato:min-h-0">
                   @if (current(); as item) {
                     <h3 class="text-base text-white font-bold mb-3">{{ item.name }}</h3>
                     <p class="text-sm leading-relaxed mb-4">{{ item.description }}</p>
@@ -139,7 +139,7 @@ const STATS = Object.keys(STAT_LABELS) as DiceStat[];
           }
         </div>
 
-        <div class="flex justify-end px-6 py-3 border-t-2 border-[#2b3028]">
+        <div class="flex justify-end px-4 lg:px-6 py-3 deitado:py-1 border-t-2 border-[#2b3028]">
           <button
             type="button"
             (click)="closed.emit()"

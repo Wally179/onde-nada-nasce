@@ -8,7 +8,7 @@ import { FreeActionInputComponent } from './free-action-input.component';
   imports: [OptionButtonComponent, FreeActionInputComponent],
   host: { class: 'w-full shrink-0' },
   template: `
-    <div class="p-4 bg-[#121212] border-t-2 border-[#2d372b] flex flex-col gap-4">
+    <div class="p-3 lg:p-4 bg-[#121212] border-t-2 border-[#2d372b] flex flex-col gap-4">
       <div class="grid grid-cols-1 gap-2">
         @for (opt of options(); track opt.id) {
           <app-option-button

@@ -12,18 +12,18 @@ import { SettingsDialogComponent } from './settings-dialog.component';
       <div class="absolute inset-0 menu-fog pointer-events-none"></div>
       <div class="absolute inset-0 pointer-events-none shadow-[inset_0_0_220px_rgba(0,0,0,0.9)]"></div>
 
-      <div class="relative z-10 flex flex-col items-center gap-12 game-screen-enter">
-        <h1 class="text-6xl md:text-8xl font-black text-[#e5e5e5] tracking-[0.2em] uppercase text-center drop-shadow-[0_0_15px_rgba(74,222,128,0.3)]">
+      <div class="relative z-10 w-full max-h-full overflow-y-auto flex flex-col items-center gap-6 lg:gap-12 px-3 py-4 game-screen-enter">
+        <h1 class="shrink-0 text-[clamp(2.25rem,min(14vw,13vh),3.75rem)] leading-none md:max-lg:text-[clamp(2.25rem,13vh,6rem)] lg:text-8xl font-black text-[#e5e5e5] tracking-[0.2em] uppercase text-center drop-shadow-[0_0_15px_rgba(74,222,128,0.3)]">
           ONDE <span class="title-glitch">NADA</span>
           <br />
           <span class="text-terminal-green">NASCE</span>
         </h1>
 
-        <div class="text-gray-400 font-mono tracking-widest uppercase mb-4 text-sm bg-black/50 px-4 py-1 border border-gray-800">
+        <div class="text-gray-400 font-mono tracking-widest uppercase lg:mb-4 shrink-0 text-sm bg-black/50 px-4 py-1 border border-gray-800">
           Usuário: {{ auth.username() }}
         </div>
 
-        <div class="flex flex-col gap-4 w-72">
+        <div class="flex flex-col gap-3 lg:gap-4 w-full max-w-sm lg:w-72 shrink-0 deitado:max-w-2xl deitado:grid deitado:grid-cols-2">
           @if (progressPlace(); as place) {
             <button type="button" (click)="resumeClick.emit()" class="group relative border-[3px] border-hud-bg bg-[#0d0f0c]/80 p-4 text-gray-300 font-bold uppercase tracking-widest hover:border-terminal-green hover:text-terminal-green hover:bg-[#161815] transition-all overflow-hidden">
               <span class="relative z-10 block text-xl">Retomar</span>
@@ -51,7 +51,7 @@ import { SettingsDialogComponent } from './settings-dialog.component';
             Opções
           </button>
 
-          <button type="button" (click)="auth.logout()" class="mt-8 text-gray-500 hover:text-terminal-red uppercase tracking-widest text-sm transition-colors font-mono">
+          <button type="button" (click)="auth.logout()" class="lg:mt-8 max-lg:min-h-[44px] text-gray-500 hover:text-terminal-red uppercase tracking-widest text-sm transition-colors font-mono">
             Desconectar
           </button>
         </div>

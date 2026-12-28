@@ -38,10 +38,10 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
     <app-ambience-player [src]="music" [gain]="quiet() ? 0 : musicGain" />
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-sm">
       <div #dialog tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="laugh-title"
-           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[96%] max-w-3xl max-h-[98dvh] overflow-y-auto font-mono text-gray-300 p-4 outline-none">
-        <h2 id="laugh-title" class="text-lg text-[#8b9c85] font-bold uppercase tracking-widest">[ Segurar o riso ]</h2>
+           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[96%] max-w-3xl max-h-[98dvh] overflow-y-auto font-mono text-gray-300 p-3 lg:p-4 deitado:p-2 outline-none">
+        <h2 id="laugh-title" class="deitado:hidden text-lg text-[#8b9c85] font-bold uppercase tracking-widest">[ Segurar o riso ]</h2>
 
-        <div class="scene mt-3 border-2 border-[#5a4632]" [style.--sway]="sway()">
+        <div class="scene mt-3 deitado:mt-0 border-2 border-[#5a4632]" [style.--sway]="sway()">
           <div class="stage" [class.adrift]="stage() !== 'inicio'">
             <img [src]="dir + 'sofa.webp'" alt="" class="layer" />
             @for (s of seats(); track s.id) {
@@ -57,7 +57,7 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
           </div>
         </div>
 
-        <div class="grid gap-3 mt-3" [style.grid-template-columns]="'repeat(' + seats().length + ', minmax(0, 1fr))'">
+        <div class="grid gap-3 mt-3 deitado:mt-1" [style.grid-template-columns]="'repeat(' + seats().length + ', minmax(0, 1fr))'">
           @for (s of seats(); track s.id) {
             <div>
               <div class="flex justify-between text-[11px] uppercase tracking-wider">
@@ -72,7 +72,7 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
           }
         </div>
 
-        <div class="mt-3 min-h-[4.5rem] text-sm leading-relaxed" aria-live="polite">
+        <div class="mt-3 min-h-[4.5rem] deitado:mt-1 deitado:min-h-[3rem] text-sm leading-relaxed" aria-live="polite">
           @switch (stage()) {
             @case ('inicio') {
               <p class="text-white">Quem encher a barra de riso cai na gargalhada e perde.</p>
@@ -112,10 +112,10 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
           }
           @case ('fim') { }
           @case ('ler') {
-            <button #next type="button" (click)="hear()" class="w-full py-5 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-base font-bold uppercase tracking-widest">Li. Pode terminar.</button>
+            <button #next type="button" (click)="hear()" class="w-full py-5 deitado:py-2.5 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-base font-bold uppercase tracking-widest">Li. Pode terminar.</button>
           }
           @case ('reacao') {
-            <button #next type="button" (click)="advance()" class="w-full py-5 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-base font-bold uppercase tracking-widest">Continuar</button>
+            <button #next type="button" (click)="advance()" class="w-full py-5 deitado:py-2.5 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-base font-bold uppercase tracking-widest">Continuar</button>
           }
           @default {
             <div class="flex items-center gap-2 mb-2">
@@ -129,13 +129,13 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
             </div>
             <button #holdButton type="button" (click)="onClick($event)" (pointerdown)="onPress($event)" (pointerup)="hold(false)" (pointercancel)="hold(false)" (contextmenu)="$event.preventDefault()"
                     [class]="'cue cue-' + cue().tone"
-                    class="w-full py-5 border-2 text-base font-bold uppercase tracking-widest select-none touch-none">
+                    class="w-full py-5 deitado:py-2.5 border-2 text-base font-bold uppercase tracking-widest select-none touch-none">
               {{ cue().text }} <span class="max-lg:hidden font-normal text-sm normal-case opacity-70">(barra de espaço)</span>
             </button>
           }
         }
 
-        <div class="flex flex-wrap justify-end gap-2 mt-3">
+        <div class="flex flex-wrap justify-end gap-2 mt-3 deitado:mt-1.5">
           @if (result(); as end) {
             <button type="button" (click)="start()" class="px-4 py-2 border border-[#495845] hover:bg-[#2b3028] text-xs uppercase">De novo</button>
             <button type="button" (click)="finished.emit(end)" class="px-4 py-2 border border-terminal-green/60 text-terminal-green hover:bg-[#2b3028] text-xs uppercase">Recuperar o fôlego</button>
@@ -173,6 +173,10 @@ const LAUGH_SOUND: Record<string, SfxName> = { muro: 'riso-muro', mecanica: 'ris
     .cue-solte { border-color: #cfe6ee; background: #7fb0c4; color: #14100e; }
     .cue-respire { border-color: #7fb0c4; color: #cfe6ee; }
     .bar { transition: width 90ms linear; }
+    @media (max-width: 1023.98px) {
+      .scene { max-height: 36dvh; }
+      .tag { font-size: 13px; }
+    }
     @keyframes adrift { 0%, 100% { transform: rotate(calc(var(--sway) * -1deg)) scale(calc(1 + var(--sway) * 0.03)); } 50% { transform: rotate(calc(var(--sway) * 1deg)) scale(calc(1 + var(--sway) * 0.03)); } }
     @keyframes breathe { 50% { transform: scaleY(1.012); } }
     @keyframes talk { 50% { transform: translateY(-1.5%); } }
