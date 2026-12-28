@@ -12,7 +12,7 @@
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:backend\"",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "tsc -p tsconfig.engine-test.json && node --test out-tsc/engine-test/"
+    "test": "tsc -p tsconfig.engine-test.json && node tools/run-tests.mjs out-tsc/engine-test"
   },
   "dependencies": {
     "@angular/common": "^19.2.0",
