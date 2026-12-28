@@ -1,79 +1,96 @@
 # Onde Nada Nasce
 
-**Onde Nada Nasce** é um RPG de texto de *survival horror* psicológico cósmico, ambientado no Brasil em meados de 1994, durante a transição turbulenta para o Plano Real. Com uma interface retrô que remete aos antigos sistemas de DOS e Monitores CRT, o jogo mescla escolhas clássicas (Árvores de Decisão) com um inovador sistema de **Ações Livres**, interpretado e avaliado dinamicamente pela Inteligência Artificial (Google Gemini), atuando como um implacável Mestre de Jogo.
+> *"...terá que temer nada."*
 
-O horror neste universo não provém de monstros de sangue ou garras, mas do "Vazio" absoluto — uma anomalia cósmica de erosão da realidade. Atributos como Força, Inteligência e a crucial **Sanidade** afetam o peso das suas ações e de suas falhas.
+RPG de texto em *survival horror* psicológico, com pixel art animada, dado de vinte lados e uma IA no papel de Mestre. A história se passa no Brasil de maio de 1994, entre a chegada do Plano Real e a Copa.
 
-## 🚀 Tecnologias Utilizadas
+### [▶ Jogar no navegador](https://onde-nada-nasce.vercel.app)
 
-- **Frontend:** Next.js, React, Zustand (gerenciamento de estado complexo, inventário e cutscenes) e TailwindCSS (com estilos de CRT e scanlines).
-- **Backend:** Node.js, Express e PostgreSQL (autenticação de usuários, salvamento no banco de dados e proxy seguro para requisições de IA).
-- **Inteligência Artificial:** Integração via SDK oficial `@google/genai` utilizando modelos `gemini-3-flash` e `gemini-2.0-flash` para agir como *Dungeon Master*.
-- **Ferramentas:** `concurrently` para rodar o frontend e o backend simultaneamente no ambiente de desenvolvimento.
+Funciona no computador e no celular. O servidor dorme quando ninguém está jogando, então o primeiro login pode demorar cerca de 1 minuto.
 
-## 📋 Pré-requisitos
+![Terminal Rodoviário Tietê no jogo, com a cena animada à esquerda, o texto e as escolhas no centro e os personagens à direita](docs/readme/rodoviaria.jpg)
 
-- **Node.js** (versão 18 ou superior recomendada)
-- **PostgreSQL** rodando localmente ou em um serviço de nuvem (como Render, Supabase, etc).
+## A história
 
-## 🛠️ Configuração e Instalação
+Você estuda História na USP e mora numa república no Butantã. Uma noite chega uma carta de Maria, a tia-avó que ninguém mais visitava, chamando você para uma vila no interior de São Paulo. Quem mora no caminho garante que não há nada lá.
 
-Siga os passos abaixo para rodar o projeto localmente:
+O horror daqui não é um monstro com garras. Ele aparece no que deixa de existir: um som que para no meio, uma lembrança que some, um número que não está mais no dado.
 
-### 1. Instalar as dependências
+O Capítulo 1 está jogável, da república até a entrada da vila.
 
-Você precisará instalar as dependências tanto do frontend (na raiz) quanto do backend:
+## Como se joga
 
-```bash
-# Instala as dependências do frontend
-npm install
+- **Escolhas e ações livres.** Cada cena tem opções prontas e um campo para escrever o que você quiser. A IA lê a ação, define o teste, narra o resultado e revê as opções da cena de acordo com o que você já fez.
+- **Um d20 que perde números.** O dado soma o atributo de quem age contra uma dificuldade de 12, 16 ou 20. Quase conseguir ainda é conseguir, mas pagando um preço. Conforme a sanidade cai, faces do dado ficam em branco.
+- **Companheiros com ficha própria.** A Mecânica e o Muro têm atributos, passado, pertences e memória do que você disse a eles. Quem está ao seu lado pode ajudar numa rolagem.
+- **Momentos de calma.** Explore a república, escolha o que cabe na mochila, jogue truco ou dispute uma queda de braço antes de pegar a estrada.
+- **Orelhão para salvar.** Cada save gasta uma ficha telefônica, e você começa com três.
 
-# Instala as dependências do backend
-cd backend
-npm install
-```
+| O dado decide | Uma pausa na república |
+|---|---|
+| ![Rolagem do d20 com o resultado "Conseguiu, com um preço"](docs/readme/dado.jpg) | ![Sala da república com pontos para examinar](docs/readme/republica.jpg) |
 
-### 2. Configurar Variáveis de Ambiente
+<p align="center">
+  <img src="docs/readme/celular.jpg" width="280" alt="O jogo no celular, na cena da carroça a caminho da vila">
+</p>
 
-O backend precisa de acesso ao banco de dados PostgreSQL.
+## Tecnologias
 
-1. Dentro da pasta `backend`, faça uma cópia do arquivo `.env.example` e renomeie para `.env`. (Ou crie um do zero).
-2. Abra o arquivo `.env` e preencha as variáveis abaixo:
+| Parte | O que usa |
+|---|---|
+| Interface | Angular 19 (componentes standalone e signals), TypeScript e Tailwind CSS |
+| Servidor | Node.js, Express e JWT |
+| Banco de dados | PostgreSQL |
+| IA | Google Gemini, pelo SDK `@google/genai` |
+| Arte e som | Pixel art e áudio tratados e animados por scripts em Python (`tools/pixelart`) |
+| Hospedagem | Vercel (interface), Render (servidor) e Neon (banco) |
 
-```env
-PORT=3001
-# URL de conexão com seu banco PostgreSQL
-DATABASE_URL=postgres://usuario:senha@host:5432/nome_do_banco
-# Assinatura dos tokens
-JWT_SECRET=super_secret_key_change_this_in_production
-# Origem liberada para o frontend
-CORS_ORIGIN=http://localhost:3000
+Três decisões do projeto:
 
-# Chave de API do Google Gemini (Essencial para as Ações Livres)
-GEMINI_API_KEY=AIzaSy...
-```
+- **A IA narra, o código decide.** As regras do jogo são funções puras em TypeScript, testadas sem interface. A IA sugere o atributo e a dificuldade, e o servidor confere a resposta antes de ela valer.
+- **A chave da IA fica no servidor.** Quem quiser pode usar a própria chave do Gemini nas Opções. Se um modelo demora ou falha, o servidor tenta o próximo.
+- **Os cenários têm dois climas.** Quase todos têm imagem e som em versão normal e tensa, trocados conforme o que acontece na história.
 
-> **Nota sobre o Gemini:** Para o jogo gerar as reações dinâmicas e o comportamento dos NPCs perante textos abertos dos jogadores, é obrigatório inserir uma `GEMINI_API_KEY`. Você pode gerar uma no [Google AI Studio](https://aistudio.google.com/app/apikey).
-O jogo também possui uma interface `[ CFG ] Opções` in-game para que os jogadores coloquem chaves pessoais customizadas, poupando a chave central (global) configurada neste `.env`.
+A arte base dos personagens e de parte dos cenários foi gerada com IA e depois limpa, recortada e animada pelos scripts do repositório.
 
-> **Nota sobre Migrations:** Você não precisa rodar nenhum comando de migration. O backend está configurado para criar automaticamente as tabelas necessárias (`users` e `saves`) sempre que o servidor for iniciado.
+## Rodar no seu computador
 
-### 3. Rodar o Projeto
-
-Volte para a pasta raiz do projeto e execute o comando de desenvolvimento integrado:
+Você precisa de **Node.js 22** e **Docker**, usado só para o banco local.
 
 ```bash
-# (certifique-se de estar na raiz do projeto)
+git clone https://github.com/Wally179/onde-nada-nasce.git
+cd onde-nada-nasce
+npm install
+npm install --prefix backend
+cp backend/.env.example backend/.env
+npm run db:up
 npm run dev:all
 ```
 
-Esse comando faz o seguinte:
-- Inicia a API (Backend) em `http://localhost:3001`
-- Inicia a Interface (Frontend) em `http://localhost:3000`
+Abra [localhost:4200](http://localhost:4200) e crie uma conta. As tabelas do banco são criadas sozinhas.
 
-Abra [http://localhost:3000](http://localhost:3000) no seu navegador para ver o projeto funcionando!
+No `backend/.env`, troque o `JWT_SECRET` por uma frase longa sua e preencha a `GEMINI_API_KEY`, que pode ser criada no [Google AI Studio](https://aistudio.google.com/app/apikey). Sem ela, as opções prontas e o dado funcionam, mas as ações livres e as conversas não.
 
-## 📁 Estrutura do Projeto
+Para jogar pelo celular na mesma rede Wi-Fi, abra `http://IP-DO-COMPUTADOR:4200`.
 
-- `/src`: Código do frontend (componentes React, páginas do Next.js, store do Zustand).
-- `/backend`: Código do servidor (rotas Express, conexão com banco de dados em `db.js`).
+### Testes
+
+```bash
+npx tsc -p tsconfig.engine-test.json
+node --test "out-tsc/engine-test/**/*.test.js"
+node --test "backend/src/**/*.test.js"
+```
+
+### Pastas
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/app/engine` | Regras: dado, fuga, mochila, memória dos personagens e mini games |
+| `src/app/data` | História, personagens e itens |
+| `src/app/components` | Telas e janelas |
+| `backend/src` | API: contas, saves e chamadas à IA |
+| `tools/pixelart` | Scripts que geram e animam arte e som |
+
+---
+
+Criado por [Wallace Santos](https://github.com/Wally179).

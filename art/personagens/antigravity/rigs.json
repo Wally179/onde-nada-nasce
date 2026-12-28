@@ -1,0 +1,631 @@
+{
+  "_formato": "retrato: coords nativas do PNG 200x200, formato RIGS de sc_retrato.py (olhos [x0,x1,yt,yb], sob ext/pico/int, boca esq/dir/centro, pele, cabelo, dentes); rosto = recorte do HUD. corpo: coords do PNG 308x308, formato CFG de sc_hud.py.",
+  "muro": {
+    "retrato": {
+      "arquivo": "muro-retrato.png",
+      "olhos": [
+        [
+          71,
+          88,
+          79,
+          87
+        ],
+        [
+          110,
+          129,
+          79,
+          87
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            68.5,
+            74.5
+          ],
+          "pico": [
+            84.5,
+            70.75
+          ],
+          "int": [
+            94.75,
+            73
+          ]
+        },
+        {
+          "int": [
+            106,
+            73
+          ],
+          "pico": [
+            116,
+            71
+          ],
+          "ext": [
+            133,
+            75.75
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          82,
+          120.75
+        ],
+        "dir": [
+          116,
+          120.75
+        ],
+        "centro": [
+          99,
+          121
+        ]
+      },
+      "pele": [
+        78,
+        96
+      ],
+      "cabelo": null,
+      "dentes": false,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "muro-corpo.png",
+      "olhos": [
+        [
+          153,
+          26
+        ],
+        [
+          166,
+          26
+        ]
+      ],
+      "peito": 79,
+      "cintura": 139,
+      "cabelo": null,
+      "crop": [
+        100,
+        0,
+        208,
+        308
+      ],
+      "meia": 3,
+      "pele_dy": 2,
+      "pele_escurece": 0.85
+    }
+  },
+  "prota-m": {
+    "retrato": {
+      "arquivo": "prota-m-retrato.png",
+      "olhos": [
+        [
+          71,
+          86,
+          79.5,
+          87
+        ],
+        [
+          111,
+          128.5,
+          79.5,
+          87
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            67,
+            74.5
+          ],
+          "pico": [
+            78.5,
+            70.75
+          ],
+          "int": [
+            94.75,
+            72
+          ]
+        },
+        {
+          "int": [
+            106,
+            72
+          ],
+          "pico": [
+            121,
+            70.75
+          ],
+          "ext": [
+            132,
+            74.5
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          84.75,
+          120.75
+        ],
+        "dir": [
+          113.5,
+          120.75
+        ],
+        "centro": [
+          99,
+          122
+        ]
+      },
+      "pele": [
+        76,
+        99
+      ],
+      "cabelo": null,
+      "dentes": false,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "prota-m-corpo.png",
+      "olhos": [
+        [
+          153,
+          27
+        ],
+        [
+          166,
+          27
+        ]
+      ],
+      "peito": 80,
+      "cintura": 140,
+      "cabelo": null,
+      "crop": [
+        100,
+        0,
+        208,
+        308
+      ],
+      "meia": 3
+    }
+  },
+  "prota-f": {
+    "retrato": {
+      "arquivo": "prota-f-retrato.png",
+      "olhos": [
+        [
+          70,
+          90,
+          80,
+          88
+        ],
+        [
+          106,
+          130,
+          80,
+          88
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            71,
+            74.5
+          ],
+          "pico": [
+            83,
+            71.5
+          ],
+          "int": [
+            91,
+            73
+          ]
+        },
+        {
+          "int": [
+            107,
+            73
+          ],
+          "pico": [
+            121,
+            70.5
+          ],
+          "ext": [
+            132,
+            73.5
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          86,
+          122.5
+        ],
+        "dir": [
+          113,
+          122.5
+        ],
+        "centro": [
+          99.5,
+          123.5
+        ]
+      },
+      "pele": [
+        76,
+        98
+      ],
+      "cabelo": {
+        "rosto_x": [
+          60,
+          146
+        ],
+        "solto_y": 90,
+        "ponta_y": 172,
+        "ombro_y": 165,
+        "limiar": 70,
+        "amplitude": 4
+      },
+      "dentes": true,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "prota-f-corpo.png",
+      "olhos": [
+        [
+          154,
+          26
+        ],
+        [
+          166,
+          26
+        ]
+      ],
+      "peito": 82,
+      "cintura": 125,
+      "cabelo": [
+        [
+          128,
+          182
+        ],
+        [
+          30,
+          60
+        ]
+      ],
+      "crop": [
+        96,
+        0,
+        204,
+        308
+      ],
+      "meia": 3
+    }
+  },
+  "prota-nb": {
+    "retrato": {
+      "arquivo": "prota-nb-retrato.png",
+      "olhos": [
+        [
+          70,
+          90,
+          80,
+          88
+        ],
+        [
+          105,
+          130,
+          80,
+          88
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            69,
+            74
+          ],
+          "pico": [
+            81.5,
+            70.25
+          ],
+          "int": [
+            90,
+            72.5
+          ]
+        },
+        {
+          "int": [
+            107.75,
+            73
+          ],
+          "pico": [
+            122.75,
+            70.25
+          ],
+          "ext": [
+            132.75,
+            74
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          86,
+          123
+        ],
+        "dir": [
+          114,
+          123
+        ],
+        "centro": [
+          100,
+          124
+        ]
+      },
+      "pele": [
+        76,
+        98
+      ],
+      "cabelo": null,
+      "dentes": true,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "prota-nb-corpo.png",
+      "olhos": [
+        [
+          154,
+          27
+        ],
+        [
+          166,
+          27
+        ]
+      ],
+      "peito": 80,
+      "cintura": 140,
+      "cabelo": null,
+      "crop": [
+        96,
+        0,
+        204,
+        308
+      ],
+      "meia": 3
+    }
+  },
+  "mecanica": {
+    "retrato": {
+      "arquivo": "mecanica-retrato.png",
+      "olhos": [
+        [
+          69,
+          90,
+          80,
+          88
+        ],
+        [
+          110,
+          131,
+          80,
+          88
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            70,
+            76
+          ],
+          "pico": [
+            82.75,
+            72.75
+          ],
+          "int": [
+            90,
+            74
+          ]
+        },
+        {
+          "int": [
+            109.5,
+            74
+          ],
+          "pico": [
+            122.75,
+            72
+          ],
+          "ext": [
+            132.75,
+            76.5
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          86,
+          122.5
+        ],
+        "dir": [
+          114,
+          122.5
+        ],
+        "centro": [
+          100,
+          123.5
+        ]
+      },
+      "pele": [
+        76,
+        98
+      ],
+      "cabelo": {
+        "rosto_x": [
+          60,
+          141
+        ],
+        "solto_y": 90,
+        "ponta_y": 172,
+        "ombro_y": 160,
+        "limiar": 70,
+        "amplitude": 4
+      },
+      "dentes": true,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "mecanica-corpo.png",
+      "olhos": [
+        [
+          152,
+          27
+        ],
+        [
+          166,
+          26
+        ]
+      ],
+      "peito": 78,
+      "cintura": 122,
+      "cabelo": [
+        [
+          130,
+          178
+        ],
+        [
+          30,
+          62
+        ]
+      ],
+      "crop": [
+        100,
+        0,
+        208,
+        308
+      ],
+      "meia": 3
+    }
+  },
+  "cambista": {
+    "retrato": {
+      "arquivo": "cambista-retrato.png",
+      "olhos": [
+        [
+          71,
+          88,
+          80,
+          87
+        ],
+        [
+          111,
+          128.5,
+          80,
+          87
+        ]
+      ],
+      "sob": [
+        {
+          "ext": [
+            67,
+            74.5
+          ],
+          "pico": [
+            78,
+            70.75
+          ],
+          "int": [
+            93,
+            74
+          ]
+        },
+        {
+          "int": [
+            107,
+            74
+          ],
+          "pico": [
+            122,
+            70.75
+          ],
+          "ext": [
+            132,
+            74.5
+          ]
+        }
+      ],
+      "boca": {
+        "esq": [
+          85,
+          122
+        ],
+        "dir": [
+          115,
+          122
+        ],
+        "centro": [
+          100,
+          122.5
+        ]
+      },
+      "pele": [
+        76,
+        98
+      ],
+      "cabelo": null,
+      "dentes": false,
+      "rosto": [
+        38,
+        28,
+        162,
+        152
+      ]
+    },
+    "corpo": {
+      "arquivo": "cambista-corpo.png",
+      "olhos": [
+        [
+          153,
+          27
+        ],
+        [
+          165,
+          27
+        ]
+      ],
+      "peito": 80,
+      "cintura": 135,
+      "cabelo": null,
+      "crop": [
+        100,
+        0,
+        208,
+        308
+      ],
+      "meia": 3
+    }
+  }
+}
