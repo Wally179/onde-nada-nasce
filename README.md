@@ -55,10 +55,10 @@ A arte base dos personagens e de parte dos cenários foi gerada com IA e depois 
 
 ## Rodar no seu computador
 
-Você precisa de **Node.js 22** e **Docker**, usado só para o banco local. A versão atual do jogo está na branch `feature/angular-migration`.
+Você precisa de **Node.js 22** e **Docker**, usado só para o banco local.
 
 ```bash
-git clone -b feature/angular-migration https://github.com/Wally179/onde-nada-nasce.git
+git clone https://github.com/Wally179/onde-nada-nasce.git
 cd onde-nada-nasce
 npm install
 npm install --prefix backend

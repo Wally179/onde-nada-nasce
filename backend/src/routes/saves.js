@@ -54,6 +54,7 @@ router.delete('/', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.userId;
     await db.query('DELETE FROM saves WHERE user_id = $1', [userId]);
+    await db.query('DELETE FROM npc_memories WHERE user_id = $1', [userId]);
     res.json({ message: 'Save deleted successfully.' });
   } catch (err) {
     console.error('Error deleting save:', err);

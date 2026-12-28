@@ -1,0 +1,29 @@
+{
+  "id": "mecanica",
+  "fps": 8,
+  "rosto": {
+    "neutro": "rosto-neutro.webp",
+    "neutro-vento": "rosto-neutro-vento.webp",
+    "feliz": "rosto-feliz.webp",
+    "feliz-vento": "rosto-feliz-vento.webp",
+    "raiva": "rosto-raiva.webp",
+    "raiva-vento": "rosto-raiva-vento.webp",
+    "medo": "rosto-medo.webp",
+    "medo-vento": "rosto-medo-vento.webp",
+    "triste": "rosto-triste.webp",
+    "triste-vento": "rosto-triste-vento.webp",
+    "surpreso": "rosto-surpreso.webp",
+    "surpreso-vento": "rosto-surpreso-vento.webp",
+    "dor": "rosto-dor.webp",
+    "dor-vento": "rosto-dor-vento.webp",
+    "cansado": "rosto-cansado.webp",
+    "cansado-vento": "rosto-cansado-vento.webp",
+    "combate": "rosto-combate.webp",
+    "combate-vento": "rosto-combate-vento.webp"
+  },
+  "corpo": {
+    "idle": "corpo-idle.webp",
+    "vento": "corpo-vento.webp",
+    "tremor": "corpo-tremor.webp"
+  }
+}

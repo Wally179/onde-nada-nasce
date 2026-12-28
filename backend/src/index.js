@@ -6,15 +6,18 @@ const db = require('./db');
 const authRoutes = require('./routes/auth');
 const savesRoutes = require('./routes/saves');
 const freeActionRoutes = require('./routes/freeAction');
+const dialogueRoutes = require('./routes/dialogue');
+const sceneReviewRoutes = require('./routes/sceneReview');
+const memoriesRoutes = require('./routes/memories');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*' // No render é ideal configurar a origem correta do frontend
+  origin: process.env.CORS_ORIGIN || '*' // Agora aponta para a porta 4200 do Angular
 }));
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 // Initialize Database
 db.initDb();
@@ -23,6 +26,9 @@ db.initDb();
 app.use('/api/auth', authRoutes);
 app.use('/api/saves', savesRoutes);
 app.use('/api/free-action', freeActionRoutes);
+app.use('/api/dialogue', dialogueRoutes);
+app.use('/api/scene-review', sceneReviewRoutes);
+app.use('/api/memories', memoriesRoutes);
 
 // Health check endpoint for Render
 app.get('/health', (req, res) => {
