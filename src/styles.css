@@ -382,3 +382,32 @@ body.no-crt .crt { opacity: 0; }
 .explore-spot:hover .explore-spot-label, .explore-spot:focus-visible .explore-spot-label { opacity: 1; }
 @keyframes exploreSpot { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .explore-spot::before { animation: none; } }
+
+/* --- CELULAR E TABLET --- */
+
+/* Letra e alvo de toque maiores. O PC (janela larga com mouse) continua como está. */
+@media (max-width: 1023.98px), (pointer: coarse) {
+  .text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: 13px; line-height: 1.35; }
+  .text-xs, html .md\:text-xs { font-size: 14px; line-height: 1.4; }
+  .text-sm { font-size: 16px; line-height: 1.5; }
+  /* abaixo de 16 px o iPhone dá zoom na página ao tocar no campo */
+  input:not([type='range']) { font-size: 16px; }
+  input[type='range'] { min-height: 32px; }
+  button:not(.explore-spot):not(.alvo-retrato), summary { min-height: 44px; }
+  summary { display: flex; align-items: center; }
+  .explore-spot { width: 48px; height: 48px; }
+  .explore-spot::before { inset: 17px; }
+  /* o retrato é pequeno: o toque vale na barra inteira do companheiro */
+  .alvo-retrato::after { content: ''; position: absolute; inset: -40% -420% -40% -30%; }
+}
+
+@media (max-width: 1023.98px) {
+  .botao-topo { flex: 1 1 auto; font-size: clamp(11.5px, 3.5vw, 14px); }
+  [role='dialog'] > .border-4, [role='dialog'].border-4 { width: calc(100% - 12px); border-width: 2px; }
+  .cutscene-letter-slide { max-height: 88vh; padding: 1.5rem 1.1rem; font-size: 1.5rem; line-height: 1.5; }
+}
+
+/* Tablet deitado: usa o layout do PC, mas com a letra maior o painel precisa de mais altura */
+@media (min-width: 1024px) and (pointer: coarse) {
+  html .area-jogo { bottom: 3vh; }
+}

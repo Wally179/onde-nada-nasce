@@ -15,14 +15,14 @@ import { GameService } from '../../services/game.service';
         role="dialog"
         aria-modal="true"
         aria-labelledby="summary-title"
-        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-2xl font-mono text-gray-300 flex flex-col max-h-[86vh]"
+        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-2xl font-mono text-gray-300 flex flex-col max-h-[86vh] max-lg:max-h-[98dvh]"
         (click)="$event.stopPropagation()"
       >
         <div class="px-6 pt-5 pb-3 border-b-2 border-[#2b3028]">
           <h2 id="summary-title" class="text-base sm:text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ Fim do capítulo 1 ]</h2>
         </div>
 
-        <div class="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-6 text-sm leading-relaxed">
+        <div class="flex-1 min-h-0 overflow-y-auto px-4 lg:px-6 py-5 space-y-6 text-sm leading-relaxed">
           @if (summary().companions.length) {
             <section>
               <h3 class="text-[11px] uppercase tracking-widest text-[#c9a45c] mb-2">Quem veio</h3>

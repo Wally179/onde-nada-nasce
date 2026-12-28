@@ -13,12 +13,12 @@ import { currentGoal, notebookEntries } from '../../engine/notebook';
         role="dialog"
         aria-modal="true"
         aria-labelledby="notebook-title"
-        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-xl font-mono text-gray-300 flex flex-col max-h-[80vh]"
+        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-xl font-mono text-gray-300 flex flex-col max-h-[80vh] max-lg:max-h-[98dvh]"
         (click)="$event.stopPropagation()"
       >
         <h2 id="notebook-title" class="px-6 pt-5 pb-3 border-b-2 border-[#2b3028] text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ CADERNO ]</h2>
 
-        <div class="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-6">
+        <div class="flex-1 min-h-0 overflow-y-auto px-4 lg:px-6 py-5 space-y-6">
           <section>
             <h3 class="text-[11px] uppercase tracking-widest text-[#c9a45c] mb-2">Agora</h3>
             <p class="text-sm text-white leading-relaxed">{{ goal() }}</p>

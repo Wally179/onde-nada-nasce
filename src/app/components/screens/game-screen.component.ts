@@ -1,6 +1,6 @@
 import { canImprovise, foundHere } from '../../engine/found-items';
 import type { FoundItem } from '../../types/world';
-import { Component, inject, computed, signal, effect, untracked, output, DestroyRef, viewChild, afterNextRender } from '@angular/core';
+import { Component, inject, computed, signal, effect, untracked, output, DestroyRef, viewChild, afterNextRender, ElementRef } from '@angular/core';
 import { AmbiencePlayerComponent } from '../audio/ambience-player.component';
 import { FREE_ACTION_ATTEMPTS, GameService } from '../../services/game.service';
 import { AuthService } from '../../services/auth.service';
@@ -98,6 +98,9 @@ const COLOR_SPLIT_SANITY = 20;
 const START_NODE_ID = 'cap1_republica_start';
 const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
+/** Quanto das opções precisa aparecer no fim da tela para dispensar o aviso "Ver opções". */
+const OPTIONS_PEEK_PX = 100;
+
 @Component({
   selector: 'app-game-screen',
   standalone: true,
@@ -124,7 +127,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
   ],
   template: `
     <!-- Abaixo de 1024 px tudo empilha: botões, barras, cena e texto -->
-    <div class="w-full h-full relative font-mono text-gray-300 game-screen-enter max-lg:flex max-lg:flex-col max-lg:p-2" [class.feedback-shake]="feedback.flash() === 'dano'">
+    <div class="w-full h-full relative font-mono text-gray-300 game-screen-enter max-lg:flex max-lg:flex-col max-lg:p-2 deitado:p-1.5 deitado:grid deitado:grid-cols-[minmax(0,1fr)_auto] deitado:grid-rows-[auto_minmax(0,1fr)] deitado:gap-x-3" [class.feedback-shake]="feedback.flash() === 'dano'">
 
       <app-ambience-player [src]="ambienceSrc()" [gain]="musicLevel()" />
       <app-ambience-player [src]="ambienceLayerSrc()" [gain]="layerGain * musicLevel()" />
@@ -142,49 +145,50 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
       }
 
       <!-- Top Controls -->
-      <div class="relative lg:absolute lg:top-4 lg:right-6 z-50 flex flex-wrap justify-end gap-1 sm:gap-2 mb-2 lg:w-80 lg:mb-0 shrink-0">
+      <div class="relative lg:absolute lg:top-4 lg:right-6 z-50 flex flex-wrap justify-end gap-1 sm:gap-2 mb-2 lg:w-80 lg:mb-0 shrink-0 max-lg:flex-nowrap max-lg:justify-stretch deitado:col-start-2 deitado:row-start-1 deitado:mb-1">
         <button
           (click)="openInventory()"
           [class.item-glow]="feedback.itemGlow()"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] px-1.5 sm:px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] botao-topo px-1.5 sm:px-2 lg:px-4 py-2 lg:text-xs whitespace-nowrap uppercase tracking-normal lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
           title="Mochila (I)"
         >
-          [ MOCHILA ] ({{ game.inventory().length }})
+          <span class="max-lg:hidden">[</span> MOCHILA <span class="max-lg:hidden">]</span> ({{ game.inventory().length }})
         </button>
         <button
           type="button"
           (click)="openNotebook()"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] px-1.5 sm:px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] botao-topo px-1.5 sm:px-2 lg:px-4 py-2 lg:text-xs whitespace-nowrap uppercase tracking-normal lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors"
           title="Caderno (C)"
         >
-          {{ isChapterOver() ? '[ RESUMO ]' : '[ CADERNO ]' }}
+          <span class="max-lg:hidden">[</span> {{ isChapterOver() ? 'RESUMO' : 'CADERNO' }} <span class="max-lg:hidden">]</span>
         </button>
         <button 
           (click)="isSettingsOpen.set(true)"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] w-9 h-9 flex items-center justify-center text-gray-300 hover:bg-[#495845] hover:text-white transition-colors"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] botao-topo w-9 h-9 max-lg:w-11 max-lg:shrink-0 flex items-center justify-center text-gray-300 hover:bg-[#495845] hover:text-white transition-colors"
           title="Configurações"
+          aria-label="Configurações"
         >
           ⚙
         </button>
         <button 
           (click)="saveGame()"
           [disabled]="auth.isLoading() || isProcessingFreeAction()"
-          class="bg-[#2d372b]/80 border-2 border-[#495845] px-1.5 sm:px-2 lg:px-4 py-2 text-[10px] lg:text-xs whitespace-nowrap uppercase tracking-wide lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors disabled:opacity-50 disabled:pointer-events-none"
+          class="bg-[#2d372b]/80 border-2 border-[#495845] botao-topo px-1.5 sm:px-2 lg:px-4 py-2 lg:text-xs whitespace-nowrap uppercase tracking-normal lg:tracking-widest hover:bg-[#495845] hover:text-white transition-colors disabled:opacity-50 disabled:pointer-events-none"
         >
-          [ SALVAR ] <span class="hidden sm:inline">Orelhão</span> ({{ game.payphoneTokens() }})
+          <span class="max-lg:hidden">[</span> SALVAR <span class="max-lg:hidden">]</span>&ngsp;<span class="hidden sm:inline deitado:hidden">Orelhão</span> ({{ game.payphoneTokens() }})
         </button>
       </div>
 
       <!-- Top Left: HUDs -->
-      <div class="relative lg:absolute lg:top-4 lg:left-6 z-50 pointer-events-none mb-2 lg:mb-0 shrink-0">
+      <div class="relative lg:absolute lg:top-4 lg:left-6 z-50 pointer-events-none mb-2 lg:mb-0 shrink-0 deitado:col-start-1 deitado:row-start-1 deitado:self-center deitado:mb-1">
         <app-status-hud (companionClick)="openCompanion($event)" />
       </div>
 
       <!-- Main Content Area: Scene + Text -->
-      <div class="relative flex-1 min-h-0 lg:absolute lg:top-[15vh] lg:bottom-[15vh] lg:left-6 lg:w-[75vw] lg:max-w-[1400px] flex flex-col md:flex-row items-stretch z-10">
+      <div class="area-jogo relative flex-1 min-h-0 lg:absolute lg:top-[15vh] lg:bottom-[15vh] lg:left-6 lg:w-[75vw] lg:max-w-[1400px] flex flex-col md:flex-row items-stretch z-10 deitado:col-span-2 deitado:row-start-2 deitado:flex-row tablet-em-pe:flex-col">
         
         <!-- Left Panel: Scene Image -->
-        <div class="h-[18vh] md:h-auto w-full md:w-[45%] border-[4px] border-[#2b3028] max-md:border-b-0 md:border-r-0 bg-[#0d0f0c] shadow-2xl relative overflow-hidden shrink-0">
+        <div class="h-[20vh] md:h-auto w-full md:w-[45%] md:max-lg:w-[38%] deitado:h-auto deitado:w-[34%] tablet-em-pe:h-[34vh] tablet-em-pe:w-full border-2 lg:border-[4px] border-[#2b3028] retrato:border-b-0 deitado:border-r-0 md:border-r-0 bg-[#0d0f0c] shadow-2xl relative overflow-hidden shrink-0">
           <div class="absolute inset-0 bg-[#2d372b]/20 flex flex-col items-center justify-center text-[#495845] font-bold text-xl uppercase tracking-widest text-center px-4">
             <span>[Cena do Local]</span>
             <span class="text-sm mt-2 opacity-50">{{ setting()?.location || 'Desconhecido' }}</span>
@@ -232,16 +236,16 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           <!-- Nome do lugar ao chegar numa cena nova -->
           @if (locationCard(); as card) {
             <div class="absolute inset-x-0 bottom-0 z-30 location-card pointer-events-none">
-              <div class="bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pt-16 pb-6">
+              <div class="bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 lg:px-6 pt-16 pb-3 lg:pb-6">
                 <p class="text-[10px] uppercase tracking-[0.4em] text-[#8b9c85]">{{ card.kicker }}</p>
-                <p class="text-xl md:text-2xl text-white uppercase tracking-widest">{{ card.title }}</p>
+                <p class="text-lg md:text-2xl text-white uppercase tracking-widest">{{ card.title }}</p>
               </div>
             </div>
           }
         </div>
 
         <!-- Center Panel: Narrative and Actions -->
-        <div class="flex-1 flex flex-col bg-[#161815]/95 border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-0 min-h-0 xl:min-w-[500px]">
+        <div #painel (scroll)="checkOptionsBelow()" class="flex-1 flex flex-col max-lg:overflow-y-auto max-lg:overscroll-contain bg-[#161815]/95 border-2 lg:border-[4px] border-[#2b3028] shadow-2xl relative backdrop-blur-sm min-w-0 min-h-0 xl:min-w-[500px]">
           <app-narrative-panel
             [location]="setting()?.location || 'Desconhecido'"
             [narrativeLog]="game.narrativeLog()"
@@ -249,7 +253,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           />
 
           @if (chase(); as c) {
-            <div class="flex items-center gap-3 px-6 pt-3 text-[11px] uppercase tracking-widest" role="status">
+            <div class="flex items-center gap-2 lg:gap-3 px-3 lg:px-6 pt-3 text-[11px] uppercase tracking-widest" role="status">
               <span class="text-terminal-red">Atrás de você</span>
               <span class="flex gap-1" aria-hidden="true">
                 @for (step of chaseSteps; track step) {
@@ -262,19 +266,19 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           }
 
           @if (reviewing() && !isTyping()) {
-            <p class="px-6 pt-3 text-[#495845] animate-pulse" role="status" aria-label="A cena está mudando">...</p>
+            <p class="px-3 lg:px-6 pt-3 text-[#495845] animate-pulse" role="status" aria-label="A cena está mudando">...</p>
           }
 
           <!-- Conversar com quem está na cena: sempre disponível -->
           @if (talkTargets().length && optionsReady()) {
-            <div class="flex flex-wrap items-center gap-2 px-6 pt-3 text-[11px] uppercase tracking-widest">
+            <div class="flex flex-wrap items-center gap-2 px-3 lg:px-6 pt-3 text-[11px] uppercase tracking-wide lg:tracking-widest">
               <span class="text-[#495845]">Conversar:</span>
               @for (t of talkTargets(); track t.key) {
                 <button
                   type="button"
                   (click)="openChat(t.ids)"
                   [disabled]="isProcessingFreeAction()"
-                  class="px-2 py-1 border border-[#2b3028] text-gray-400 hover:border-[#495845] hover:text-white transition-colors disabled:opacity-40"
+                  class="px-2 max-lg:px-3 py-1 border border-[#2b3028] text-gray-400 hover:border-[#495845] hover:text-white transition-colors disabled:opacity-40"
                 >
                   {{ t.label }}
                 </button>
@@ -284,14 +288,14 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
           <!-- Examinar o lugar: sem dado e sem risco -->
           @if (explorePoints().length && optionsReady()) {
-            <div class="flex flex-wrap items-center gap-2 px-6 pt-3 pb-2 text-[11px] uppercase tracking-widest">
+            <div class="flex flex-wrap items-center gap-2 px-3 lg:px-6 pt-3 pb-2 text-[11px] uppercase tracking-wide lg:tracking-widest">
               <span class="text-[#c9a45c]">Examinar:</span>
               @for (p of explorePoints(); track p.id) {
                 <button
                   type="button"
                   (click)="examine(p.id)"
                   [disabled]="isProcessingFreeAction()"
-                  class="px-2 py-1 border border-[#5a4632] text-gray-300 hover:border-[#c9a45c] hover:text-white transition-colors disabled:opacity-40"
+                  class="px-2 max-lg:px-3 py-1 border border-[#5a4632] text-gray-300 hover:border-[#c9a45c] hover:text-white transition-colors disabled:opacity-40"
                 >
                   {{ p.label }}
                 </button>
@@ -300,7 +304,9 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
           }
 
           <app-action-panel
-            class="block transition-opacity duration-700 max-lg:max-h-[32vh] max-lg:overflow-y-auto"
+            #acoes
+            class="block transition-opacity duration-700 max-lg:mt-3"
+            [class.max-lg:hidden]="!optionsReady()"
             [style.opacity]="optionsReady() ? 1 : 0"
             [style.pointer-events]="optionsReady() ? 'auto' : 'none'"
             [options]="currentOptions()"
@@ -312,6 +318,14 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
             (optionClick)="handleOptionClick($event)"
             (freeAction)="handleFreeAction($event)"
           />
+
+          <!-- Tela pequena: texto e opções rolam juntos; o aviso leva às opções que ficaram abaixo -->
+          @if (optionsReady() && optionsBelow()) {
+            <button type="button" (click)="showOptions()"
+                    class="lg:hidden sticky bottom-0 shrink-0 w-full py-2 border-t-2 border-[#495845] bg-[#2d372b] text-white text-sm uppercase tracking-widest">
+              Ver opções ▼
+            </button>
+          }
         </div>
       </div>
 
@@ -395,7 +409,7 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
     </div>
   `,
-  host: { '(document:keydown)': 'handleKeydown($event)' },
+  host: { '(document:keydown)': 'handleKeydown($event)', '(window:resize)': 'checkOptionsBelow()' },
 })
 export class GameScreenComponent {
   readonly game = inject(GameService);
@@ -406,6 +420,10 @@ export class GameScreenComponent {
   readonly dice = inject(DiceService);
   readonly layerGain = AMBIENCE_LAYER_GAIN;
   private readonly narrative = viewChild(NarrativePanelComponent);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('painel');
+  private readonly actions = viewChild('acoes', { read: ElementRef<HTMLElement> });
+  /** As opções estão abaixo do que aparece na tela (só acontece onde texto e opções rolam juntos). */
+  readonly optionsBelow = signal(false);
 
   readonly chaseSteps = Array.from({ length: CHASE_MAX_DISTANCE }, (_, i) => i + 1);
   /** Fuga em andamento (null fora dela). */
@@ -597,6 +615,12 @@ export class GameScreenComponent {
   });
 
   constructor() {
+    // as opções acabaram de aparecer (ou mudaram): estão à vista?
+    effect(() => {
+      this.optionsReady();
+      this.currentOptions();
+      setTimeout(() => this.checkOptionsBelow());
+    });
     this.feedback.start();
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
@@ -859,6 +883,17 @@ export class GameScreenComponent {
     } finally {
       if (ticket === this.lastReview) this.reviewing.set(false);
     }
+  }
+
+  checkOptionsBelow(): void {
+    const panel = this.panel()?.nativeElement.getBoundingClientRect();
+    const actions = this.actions()?.nativeElement.getBoundingClientRect();
+    this.optionsBelow.set(!!panel && !!actions && actions.height > 0 && actions.top > panel.bottom - OPTIONS_PEEK_PX);
+  }
+
+  /** Rola o painel até as opções. */
+  showOptions(): void {
+    this.actions()?.nativeElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   /** Clique no rosto de um companheiro: mostra o que ele leva, a ficha e o passado. */

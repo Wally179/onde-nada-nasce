@@ -21,12 +21,12 @@ const NEAR_SIGNAL = 0.35;
   template: `
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-labelledby="radio-title"
-           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-2xl max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-4 lg:p-5">
-        <h2 id="radio-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ O rádio dela ]</h2>
-        <p class="text-sm text-gray-400 mt-1">Gire até achar a estação da Mecânica e segure ali.</p>
+           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-2xl max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-4 lg:p-5 deitado:max-w-none deitado:p-3 deitado:grid deitado:grid-cols-2 deitado:gap-x-4 deitado:content-start">
+        <h2 id="radio-title" class="deitado:col-start-2 text-xl deitado:text-lg text-[#8b9c85] font-bold uppercase tracking-widest">[ O rádio dela ]</h2>
+        <p class="text-sm text-gray-400 mt-1 deitado:col-start-2">Gire até achar a estação da Mecânica e segure ali.</p>
 
-        <canvas #stage [width]="width" [height]="height" class="mt-3 block w-full border-2 border-[#5a4632] [image-rendering:pixelated]" aria-hidden="true"></canvas>
-        <div class="flex items-center gap-3 mt-2">
+        <canvas #stage [width]="width" [height]="height" class="mt-3 deitado:mt-0 deitado:col-start-1 deitado:row-start-1 deitado:row-span-3 block w-full border-2 border-[#5a4632] [image-rendering:pixelated]" aria-hidden="true"></canvas>
+        <div class="flex items-center gap-3 mt-2 deitado:col-start-1 deitado:row-start-4">
           <span class="text-2xl font-bold tabular-nums text-[#e4c98a] whitespace-nowrap">{{ freq().toFixed(1) }}<span class="text-xs ml-1">FM</span></span>
           <input type="range" class="w-full h-8 accent-[#c9a45c] cursor-pointer" aria-label="Botão de sintonia"
                  [min]="min" [max]="max" [step]="step" [value]="freq()" [disabled]="found()"
@@ -41,7 +41,7 @@ const NEAR_SIGNAL = 0.35;
           </div>
         </div>
 
-        <div class="flex flex-wrap justify-end gap-2 mt-3">
+        <div class="flex flex-wrap justify-end gap-2 mt-3 deitado:col-start-2 deitado:row-start-4">
           @if (found()) {
             <button type="button" (click)="finished.emit('venceu')"
                     class="px-4 py-2 border border-terminal-green/60 text-terminal-green hover:bg-[#2b3028] text-xs uppercase">

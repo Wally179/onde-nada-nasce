@@ -11,7 +11,7 @@ import { FormsModule } from '@angular/forms';
   imports: [FormsModule],
   template: `
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
-      <div class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl p-6 w-[90%] max-w-md font-mono text-gray-300">
+      <div role="dialog" aria-modal="true" aria-label="Configurações" class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl p-4 sm:p-6 w-[90%] max-w-md max-h-[96dvh] overflow-y-auto font-mono text-gray-300">
         <h2 class="text-xl text-[#8b9c85] font-bold mb-4 uppercase tracking-widest">[ CONFIGURAÇÕES ]</h2>
         
         <div class="space-y-4 mb-6">

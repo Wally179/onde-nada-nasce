@@ -16,7 +16,7 @@ import { NgClass } from '@angular/common';
           name="freeAction"
           [disabled]="loading() || isExhausted()"
           [placeholder]="isExhausted() ? 'Sem tentativas restantes nesta cena...' : (hint() ? 'Descreva uma ação livre (' + hint() + ')' : 'Descreva uma ação livre...')"
-          class="flex-grow bg-transparent border-b border-[#495845] focus:border-terminal-green outline-none px-2 py-2 text-sm text-white placeholder-gray-600 disabled:opacity-50"
+          class="flex-grow min-w-0 bg-transparent border-b border-[#495845] focus:border-terminal-green outline-none px-2 py-2 text-sm text-white placeholder-gray-600 disabled:opacity-50"
         />
         <button
           type="submit"

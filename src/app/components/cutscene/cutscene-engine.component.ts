@@ -52,7 +52,7 @@ const NO_CRT_BODY_CLASS = 'no-crt';
 
       @if (phase() === 'waiting') {
         <div class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 cutscene-text-fade pointer-events-none"
-             [class]="isLetter() ? 'bottom-3' : 'bottom-10'">
+             [class]="isLetter() ? 'bottom-3 max-lg:bottom-1' : 'bottom-10 max-lg:bottom-4'">
           <span class="text-xs tracking-[0.3em] uppercase" [class]="isLetter() ? 'text-[#c9b48f]' : 'text-white/40'">Continuar</span>
           <span class="text-lg animate-bounce" [class]="isLetter() ? 'text-[#c9b48f]' : 'text-white/50'">▼</span>
         </div>
@@ -61,11 +61,11 @@ const NO_CRT_BODY_CLASS = 'no-crt';
       @if (cutscene().allowSkip) {
         <button
           (click)="exit($event)"
-          class="absolute bottom-8 right-8 text-gray-500 hover:text-gray-300 text-xs tracking-widest transition-opacity duration-500 z-50"
+          class="absolute bottom-8 right-8 max-lg:bottom-auto max-lg:top-2 max-lg:right-2 max-lg:p-3 max-lg:text-gray-300 text-gray-500 hover:text-gray-300 text-xs tracking-widest transition-opacity duration-500 z-50"
           [style.opacity]="showSkipHint() && !isFadingOut() ? 0.7 : 0"
           [style.pointer-events]="showSkipHint() ? 'auto' : 'none'"
         >
-          [ ESC ] Pular
+          [ <span class="max-lg:hidden">ESC ] </span>Pular<span class="lg:hidden"> ]</span>
         </button>
       }
     </div>

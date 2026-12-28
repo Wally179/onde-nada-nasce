@@ -81,25 +81,25 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
         role="dialog"
         aria-modal="true"
         aria-labelledby="chat-title"
-        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-2xl h-[78vh] font-mono text-gray-300 flex flex-col"
+        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-2xl h-[78vh] max-lg:h-[98dvh] font-mono text-gray-300 flex flex-col"
         (click)="$event.stopPropagation()"
       >
         <!-- Quem está na conversa e como está a relação com cada um -->
-        <div class="flex items-start justify-between gap-4 px-5 pt-4 pb-3 border-b-2 border-[#2b3028]">
-          <div class="flex flex-wrap gap-5">
+        <div class="flex items-start justify-between gap-2 lg:gap-4 px-3 lg:px-5 pt-3 lg:pt-4 pb-3 border-b-2 max-lg:max-h-[45%] max-lg:overflow-y-auto border-[#2b3028]">
+          <div class="min-w-0 flex flex-wrap gap-x-5 gap-y-2 lg:gap-5 deitado:flex-nowrap">
             @for (p of participants(); track p.id) {
               <div class="flex items-center gap-3">
                 @if (p.face) {
-                  <img [src]="p.face" alt="" class="w-12 h-12 rounded-full object-cover object-top bg-[#4E4A4E] border-2 border-[#2b3028]" style="image-rendering: pixelated" />
+                  <img [src]="p.face" alt="" class="w-12 h-12 shrink-0 rounded-full object-cover object-top bg-[#4E4A4E] border-2 border-[#2b3028]" style="image-rendering: pixelated" />
                 }
                 <div>
                   <p class="text-sm text-white font-bold">{{ p.name }}</p>
                   @if (p.rel; as rel) {
                     <div class="mt-1 space-y-0.5">
                       @for (axis of axes; track axis.key) {
-                        <div class="flex items-center gap-2 text-[10px] uppercase tracking-widest text-gray-500">
-                          <span class="w-16">{{ axis.label }}</span>
-                          <span class="w-20 h-1.5 bg-[#2b3028] overflow-hidden">
+                        <div class="flex items-center gap-2 text-[10px] uppercase tracking-widest max-lg:tracking-normal text-gray-500">
+                          <span class="w-16 max-lg:w-[5rem]">{{ axis.label }}</span>
+                          <span class="w-20 max-lg:w-8 sm:max-lg:w-12 h-1.5 bg-[#2b3028] overflow-hidden">
                             <span class="block h-full transition-all duration-700"
                               [ngClass]="axis.key === 'tensao' ? 'bg-[#a0524a]' : 'bg-[#6f8f62]'"
                               [style.width.%]="rel[axis.key]"></span>
@@ -120,7 +120,7 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
         <h2 id="chat-title" class="sr-only">Conversa com {{ title() }}</h2>
 
         <!-- Falas -->
-        <div #scroller class="flex-1 overflow-y-auto px-5 py-4 space-y-3 text-sm leading-relaxed">
+        <div #scroller class="flex-1 overflow-y-auto px-3 lg:px-5 py-4 space-y-3 text-sm leading-relaxed">
           @for (line of lines(); track $index) {
             @switch (line.kind) {
               @case ('player') {
@@ -153,7 +153,7 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
             <p class="text-gray-300">Isso é uma ação. <span class="text-white">Deseja usar uma ação livre?</span></p>
             <p class="text-gray-500 text-xs mt-1 italic">"{{ action }}"</p>
             @if (freeActionsLeft() > 0) {
-              <div class="flex gap-2 mt-2">
+              <div class="flex flex-wrap gap-2 mt-2">
                 <button type="button" (click)="confirmAction()" class="px-3 py-1 border-2 border-[#495845] bg-[#2d372b] text-xs uppercase tracking-widest hover:bg-[#495845] hover:text-white">
                   Sim, agir ({{ freeActionsLeft() }} {{ freeActionsLeft() === 1 ? 'restante' : 'restantes' }})
                 </button>
@@ -171,7 +171,7 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
         }
 
         <!-- Entrada -->
-        <form class="flex gap-2 px-5 py-3 border-t-2 border-[#2b3028]" (submit)="$event.preventDefault(); send()">
+        <form class="flex gap-2 px-3 lg:px-5 py-3 border-t-2 border-[#2b3028]" (submit)="$event.preventDefault(); send()">
           <input
             #messageInput
             type="text"
@@ -181,7 +181,7 @@ function describeDeltas(deltas: RelDeltas): { text: string; positive: boolean } 
             [disabled]="sending()"
             placeholder="Fale com {{ title() }}..."
             aria-label="Sua fala"
-            class="flex-1 bg-[#0d0f0c] border-2 border-[#2b3028] px-3 py-2 text-sm text-gray-200 outline-none focus:border-[#495845] disabled:opacity-50"
+            class="flex-1 min-w-0 bg-[#0d0f0c] border-2 border-[#2b3028] px-3 py-2 text-sm text-gray-200 outline-none focus:border-[#495845] disabled:opacity-50"
           />
           <button
             type="submit"

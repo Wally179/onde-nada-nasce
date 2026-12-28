@@ -22,11 +22,11 @@ const END_SOUND_MS = 420;
   template: `
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
       <div #dialog tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="arm-title"
-           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-xl max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-5">
-        <h2 id="arm-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ Queda de braço ]</h2>
-        <p class="text-sm text-gray-400 mt-2">Empurre quando o marcador passar pelo meio. Uma vez por passada.</p>
+           class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[94%] max-w-xl max-h-[96dvh] overflow-y-auto font-mono text-gray-300 p-4 lg:p-5 deitado:max-w-none deitado:p-3 deitado:grid deitado:grid-cols-[1.25fr_1fr] deitado:gap-x-4 deitado:content-start">
+        <h2 id="arm-title" class="deitado:col-start-2 text-xl deitado:text-lg text-[#8b9c85] font-bold uppercase tracking-widest">[ Queda de braço ]</h2>
+        <p class="text-sm text-gray-400 mt-2 deitado:mt-1 deitado:col-start-2">Empurre quando o marcador passar pelo meio. Uma vez por passada.</p>
 
-        <div class="arena relative mt-3 border-2 border-[#5a4632] overflow-hidden" aria-hidden="true">
+        <div class="arena relative mt-3 deitado:mt-0 deitado:col-start-1 deitado:row-start-1 deitado:row-span-4 deitado:self-start border-2 border-[#5a4632] overflow-hidden" aria-hidden="true">
           <canvas #room [width]="width" [height]="height" class="block w-full"></canvas>
           <canvas #front [width]="width" [height]="height" class="absolute inset-0 w-full h-full"></canvas>
           <div class="react" [class.strain]="straining()" [class.winning]="lead() === 'muro'" [class.losing]="lead() === 'voce'">
@@ -36,24 +36,24 @@ const END_SOUND_MS = 420;
           <span class="arm-name right-2">Muro ganha</span>
         </div>
 
-        <div class="relative mt-3 h-9 bg-[#0d0f0c] border border-[#495845] overflow-hidden" aria-hidden="true">
+        <div class="relative mt-3 h-9 deitado:col-start-1 deitado:row-start-5 deitado:self-end bg-[#0d0f0c] border border-[#495845] overflow-hidden" aria-hidden="true">
           <div class="absolute inset-y-0 bg-[#495845]" [style.left.%]="50 - good / 2" [style.width.%]="good"></div>
           <div class="absolute inset-y-0" [class]="pushed() === 'cheio' ? 'bg-[#f3e3b0]' : 'bg-[#c9a45c]'" [style.left.%]="50 - full / 2" [style.width.%]="full"></div>
           <div #marker class="absolute inset-y-0 w-1.5 -ml-[3px] bg-white" style="left: 0%"></div>
         </div>
 
-        <div class="mt-3 min-h-[4.5rem] text-sm leading-relaxed" aria-live="polite">
+        <div class="mt-3 min-h-[4.5rem] deitado:mt-1 deitado:col-start-2 text-sm leading-relaxed" aria-live="polite">
           <p class="text-gray-400">{{ feedback() }}</p>
           <p class="mt-1 text-white">MURO: '{{ line() }}'</p>
         </div>
 
         @if (!result()) {
           <button #push type="button" (pointerdown)="onPress()" (click)="onClick($event)" [attr.aria-disabled]="playing() && pushed() !== null"
-                  class="w-full py-4 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-sm uppercase tracking-widest select-none touch-manipulation aria-disabled:opacity-60">
+                  class="w-full py-4 deitado:col-start-2 deitado:row-start-5 deitado:self-end deitado:py-3 border-2 border-[#c9a45c] text-[#f3e3b0] hover:bg-[#2b3028] text-sm uppercase tracking-widest select-none touch-manipulation aria-disabled:opacity-60">
             {{ playing() ? 'Empurrar' : 'Dar a mão' }} <span class="max-lg:hidden text-gray-400 normal-case">(espaço)</span>
           </button>
         }
-        <div class="flex flex-wrap justify-end gap-2 mt-3">
+        <div class="flex flex-wrap justify-end gap-2 mt-3 deitado:col-span-2 deitado:mt-2">
           @if (result(); as end) {
             <button type="button" (click)="start()" class="px-4 py-2 border border-[#495845] hover:bg-[#2b3028] text-xs uppercase">Revanche</button>
             <button type="button" (click)="finished.emit(end)"

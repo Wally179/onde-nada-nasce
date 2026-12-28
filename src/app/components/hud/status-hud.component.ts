@@ -27,9 +27,10 @@ type CompanionHud = {
   standalone: true,
   imports: [StatusHUDItemComponent],
   template: `
-    <div class="flex flex-wrap items-start gap-2 lg:flex-nowrap lg:gap-3 xl:gap-8 lg:max-w-[calc(100vw-33rem)] pointer-events-none z-50">
+    <div class="flex items-start gap-2 lg:flex-nowrap lg:gap-3 xl:gap-8 lg:max-w-[calc(100vw-33rem)] pointer-events-none z-50">
       <!-- Player HUD -->
       <app-status-hud-item
+        class="max-lg:flex-1 max-lg:min-w-0 max-lg:max-w-[220px]"
         [hpPercent]="hpPercent()"
         [staminaPercent]="staminaPercent()"
         [sanityPercent]="sanityPercent()"
@@ -40,6 +41,7 @@ type CompanionHud = {
       <!-- Um HUD para cada companheiro no grupo -->
       @for (c of companions(); track c.id) {
         <app-status-hud-item
+        class="max-lg:flex-1 max-lg:min-w-0 max-lg:max-w-[220px]"
           [hpPercent]="c.hpPercent"
           [staminaPercent]="c.staminaPercent"
           [sanityPercent]="c.sanityPercent"

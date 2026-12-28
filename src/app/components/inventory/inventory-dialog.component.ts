@@ -33,18 +33,18 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
         role="dialog"
         aria-modal="true"
         aria-labelledby="inventory-title"
-        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-3xl font-mono text-gray-300 flex flex-col max-h-[80vh]"
+        class="bg-[#161815] border-4 border-[#2b3028] shadow-2xl w-[92%] max-w-3xl font-mono text-gray-300 flex flex-col max-h-[80vh] max-lg:max-h-[98dvh] retrato:h-[98dvh]"
         (click)="$event.stopPropagation()"
       >
-        <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b-2 border-[#2b3028]">
-          <h2 id="inventory-title" class="text-xl text-[#8b9c85] font-bold uppercase tracking-widest">[ MOCHILA ]</h2>
-          <span class="text-xs text-gray-400 uppercase tracking-widest text-right">
+        <div class="flex items-center justify-between gap-3 px-4 lg:px-6 pt-5 deitado:pt-2 pb-3 deitado:pb-2 border-b-2 border-[#2b3028]">
+          <h2 id="inventory-title" class="whitespace-nowrap text-lg sm:text-xl text-[#8b9c85] font-bold uppercase tracking-wide sm:tracking-widest">[ MOCHILA ]</h2>
+          <span class="text-xs text-gray-400 uppercase tracking-wide lg:tracking-widest text-right">
             Espaço: {{ used() }} de {{ slots }}<br />Fichas de orelhão: {{ game.payphoneTokens() }}
           </span>
         </div>
 
-        <div class="flex flex-1 min-h-0">
-          <ul class="w-1/2 border-r-2 border-[#2b3028] overflow-y-auto p-3 space-y-1">
+        <div class="flex retrato:flex-col flex-1 min-h-0">
+          <ul class="w-1/2 border-r-2 border-[#2b3028] retrato:w-full retrato:max-h-[42%] retrato:shrink-0 retrato:border-r-0 retrato:border-b-2 overflow-y-auto p-3 space-y-1">
             @for (item of items(); track item.name) {
               <li>
                 <button
@@ -62,7 +62,7 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
             }
           </ul>
 
-          <div class="w-1/2 p-5 overflow-y-auto">
+          <div class="w-1/2 p-4 lg:p-5 overflow-y-auto retrato:w-full retrato:flex-1 retrato:min-h-0">
             @if (current(); as item) {
               <div class="flex items-center gap-3 mb-1">
                 <span class="text-3xl text-terminal-green" aria-hidden="true">{{ item.icon }}</span>
@@ -115,8 +115,8 @@ const CATEGORY_LABEL: Record<ItemDef['category'], string> = {
           </div>
         </div>
 
-        <div class="flex justify-between items-center px-6 py-3 border-t-2 border-[#2b3028]">
-          <span class="text-[10px] text-gray-600 uppercase tracking-widest">Use um item descrevendo a ação livre, ex.: "uso o canivete na fechadura"</span>
+        <div class="flex justify-between items-center gap-3 px-4 lg:px-6 py-3 deitado:py-1 border-t-2 border-[#2b3028]">
+          <span class="text-[10px] text-gray-600 max-lg:text-gray-400 uppercase max-lg:normal-case tracking-widest max-lg:tracking-normal">Use um item descrevendo a ação livre, ex.: "uso o canivete na fechadura"</span>
           <button
             type="button"
             (click)="close.emit()"

@@ -19,7 +19,7 @@ export type DisplayOption = {
       (click)="optionClick.emit(option().id)"
       [disabled]="option().locked"
       [attr.title]="option().locked ? option().hint : null"
-      class="w-full text-left px-3 py-1.5 border border-[#495845] hover:bg-[#2d372b] hover:text-white transition-colors uppercase text-xs flex items-center gap-2 font-mono disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-inherit disabled:cursor-not-allowed"
+      class="w-full text-left px-3 py-1.5 max-lg:py-2.5 border border-[#495845] hover:bg-[#2d372b] hover:text-white transition-colors uppercase max-lg:normal-case text-xs max-lg:text-base max-lg:leading-snug flex items-center gap-2 font-mono disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-inherit disabled:cursor-not-allowed"
     >
       <span class="text-terminal-green font-bold">[{{ option().label }}]</span>
       <span class="flex-1">

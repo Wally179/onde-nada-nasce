@@ -40,8 +40,8 @@ const TIER_COLORS: Record<RollTier, string> = {
            [class.dice-shake]="shaking()">
         <canvas #canvas class="absolute inset-0 w-full h-full" style="image-rendering: pixelated" aria-hidden="true"></canvas>
 
-        <div class="absolute inset-x-0 top-[5vh] px-5 text-center pointer-events-none">
-          <div class="inline-block bg-[#08080c]/90 px-5 py-2 max-w-2xl">
+        <div class="absolute inset-x-0 top-[5vh] deitado:top-1 deitado:text-left px-5 deitado:px-2 text-center pointer-events-none">
+          <div class="inline-block bg-[#08080c]/90 px-5 py-2 max-w-2xl deitado:max-w-[30vw] deitado:px-3">
             <p class="text-white text-sm md:text-base">{{ roll.title }}</p>
             <p class="text-gray-400 text-xs mt-1">{{ subtitle() }}</p>
           </div>
@@ -49,9 +49,9 @@ const TIER_COLORS: Record<RollTier, string> = {
 
         @if (revealed()) {
           <!-- Abaixo do dado; em tela baixa o espaço encolhe para os botões caberem -->
-          <div class="absolute inset-0 px-5 pb-3 flex flex-col items-center">
-            <div aria-hidden="true" [style.flex]="'0 1 calc(' + restPercent + '% + 135px)'"></div>
-            <div class="bg-[#08080c] border border-[#57534e] px-4 md:px-6 py-3 md:py-4 text-center max-w-xl w-full shrink-0 dice-result" role="status">
+          <div class="absolute inset-0 px-5 pb-3 flex flex-col items-center deitado:px-2 deitado:items-end deitado:justify-center">
+            <div aria-hidden="true" class="deitado:hidden" [style.flex]="'0 1 calc(' + restPercent + '% + 135px)'"></div>
+            <div class="bg-[#08080c] border border-[#57534e] px-4 md:px-6 py-3 md:py-4 text-center max-w-xl w-full deitado:w-[34%] max-h-full overflow-y-auto shrink-0 dice-result" role="status">
               <p class="text-xl md:text-2xl font-bold" [style.color]="colors[roll.result.tier]">{{ labels[roll.result.tier] }}</p>
               <p class="text-gray-300 text-xs md:text-sm mt-1">{{ sum() }}</p>
               @if (note(); as text) {

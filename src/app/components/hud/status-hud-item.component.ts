@@ -8,8 +8,8 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
   // encolhe junto com o grupo, para as barras não cobrirem os botões do topo
   host: { class: 'min-w-0' },
   template: `
-    <div class="flex items-end gap-2">
-    <div class="relative w-[45vw] max-w-[220px] lg:w-[320px] lg:max-w-[320px] lg:min-w-0 pointer-events-auto">
+    <div class="flex items-end gap-2 w-full">
+    <div class="relative w-full lg:w-[320px] lg:max-w-[320px] lg:min-w-0 pointer-events-auto">
       <!-- Portrait behind SVG -->
       <div
         class="absolute overflow-hidden rounded-full z-0 bg-[#4E4A4E]"
@@ -35,7 +35,7 @@ import { StatusBarsSVGComponent } from './status-bars-svg.component';
           (click)="portraitClick.emit()"
           [attr.aria-label]="clickLabel()"
           [title]="clickLabel()"
-          class="absolute z-20 rounded-full cursor-pointer hover:ring-2 hover:ring-[#8b9c85] focus-visible:ring-2 focus-visible:ring-[#8b9c85] outline-none transition-shadow"
+          class="alvo-retrato absolute z-20 rounded-full cursor-pointer hover:ring-2 hover:ring-[#8b9c85] focus-visible:ring-2 focus-visible:ring-[#8b9c85] outline-none transition-shadow"
           [style.top]="'19.67%'"
           [style.left]="'6.33%'"
           [style.width]="'19.53%'"
