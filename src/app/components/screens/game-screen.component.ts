@@ -41,7 +41,7 @@ import { STAT_LABELS, riskLabel } from '../../engine/dice';
 import { buildRoll, rollForOption } from '../../engine/option-check';
 import { SfxService } from '../../services/sfx.service';
 import { AMBIENCE_LAYERS, AMBIENCE_LAYER_GAIN } from '../../data/ambience-layers';
-import { OpeningLine, pendingBreak, pendingOpening } from '../../engine/npc-initiative';
+import { OpeningLine, greetingOf, pendingBreak, pendingOpening } from '../../engine/npc-initiative';
 import { CHASE_MAX_DISTANCE, isDying } from '../../engine/chase';
 import { vitalsOf } from '../../engine/companion';
 import { staminaOf } from '../../engine/stamina';
@@ -911,7 +911,9 @@ export class GameScreenComponent {
     const present = this.npcsInScene().map(canonicalNpcId);
     const ids = npcIds.map(canonicalNpcId).filter((id, i, all) => present.includes(id) && all.indexOf(id) === i);
     if (!ids.length) return;
-    this.chatOpening.set(null);
+    const node = this.currentNode();
+    const greeting = node && greetingOf(node, this.game.engineState());
+    this.chatOpening.set(greeting && ids.includes(greeting.npcId) ? greeting : null);
     this.chatWith.set(ids);
   }
 

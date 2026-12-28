@@ -50,7 +50,7 @@ const RUNNER_FLAGS = [
   'ficou_sem_sapato', 'perdeu_a_sombra', 'abriu_a_mochila', 'ignorou_a_mochila', 'soltou_o_cachorro', 'deixou_o_cachorro', 'deixou_o_muro_no_chao',
   'chamou_muro_na_casa', 'chamou_mecanica_na_casa', 'muro_salvo', 'mecanica_salva', 'muro_morreu', 'mecanica_morreu',
   'perdeu_muro', 'perdeu_mecanica', 'abandonou_muro', 'abandonou_mecanica', 'chegou_na_casa_da_tocha',
-  'cambista_avisou', 'nair_euforica', 'nair_contou_do_irmao', 'mecanica_dormiu_no_ombro', 'trocou_de_lugar_com_o_muro',
+  'cambista_avisou', 'cambista_contou_de_quem_voltou', 'balconista_contou_do_dono', 'nair_euforica', 'nair_contou_do_irmao', 'mecanica_dormiu_no_ombro', 'trocou_de_lugar_com_o_muro',
   'escutou_a_porta', 'abriu_a_porta', 'motorista_confessou', 'almocou_na_parada',
   'carroceiro_trouxe_nada', 'carroceiro_falou_da_tia', 'cavalo_tem_medo_de_nada', 'muro_contou_a_gente', 'mecanica_deu_a_mao_na_carroca',
   'abriu_a_porta_da_casa', 'viu_a_casa_acesa',

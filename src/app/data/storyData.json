@@ -1746,6 +1746,16 @@
           },
           "text": "A passagem para Botucatu já está no seu bolso. A fila do guichê não é mais problema seu.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "notFlag": [
+              "afastou_cambistas",
+              "cambista_contou_de_quem_voltou"
+            ]
+          },
+          "text": "Converse com o cambista: ele vende passagem para o Brasil inteiro e talvez tenha informações relevantes para a investigação.",
+          "mode": "append"
         }
       ],
       "orelhaoVisivel": true,
@@ -1765,7 +1775,8 @@
           {
             "text": "Ô, chefia! Chega mais, família! Pra que pegar fila, meu? Eu tenho passagem pra qualquer lugar do Brasil, preço de amigo. Santos, Rio, Aparecida... Fala aí: vocês tão indo pra onde?"
           }
-        ]
+        ],
+        "waits": true
       },
       "options": [
         {
@@ -1983,10 +1994,29 @@
             "flag": "furou_fila"
           },
           "nextId": "cap1_onibus"
+        },
+        {
+          "id": "perguntar_de_botucatu",
+          "text": "Perguntar ao cambista por que ele não vende passagem para Botucatu.",
+          "requires": {
+            "notFlag": [
+              "cambista_contou_de_quem_voltou",
+              "afastou_cambistas"
+            ]
+          },
+          "hidden": true,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cambista_avisou",
+              "cambista_contou_de_quem_voltou"
+            ]
+          },
+          "result": "O maço de passagens para de balançar.\n\nCAMBISTA: 'Botucatu eu não vendo, chefia.' Ele olha para os lados e abaixa a voz. CAMBISTA: 'O problema nem é Botucatu. É quem segue até o fim da linha. Ninguém compra a volta.'\n\nEle começa a contar nos dedos e desiste no primeiro. CAMBISTA: 'Voltou um. Desceu aqui sem mala, sem casaco, descalço. Perguntei se foi assalto. Falou que não, que foi largando pelo caminho. Pra dar tempo.'\n\nVOCÊ: 'Tempo de quê?'\n\nCAMBISTA: 'Também perguntei. Ele falou: lá não tem nada, não.' O cambista tenta rir, e o riso chega atrasado. CAMBISTA: 'E falou feliz, viu? Feliz da vida.'"
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O jogador está na rodoviária caótica, com o grupo indicado no estado do mundo. A IA deve manter cada companheiro coerente com a relação atual: em público (1994), a Mecânica é contida e o Muro age como cão de guarda; carinho discreto é correspondido de forma sutil. Magia não existe. O cambista vende passagem para qualquer lugar, menos Botucatu: para lá ele não tem e não explica por quê. Ações que atrasem demais a viagem drenam sanidade. Se 'furou_fila' está nos fatos, as passagens já foram compradas e ninguém precisa mais da fila. Se 'afastou_cambistas' está nos fatos, os cambistas já foram embora. Afastar os cambistas não mexe na fila do guichê: ela continua comprida, e quem quer passagem ainda precisa encará-la ou dar um jeito de passar na frente.",
+      "fourthOptionConstraints": "O jogador está na rodoviária caótica, com o grupo indicado no estado do mundo. A IA deve manter cada companheiro coerente com a relação atual: em público (1994), a Mecânica é contida e o Muro age como cão de guarda; carinho discreto é correspondido de forma sutil. Magia não existe. O cambista vende passagem para qualquer lugar, menos Botucatu: para lá ele não tem, e o que ele sabe a respeito é uma ação da cena. Ações que atrasem demais a viagem drenam sanidade. Se 'furou_fila' está nos fatos, as passagens já foram compradas e ninguém precisa mais da fila. Se 'afastou_cambistas' está nos fatos, os cambistas já foram embora. Afastar os cambistas não mexe na fila do guichê: ela continua comprida, e quem quer passagem ainda precisa encará-la ou dar um jeito de passar na frente.",
       "freeActionContext": {
         "hiddenItems": [],
         "possibleActions": [
@@ -2029,7 +2059,17 @@
       "onEnter": {
         "stamina": -35,
         "sanity": -8
-      }
+      },
+      "breaks": [
+        {
+          "npcId": "cambistas",
+          "optionId": "perguntar_de_botucatu",
+          "flag": "cambista_contou_de_quem_voltou",
+          "trigger": "dizer que vai para Botucatu, para a vila ou para o fim da linha, pedir passagem para lá, perguntar por que ele não vende para lá, ou perguntar se alguém foi ou voltou de lá",
+          "before": "Vendedor em plena forma: engraçado, atropelado, oferece passagem para todo lado. Conversa curta: responde o que perguntarem e logo volta a perguntar para onde o freguês vai. Se perguntarem que destinos ele tem, lista vários e admite que só um ele não vende, sem dizer qual.",
+          "after": "Já contou do único homem que voltou do fim da linha: descalço, sem mala nem casaco, dizendo rindo que foi largando tudo pelo caminho 'pra dar tempo'. Se perguntarem mais, repete só esses fatos com as palavras dele, não inventa outros e admite que não sabe tempo de quê. Está menos brincalhão, e quer que o freguês escolha outro destino."
+        }
+      ]
     },
     "cap1_posto_gasolina": {
       "id": "cap1_posto_gasolina",
@@ -2375,6 +2415,13 @@
             "inParty": "mecanica"
           },
           "text": "A mão da Mecânica já estava na sua. Ela não soltou nem para descer.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cambista_contou_de_quem_voltou"
+          },
+          "text": "Sem mala, sem casaco, descalço. Você pensa no homem de quem o cambista falou, o único que voltou. Foi largando pelo caminho. Para dar tempo.",
           "mode": "append"
         }
       ],
@@ -4223,6 +4270,17 @@
         },
         {
           "when": {
+            "flag": "cambista_contou_de_quem_voltou",
+            "notFlag": [
+              "viu_o_nada",
+              "vendedor_avisou"
+            ]
+          },
+          "text": "O homem do cambista foi largando tudo pelo caminho, para dar tempo. Você ainda tem coisas.",
+          "mode": "append"
+        },
+        {
+          "when": {
             "hasItem": "Foto dos três"
           },
           "text": "No último canto que ainda existe, seus dedos acham a foto dos três.",
@@ -4251,6 +4309,9 @@
               },
               {
                 "flag": "vendedor_avisou"
+              },
+              {
+                "flag": "cambista_contou_de_quem_voltou"
               }
             ]
           },
@@ -6515,6 +6576,13 @@
           },
           "text": "Dona Nair voltou ao crochê. Continua sorrindo para o novelo.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "notFlag": "nair_euforica"
+          },
+          "text": "Converse com a senhora do novelo: ela parece conhecer cada curva desta estrada e talvez saiba alguma coisa sobre a vila da Tia Maria.",
+          "mode": "append"
         }
       ],
       "onEnter": {
@@ -6538,7 +6606,8 @@
           {
             "text": "Aceitam um bolinho, meus filhos? Fiz ontem. Trinta anos nessa linha e eu nunca viajei sem bolinho. Vocês vão descer onde?"
           }
-        ]
+        ],
+        "waits": true
       },
       "breaks": [
         {
@@ -6740,6 +6809,13 @@
           },
           "text": "A porta do corredor é só uma porta. Sua mão ainda formiga um pouco.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "notFlag": "balconista_contou_do_dono"
+          },
+          "text": "Converse com o balconista: ele vê passar todo ônibus desta linha e talvez saiba de alguém que já foi até o fim dela.",
+          "mode": "append"
         }
       ],
       "orelhaoVisivel": false,
@@ -6928,6 +7004,21 @@
               "result": "Passa das duas quando o motor volta a pegar, sem que ninguém tenha consertado nada. Depois de Botucatu a linha continua, quase sem ninguém, parando em cada porteira para gente que não está esperando."
             }
           ]
+        },
+        {
+          "id": "perguntar_do_fim_da_linha",
+          "text": "Perguntar ao balconista se alguém dali já foi até o fim da linha.",
+          "requires": {
+            "notFlag": "balconista_contou_do_dono"
+          },
+          "hidden": true,
+          "stay": true,
+          "effects": {
+            "set": [
+              "balconista_contou_do_dono"
+            ]
+          },
+          "result": "O balconista enxuga um copo que já estava seco.\n\nBALCONISTA: 'O dono daqui foi. Seu Orlando. Cismou de ver o que tinha lá.' Ele olha para o corredor dos fundos e desolha depressa. BALCONISTA: 'Deixou o café no fogo. Falou que era rapidinho.'\n\nVOCÊ: 'E voltou?'\n\nBALCONISTA: 'Voltou nada.' Ele põe na sua frente um café que você não pediu. BALCONISTA: 'Sabe o papel colado naquela porta? É letra dele. Escreveu na véspera.'"
         }
       ],
       "allowFourthOption": true,
@@ -6947,6 +7038,31 @@
           "desistir da viagem"
         ],
         "environmentDetails": "Lanchonete simples de beira de estrada, interior de São Paulo, maio de 1994, perto do meio-dia. Balcão comprido, estufa de salgados, garrafas térmicas, TV pequena sem som. Corredor curto nos fundos com uma porta marrom fechada."
+      },
+      "breaks": [
+        {
+          "npcId": "balconista",
+          "optionId": "perguntar_do_fim_da_linha",
+          "flag": "balconista_contou_do_dono",
+          "trigger": "perguntar do fim da linha ou da vila, dizer que vai para lá, perguntar se alguém já foi ou voltou de lá, perguntar do dono da lanchonete, ou perguntar quem escreveu o papel da porta",
+          "before": "Gentil e apressado: serve café antes de pedirem, fala do cardápio, do ônibus que quebra sempre ali. Se perguntarem da porta, responde depressa demais que ali não tem nada. Conversa curta, e sempre acaba perguntando até onde o freguês vai.",
+          "after": "Já contou do antigo dono, seu Orlando, que foi ver o que tinha no fim da linha, deixou o café no fogo e não voltou; o papel da porta é letra dele. Se perguntarem mais, repete só esses fatos, não inventa outros, e muda de assunto oferecendo café."
+        }
+      ],
+      "opener": {
+        "npcId": "balconista",
+        "waits": true,
+        "lines": [
+          {
+            "when": {
+              "partySize": "==0"
+            },
+            "text": "Opa. Vai um cafezinho? Senta, que esse ônibus demora. Sempre demora. Vai até onde?"
+          },
+          {
+            "text": "Opa. Vai um cafezinho? Senta aí, gente, que esse ônibus demora. Sempre demora. Vocês vão até onde?"
+          }
+        ]
       }
     },
     "cap1_carroca": {

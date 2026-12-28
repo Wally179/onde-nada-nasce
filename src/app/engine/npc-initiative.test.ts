@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { StoryNode } from '../types/game';
-import { markOpened, npcSceneStates, pendingBreak, pendingOpening } from './npc-initiative';
-import { EngineState, applyEffects, buttonOptions, chooseOption, createWorld, sceneActions } from './story-engine';
+import { greetingOf, markOpened, npcSceneStates, pendingBreak, pendingOpening } from './npc-initiative';
+import { EngineState, applyEffects, buttonOptions, chooseOption, createWorld, resolveDescription, sceneActions } from './story-engine';
 
 const nodes = JSON.parse(readFileSync(join(process.cwd(), 'src/app/data/storyData.json'), 'utf-8')).nodes as Record<string, StoryNode>;
 const posto = nodes['cap1_posto_gasolina'];
@@ -24,8 +24,35 @@ test('o vendedor puxa conversa e fala no plural só com quem viaja em grupo', ()
 
 test('o cambista pergunta o destino, no plural só com quem viaja em grupo', () => {
   const terminal = nodes['cap1_rodoviaria'];
-  assert.match(pendingOpening(terminal, stateWith(['mecanica']))!.text, /vocês tão indo pra onde/);
-  assert.doesNotMatch(pendingOpening(terminal, stateWith())!.text, /vocês|família/);
+  assert.match(greetingOf(terminal, stateWith(['mecanica']))!.text, /vocês tão indo pra onde/);
+  assert.doesNotMatch(greetingOf(terminal, stateWith())!.text, /vocês|família/);
+});
+
+test('cambista, Dona Nair e balconista esperam o jogador: o texto convida, e o convite some depois da conversa', () => {
+  for (const [id, npcId] of [['cap1_rodoviaria', 'cambistas'], ['cap1_onibus', 'dona_nair'], ['cap1_parada', 'balconista']]) {
+    const node = nodes[id];
+    const before = stateWith();
+    assert.equal(pendingOpening(node, before), null);
+    assert.equal(greetingOf(node, before)!.npcId, npcId);
+    assert.match(resolveDescription(node, before), /Converse com/);
+    const { optionId } = pendingBreak(node, before.world, npcId)!;
+    const { state: after } = chooseOption(before, node, node.options.find(o => o.id === optionId)!);
+    assert.doesNotMatch(resolveDescription(node, after), /Converse com/);
+  }
+});
+
+test('o que o cambista conta não tem botão, vale escrito e volta na descida da carroça', () => {
+  const terminal = nodes['cap1_rodoviaria'];
+  const before = stateWith(['muro', 'mecanica']);
+  const asked = 'perguntar_de_botucatu';
+  assert.ok(!buttonOptions(terminal, before).some(v => v.option.id === asked));
+  assert.ok(sceneActions(terminal, before).some(a => a.id === asked && a.available));
+  const { state: after } = chooseOption(before, terminal, terminal.options.find(o => o.id === asked)!);
+  assert.match(resolveDescription(nodes['cap1_a_descida'], after), /o único que voltou/);
+  assert.doesNotMatch(resolveDescription(nodes['cap1_a_descida'], before), /cambista/);
+  // Quem ouviu o cambista já sabe que largar coisas ganha tempo na fuga
+  const canThrow = (s: EngineState) => buttonOptions(nodes['cap1_fuga_mochila'], applyEffects(s, { addItem: ['300 Cruzeiros Reais'] })).some(v => v.option.id === 'A' && !v.locked);
+  assert.ok(canThrow(after) && !canThrow(before));
 });
 
 test('ninguém puxa conversa duas vezes na mesma cena', () => {

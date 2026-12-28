@@ -131,7 +131,7 @@ test('o vendedor que já se perdeu não recebe ninguém sorrindo', () => {
 
 test('escrever o que um botão diz também vale, e o Mestre sabe quando muda de cena', () => {
   const actions = sceneActions(terminal, stateWith(TRIO));
-  assert.deepEqual(actions.map(a => [a.id, a.leaves]), [['A', false], ['B', false], ['C', false], ['E', true]]);
+  assert.deepEqual(actions.map(a => [a.id, a.leaves]), [['A', false], ['B', false], ['C', false], ['E', true], ['perguntar_de_botucatu', false]]);
 });
 
 test('o Mestre não tira a opção que libera a saída', () => {

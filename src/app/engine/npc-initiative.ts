@@ -13,8 +13,13 @@ export type NpcSceneState = { behavior: string; trigger: string | null };
 
 const openerKey = (nodeId: string) => `${nodeId}:opener`;
 
-/** A fala de quem ainda vai puxar conversa nesta cena, ou null se ninguém vai (ou já puxou). */
+/** A fala de quem ainda vai abrir o chat sozinho nesta cena, ou null se ninguém vai (ou já abriu). */
 export function pendingOpening(node: StoryNode, state: EngineState): OpeningLine | null {
+  return node.opener?.waits ? null : greetingOf(node, state);
+}
+
+/** A primeira fala de quem recebe o jogador nesta cena, ou null se ninguém recebe (ou já falou). */
+export function greetingOf(node: StoryNode, state: EngineState): OpeningLine | null {
   if (!node.opener || state.world.chase || state.world.usedOptions.includes(openerKey(node.id))) return null;
   const { npcId } = node.opener;
   const lost = (node.breaks ?? []).some(b => b.npcId === npcId && state.world.flags[b.flag]);
