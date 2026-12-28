@@ -55,7 +55,7 @@ A arte base dos personagens e de parte dos cenários foi gerada com IA e depois 
 
 ## Rodar no seu computador
 
-Você precisa de **Node.js 22** e **Docker**, usado só para o banco local.
+Você precisa de **Node.js 20 ou 22** e **Docker**, usado só para o banco local.
 
 ```bash
 git clone https://github.com/Wally179/onde-nada-nasce.git
@@ -76,9 +76,8 @@ Para jogar pelo celular na mesma rede Wi-Fi, abra `http://IP-DO-COMPUTADOR:4200`
 ### Testes
 
 ```bash
-npx tsc -p tsconfig.engine-test.json
-node --test "out-tsc/engine-test/**/*.test.js"
-node --test "backend/src/**/*.test.js"
+npm test
+npm test --prefix backend
 ```
 
 ### Pastas
