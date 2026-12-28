@@ -402,6 +402,7 @@ body.no-crt .crt { opacity: 0; }
 }
 
 @media (max-width: 1023.98px) {
+  :root { --borda-escura: 0.35; }
   .botao-topo { flex: 1 1 auto; font-size: clamp(11.5px, 3.5vw, 14px); }
   [role='dialog'] > .border-4, [role='dialog'].border-4 { width: calc(100% - 12px); border-width: 2px; }
   .cutscene-letter-slide { max-height: 88vh; padding: 1.5rem 1.1rem; font-size: 1.5rem; line-height: 1.5; }
