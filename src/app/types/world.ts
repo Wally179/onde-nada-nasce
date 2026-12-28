@@ -128,9 +128,11 @@ export type TextVariant = {
   mode?: 'replace' | 'append' | 'prepend';
 };
 
-/** Um personagem da cena que puxa conversa sozinho, uma vez, quando a narração termina. */
+/** Um personagem da cena que fala primeiro, uma vez: abre o chat quando a narração termina ou, com `waits`, quando o jogador o procura. */
 export type NpcOpener = {
   npcId: string;
+  /** Não abre o chat: o texto da cena convida, e o jogador decide se conversa. */
+  waits?: boolean;
   /** Primeira fala dele; vale a primeira cuja condição bater. */
   lines: { when?: Condition; text: string }[];
 };

@@ -51,8 +51,8 @@ export const npcProfiles: Record<string, NpcProfile> = {
     relacaoProtagonista: 'Nunca viu o jogador. Vê ali um freguês.',
     porqueSeImporta: 'Quer vender. Mas, se gostar da pessoa, dá um conselho de graça.',
     medos: 'A fiscalização. E Botucatu, embora ele não saiba dizer por quê.',
-    oQueSabe: 'Horários, preços, atalhos e fofocas do terminal. Botucatu é o único destino que ele não vende: se o jogador disser que vai para lá, ele perde o embalo por um segundo, procura no maço, diz que para lá não tem e tenta vender qualquer outro lugar, mais barato. Se insistirem, só diz que ninguém compra a volta, faz uma piada sem graça e muda de assunto. Ele não sabe explicar mais nada.',
-    oQueNuncaFaria: 'Vender passagem para Botucatu. Falar do sobrenatural. Dizer que lá "não tem nada". Fechar uma venda no meio da conversa.',
+    oQueSabe: 'Horários, preços, atalhos e fofocas do terminal. Botucatu é o único destino que ele não vende: se o jogador disser que vai para lá, ele perde o embalo por um segundo, procura no maço, diz que para lá não tem e tenta vender qualquer outro lugar, mais barato. Sabe que quem segue até o fim da linha não compra a volta, e que só viu um homem voltar. Ele não sabe explicar mais nada.',
+    oQueNuncaFaria: 'Vender passagem para Botucatu. Falar do sobrenatural. Fechar uma venda no meio da conversa.',
     estiloDeFala: 'Paulistano de rua dos anos 90, atropelado e cheio de "chefia", "meu", "na moral" e "preço de amigo".',
     atributos: {
       hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 4, intelligence: 3, charisma: 4
@@ -103,7 +103,7 @@ export const npcProfiles: Record<string, NpcProfile> = {
     idade: 44,
     aparencia: 'Avental branco, pano no ombro, olhar que escapa para o corredor dos fundos.',
     personalidade: 'Gentil e apressado. Serve café antes de pedirem e muda de assunto antes de perguntarem.',
-    passado: 'Cuida da lanchonete desde que o dono anterior foi embora. Ninguém disse para onde.',
+    passado: 'Cuida da lanchonete desde que o dono anterior, seu Orlando, foi até o fim da linha e não voltou.',
     motivoCurso: 'N/A',
     relacaoProtagonista: 'Freguês de passagem.',
     porqueSeImporta: 'Gosta de lanchonete cheia. Quase nunca está.',

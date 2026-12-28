@@ -18,6 +18,7 @@ export const CHAPTER_ONE_MOMENTS: Moment[] = [
   { secret: true, only: 'primeiro', when: { any: [{ flag: 'ganhou_no_riso' }, { flag: 'perdeu_no_riso' }] }, lived: 'Riu no sofá até a barriga doer.', missed: '' },
   { only: 'primeiro', when: { flag: 'consertou_o_radio' }, lived: 'Fez o rádio da Mecânica tocar de novo.', missed: 'O rádio da Mecânica ainda pega alguma coisa.' },
   { only: 'primeiro', when: { flag: 'mecanica_dormiu_no_ombro' }, lived: 'Emprestou o ombro para a Mecânica dormir.', missed: 'A Mecânica também passou a noite em claro. No ônibus dá para notar.' },
+  { only: 'primeiro', when: { flag: 'cambista_contou_de_quem_voltou' }, lived: 'Soube do único que voltou.', missed: 'Há um destino que o cambista não vende.' },
   { only: 'primeiro', when: { flag: 'nair_contou_do_irmao' }, lived: 'Soube do irmão da Dona Nair.', missed: 'Dona Nair tinha um irmão.' },
   { only: 'primeiro', when: { flag: 'abriu_a_porta' }, lived: 'Abriu uma porta. Era só uma porta.', missed: 'No fim do corredor da lanchonete há uma porta marrom.' },
   { only: 'primeiro', when: { flag: 'motorista_confessou' }, lived: 'Descobriu por que o ônibus para sempre no mesmo lugar.', missed: 'Aquele ônibus não estava quebrado.' },
