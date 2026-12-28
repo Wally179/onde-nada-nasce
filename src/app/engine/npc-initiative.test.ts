@@ -17,9 +17,9 @@ const stateWith = (party: string[] = []): EngineState => applyEffects({
 
 const breakSeller = (state: EngineState) => chooseOption(state, posto, posto.options.find(o => o.id === posto.breaks![0].optionId)!);
 
-test('o vendedor puxa conversa e fala no plural só com quem viaja em grupo', () => {
-  assert.match(pendingOpening(posto, stateWith(['muro']))!.text, /Sejam bem-vindos.*vocês estão/);
-  assert.doesNotMatch(pendingOpening(posto, stateWith())!.text, /vocês|Sejam/);
+test('o vendedor recebe com alegria e fala no plural só com quem viaja em grupo', () => {
+  assert.match(greetingOf(posto, stateWith(['muro']))!.text, /Sejam bem-vindos.*vocês estão/);
+  assert.doesNotMatch(greetingOf(posto, stateWith())!.text, /vocês|Sejam/);
 });
 
 test('o cambista pergunta o destino, no plural só com quem viaja em grupo', () => {
@@ -28,8 +28,8 @@ test('o cambista pergunta o destino, no plural só com quem viaja em grupo', () 
   assert.doesNotMatch(greetingOf(terminal, stateWith())!.text, /vocês|família/);
 });
 
-test('cambista, Dona Nair e balconista esperam o jogador: o texto convida, e o convite some depois da conversa', () => {
-  for (const [id, npcId] of [['cap1_rodoviaria', 'cambistas'], ['cap1_onibus', 'dona_nair'], ['cap1_parada', 'balconista']]) {
+test('todos esperam o jogador: o texto convida, e o convite some depois da conversa', () => {
+  for (const [id, npcId] of [['cap1_rodoviaria', 'cambistas'], ['cap1_onibus', 'dona_nair'], ['cap1_parada', 'balconista'], ['cap1_posto_gasolina', 'vendedor_posto']]) {
     const node = nodes[id];
     const before = stateWith();
     assert.equal(pendingOpening(node, before), null);
@@ -55,9 +55,9 @@ test('o que o cambista conta não tem botão, vale escrito e volta na descida da
   assert.ok(canThrow(after) && !canThrow(before));
 });
 
-test('ninguém puxa conversa duas vezes na mesma cena', () => {
+test('ninguém repete a saudação na mesma cena', () => {
   const state = stateWith();
-  assert.equal(pendingOpening(posto, { ...state, world: markOpened(state.world, posto.id) }), null);
+  assert.equal(greetingOf(posto, { ...state, world: markOpened(state.world, posto.id) }), null);
 });
 
 test('contar da carta quebra o vendedor de vez e muda como ele age', () => {

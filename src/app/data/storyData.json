@@ -2112,6 +2112,13 @@
           },
           "text": "O ônibus manobra e volta por onde veio. Dona Nair acena da janela até virar um ponto.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "notFlag": "vendedor_se_perdeu"
+          },
+          "text": "Converse com o vendedor: ele recebe todo mundo que chega ao fim da linha e talvez tenha informações relevantes para a investigação.",
+          "mode": "append"
         }
       ],
       "orelhaoVisivel": false,
@@ -2131,7 +2138,8 @@
           {
             "text": "Ô, gente boa! Sejam bem-vindos! Como é que vocês estão? Viagem comprida, né? Fiquem à vontade, tem café fresquinho. Hoje tá um dia lindo, não tá?"
           }
-        ]
+        ],
+        "waits": true
       },
       "breaks": [
         {
