@@ -1,4 +1,6 @@
-import { Component, input, output, OnInit, OnDestroy, signal, effect } from '@angular/core';
+import { Component, input, output, OnInit, OnDestroy, signal, effect, inject } from '@angular/core';
+import { cuesIn } from '../../engine/sound-cues';
+import { SfxService } from '../../services/sfx.service';
 
 @Component({
   selector: 'app-typewriter-text',
@@ -19,6 +21,9 @@ export class TypewriterTextComponent implements OnInit, OnDestroy {
   private skipKeyHandler: (() => void) | null = null;
   private listenerTimeout: ReturnType<typeof setTimeout> | null = null;
   private shouldAnimate = false;
+  private readonly sfx = inject(SfxService);
+  /** Sons desta linha que ainda não tocaram. */
+  private cues: ReturnType<typeof cuesIn> = [];
 
   ngOnInit(): void {
     this.shouldAnimate = this.animate();
@@ -30,6 +35,8 @@ export class TypewriterTextComponent implements OnInit, OnDestroy {
 
     this.displayedText.set('');
     this.currentIndex = 0;
+    this.cues = cuesIn(this.text());
+    this.sfx.preload(this.cues.map(c => c.sfx));
     this.setupSkipListeners();
     this.tick();
   }
@@ -48,6 +55,7 @@ export class TypewriterTextComponent implements OnInit, OnDestroy {
     this.timeoutId = setTimeout(() => {
       this.currentIndex++;
       this.displayedText.set(this.text().substring(0, this.currentIndex));
+      this.playCues();
       this.tick();
     }, this.delayMs());
   }
@@ -55,10 +63,15 @@ export class TypewriterTextComponent implements OnInit, OnDestroy {
   private skipAnimation = (): void => {
     this.displayedText.set(this.text());
     this.currentIndex = this.text().length;
+    this.playCues(); // quem pula o texto não perde o som
     if (this.timeoutId) clearTimeout(this.timeoutId);
     this.complete.emit();
     this.removeSkipListeners();
   };
+
+  private playCues(): void {
+    while (this.cues.length && this.cues[0].at <= this.currentIndex) this.sfx.play(this.cues.shift()!.sfx);
+  }
 
   private setupSkipListeners(): void {
     // Small delay before attaching listeners to prevent immediate skip

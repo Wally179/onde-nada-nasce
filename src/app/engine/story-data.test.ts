@@ -14,7 +14,7 @@ import { DC_DESPERATE, DC_HARD, DC_RISKY } from './dice';
 import { BACKPACK_SLOTS, spaceUsed } from './backpack';
 import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, chooseOption, buttonOptions, createWorld, moveGuests, refuseCall, visibleOptions } from './story-engine';
 
-const SPECIAL_TARGETS = new Set(['__menu__', 'death']);
+const SPECIAL_TARGETS = new Set(['__menu__', '__resumo__', 'death']);
 const KNOWN_NPCS = new Set(['muro', 'mecanica']);
 
 const TIERS = ['sucesso', 'preco', 'falha', 'apagado'] as const;

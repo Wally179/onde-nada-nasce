@@ -11,6 +11,7 @@ export type SfxName =
   | 'braco-baque' | 'braco-toque' | 'braco-range' | 'braco-forca-1' | 'braco-forca-2' | 'braco-tique' | 'muro-risada'
   | 'carta-mesa-1' | 'carta-mesa-2' | 'carta-mesa-3' | 'carta-desliza' | 'baralho' | 'feijao' | 'cavaco-vitoria' | 'cavaco-derrota'
   | 'radio-dial' | 'radio-pega'
+  | 'casa-rangido'
   | 'dado-sucesso' | 'dado-vinte' | 'dado-preco' | 'dado-falha' | 'dado-apagado';
 
 const SFX_DIR = '/assets/audio/sfx/';
