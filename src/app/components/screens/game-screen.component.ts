@@ -100,6 +100,8 @@ const START_CARD_KICKER = '2 de maio de 1994 · 23h';
 
 /** Quanto das opções precisa aparecer no fim da tela para dispensar o aviso "Ver opções". */
 const OPTIONS_PEEK_PX = 100;
+/** Folga para considerar que a rolagem chegou ao fim. */
+const SCROLL_END_PX = 8;
 
 @Component({
   selector: 'app-game-screen',
@@ -321,10 +323,13 @@ const OPTIONS_PEEK_PX = 100;
 
           <!-- Tela pequena: texto e opções rolam juntos; o aviso leva às opções que ficaram abaixo -->
           @if (optionsReady() && optionsBelow()) {
-            <button type="button" (click)="showOptions()"
-                    class="lg:hidden sticky bottom-0 shrink-0 w-full py-2 border-t-2 border-[#495845] bg-[#2d372b] text-white text-sm uppercase tracking-widest">
-              Ver opções ▼
-            </button>
+            <!-- altura zero: o aviso flutua sobre o texto, senão mudaria o tamanho da rolagem ao aparecer e sumir -->
+            <div class="lg:hidden sticky bottom-0 h-0 shrink-0 z-10">
+              <button type="button" (click)="showOptions()"
+                      class="absolute inset-x-0 bottom-0 py-2 border-t-2 border-[#495845] bg-[#2d372b] text-white text-sm uppercase tracking-widest">
+                Ver opções ▼
+              </button>
+            </div>
           }
         </div>
       </div>
@@ -515,7 +520,8 @@ export class GameScreenComponent {
     const blur = Math.round(120 + lost * 260);
     const spread = Math.round(lost * lost * 160);
     const red = lost > 0.75 ? 'rgba(60,0,0,0.85)' : 'rgba(0,0,0,' + (0.25 + lost * 0.6).toFixed(2) + ')';
-    return `inset 0 0 ${blur}px ${spread}px ${red}`;
+    // em tela estreita a borda encolhe (styles.css); inteira, ela cobriria o texto
+    return `inset 0 0 calc(${blur}px * var(--borda-escura, 1)) calc(${spread}px * var(--borda-escura, 1)) ${red}`;
   });
 
   readonly textTremor = computed(() => {
@@ -886,9 +892,12 @@ export class GameScreenComponent {
   }
 
   checkOptionsBelow(): void {
-    const panel = this.panel()?.nativeElement.getBoundingClientRect();
+    const panel = this.panel()?.nativeElement;
     const actions = this.actions()?.nativeElement.getBoundingClientRect();
-    this.optionsBelow.set(!!panel && !!actions && actions.height > 0 && actions.top > panel.bottom - OPTIONS_PEEK_PX);
+    if (!panel || !actions?.height) return this.optionsBelow.set(false);
+    // no fim da rolagem as opções já estão inteiras na tela, mesmo quando são poucas
+    const left = panel.scrollHeight - panel.clientHeight - panel.scrollTop;
+    this.optionsBelow.set(left > SCROLL_END_PX && actions.top > panel.getBoundingClientRect().bottom - OPTIONS_PEEK_PX);
   }
 
   /** Rola o painel até as opções. */
