@@ -940,6 +940,8 @@ export class GameScreenComponent {
       return;
     }
 
+    // O botão da próxima cena pode reaproveitar este: com o foco nele, o Espaço que pula o texto escolheria por engano
+    (document.activeElement as HTMLElement | null)?.blur();
     this.game.appendLog('> ' + option.text);
     void this.runOption(node, option);
   }
