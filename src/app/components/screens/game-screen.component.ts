@@ -19,7 +19,7 @@ import { ExplorePoint, OptionCheck, StoryNode, StoryOption } from '../../types/g
 import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
 import { COMPANIONS } from '../../data/companions';
-import { MENU_NODE_ID, getNode, getPlace } from '../../data/story';
+import { MENU_NODE_ID, SUMMARY_NODE_ID, getNode, getPlace } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
 import { AutosaveService } from '../../services/autosave.service';
@@ -63,8 +63,6 @@ const RECENT_LOG_WINDOW = 8;
 // Na fuga não há tempo para insistir: uma ação livre por cena
 const CHASE_FREE_ACTION_ATTEMPTS = 1;
 const CHAPTER_END_NODE_ID = 'cap2_start';
-// Tempo para ler a última frase antes de o resumo abrir
-const SUMMARY_DELAY_MS = 2500;
 // Visão turva na fuga: desfoque da imagem (px) conforme a distância do Nada (0 a 3 passos)
 const CHASE_BLUR_PX = [2.4, 2.4, 1.2, 0.5];
 
@@ -444,9 +442,8 @@ export class GameScreenComponent {
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
   readonly isNotebookOpen = signal(false);
-  /** No fim do capítulo o caderno vira o resumo do que foi vivido, e abre sozinho uma vez. */
+  /** No fim do capítulo o caderno vira o resumo do que foi vivido; só abre quando o jogador pede. */
   readonly isChapterOver = computed(() => this.game.currentNodeId() === CHAPTER_END_NODE_ID);
-  private summaryShown = false;
   private readonly autosave = inject(AutosaveService);
   /** Companheiro cuja mochila e ficha estão na tela (null = nenhum). */
   readonly companionSheet = signal<string | null>(null);
@@ -579,6 +576,7 @@ export class GameScreenComponent {
   /** Botões de conversa: cada NPC presente e, se houver mais de um, todos juntos. */
   readonly talkTargets = computed(() => {
     if (this.chase()) return []; // correndo, ninguém conversa
+    if (this.currentNode()?.noTalk) return []; // a cena só aceita as próprias opções
     const ids = this.npcsInScene().map(canonicalNpcId).filter((id, i, all) => all.indexOf(id) === i);
     const targets = ids.map(id => ({ key: id, ids: [id], label: npcName(id) }));
     if (ids.length > 1) targets.push({ key: 'todos', ids, label: ids.length === 2 ? 'Os dois' : 'Todos' });
@@ -693,12 +691,6 @@ export class GameScreenComponent {
       const timer = setTimeout(() => this.openChatFrom(opening), OPENER_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
     });
-
-    effect(onCleanup => {
-      if (!this.rendered() || !this.isChapterOver() || this.summaryShown || !this.optionsReady() || this.isBusy()) return;
-      const timer = setTimeout(() => this.openNotebook(), SUMMARY_DELAY_MS);
-      onCleanup(() => clearTimeout(timer));
-    });
   }
 
   handleKeydown(event: KeyboardEvent) {
@@ -751,7 +743,6 @@ export class GameScreenComponent {
 
   openNotebook() {
     if (this.isBusy() || this.hasTaskOpen()) return;
-    if (this.isChapterOver()) this.summaryShown = true;
     this.sfx.play('papel', 0.5);
     this.isNotebookOpen.set(true);
   }
@@ -941,6 +932,11 @@ export class GameScreenComponent {
 
     if (option.dialogueTarget) {
       this.openChat([option.dialogueTarget]);
+      return;
+    }
+
+    if (option.nextId === SUMMARY_NODE_ID) {
+      this.openNotebook();
       return;
     }
 

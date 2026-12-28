@@ -21,5 +21,8 @@ export function getPlace(id: string | undefined): ExplorePlace | null {
 /** Cena especial: a opção que aponta para cá volta ao menu. */
 export const MENU_NODE_ID = '__menu__';
 
+/** Cena especial: a opção que aponta para cá abre o resumo do capítulo, sem sair da cena. */
+export const SUMMARY_NODE_ID = '__resumo__';
+
 /** Bônus de vida máxima que cada companheiro dá enquanto está no grupo. */
 export const PARTY_HP_BONUS: Record<string, number> = { muro: 10, mecanica: 5 };

@@ -6280,20 +6280,20 @@
         "environmentDetails": "Sala vazia, chão de tábuas, cheiro de cinza. A luz da tocha entra por baixo da porta."
       }
     },
-    "cap2_start": {
-      "id": "cap2_start",
-      "location": "Vila da Tia Maria",
-      "image": "vila.webp",
-      "ambience": "vila.ogg",
-      "imageTenso": "vila-tenso.webp",
-      "ambienceTenso": "vila-tenso.ogg",
-      "baseDescription": "Fim do Capítulo 1.\n\nO Capítulo 2 ainda está sendo escrito. O que você fez até aqui ficou guardado e vai pesar quando a vila acordar.",
+    "cap1_varanda": {
+      "id": "cap1_varanda",
+      "location": "Casa Abandonada",
+      "image": "varanda-maria.webp",
+      "ambience": "varanda-maria.ogg",
+      "imageTenso": "varanda-maria-tenso.webp",
+      "ambienceTenso": "varanda-maria.ogg",
+      "baseDescription": "É uma varanda estreita, com uma lâmpada amarela e uma cadeira de balanço indo e voltando.\n\nNa cadeira há uma mulher muito velha, menor do que a manta que a cobre. No colo, uma caixa de madeira escura, sem fecho, sem dobradiça, sem lugar por onde abrir. A poeira cai em volta dela e não pousa. Os dedos da mulher estão fundos na madeira, como se segurassem há anos uma coisa que quer levantar.\n\nAos pés dela, pilhas de cadernos. Recortes de jornal. Um crachá de imprensa, com o rosto de uma moça que olha firme para a câmera. MARIA APARECIDA DE SOUZA.\n\nVocê correu para salvar a pele e parou na porta certa.\n\nTIA MARIA: 'Demorou.' Ela tosse até a cadeira parar. 'Não. Fui eu que... chamei tarde.'",
       "variants": [
         {
           "when": {
             "partySize": "==2"
           },
-          "text": "Vocês três chegaram à vila juntos.",
+          "text": "O Muro para na sua frente. A Mecânica segura a manga dele. A velha olha um, depois o outro, depois você. TIA MARIA: 'Três. Que bom. Sozinha pesa mais.'",
           "mode": "append"
         },
         {
@@ -6301,7 +6301,7 @@
             "partySize": "==1",
             "inParty": "muro"
           },
-          "text": "Você chegou à vila com o Muro.",
+          "text": "O Muro dá um passo para pegar a caixa do colo dela, por educação. TIA MARIA: 'Não, meu filho.' Ele para na hora.",
           "mode": "append"
         },
         {
@@ -6309,21 +6309,146 @@
             "partySize": "==1",
             "inParty": "mecanica"
           },
-          "text": "Você chegou à vila com a Mecânica.",
+          "text": "A Mecânica procura a emenda da caixa com os olhos. MECÂNICA: 'Isso não foi montado.' TIA MARIA: 'Não olha muito.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "any": [
+              {
+                "flag": "muro_morreu"
+              },
+              {
+                "flag": "mecanica_morreu"
+              },
+              {
+                "flag": "perdeu_muro",
+                "notInParty": "muro"
+              },
+              {
+                "flag": "perdeu_mecanica",
+                "notInParty": "mecanica"
+              }
+            ]
+          },
+          "text": "TIA MARIA: 'Faltou alguém.' Ela não pergunta o nome.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0",
+            "notFlag": [
+              "muro_morreu",
+              "mecanica_morreu",
+              "perdeu_muro",
+              "perdeu_mecanica"
+            ]
+          },
+          "text": "TIA MARIA: 'Veio sozinho.' Ela demora. 'Eu também.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notVisited": "cap1_delegacia",
+            "lacksItem": "Carta da Tia Maria",
+            "flag": "largou_a_carta_na_fuga"
+          },
+          "text": "TIA MARIA: 'E a minha carta?' Você explica. Ela fecha os olhos. 'Então alguém vai ler.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notVisited": "cap1_delegacia",
+            "lacksItem": "Carta da Tia Maria",
+            "notFlag": "largou_a_carta_na_fuga"
+          },
+          "text": "TIA MARIA: 'E a minha carta?' Você explica. Ela quase sorri. 'Papel é fácil.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "visited": "cap1_delegacia"
+          },
+          "text": "Ela aperta os olhos, procurando outro rosto no seu. TIA MARIA: 'Você não é o que eu chamei.'\n\nVOCÊ: 'Cadê o meu irmão?'\n\nA cadeira para. Ela demora, e não responde.\n\nTIA MARIA: 'É uma pena. Escolhi a dedo. O mais parecido comigo.' A tosse. Ela olha você de novo, mais devagar. 'Mas vai ver o destino arrumou outro caminho.'\n\nA cadeira volta a balançar. Os dedos dela não soltam a caixa. Ainda.",
+          "mode": "append"
+        }
+      ],
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "noTalk": true,
+      "options": [
+        {
+          "id": "A",
+          "text": "O que é essa caixa?",
+          "nextId": "cap2_start",
+          "result": "Ela passa o polegar na tampa, como quem acalma um bicho velho.\n\nTIA MARIA: 'Nada me impede de levantar daqui. Entende? Nada.'\n\nA cadeira volta a balançar.\n\nTIA MARIA: 'Tentei fogo. Tentei rio. Tentei a vida inteira.' A tosse. 'Tem nada dentro.'\n\nEla levanta os olhos para você.\n\n'Na verdade... é onde nada nasce.'"
+        }
+      ],
+      "allowFourthOption": false,
+      "fourthOptionConstraints": "",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [],
+        "forbiddenActions": [],
+        "environmentDetails": ""
+      }
+    },
+    "cap2_start": {
+      "id": "cap2_start",
+      "location": "Vila da Tia Maria",
+      "image": "vila.webp",
+      "ambience": "vila.ogg",
+      "imageTenso": "vila-tenso.webp",
+      "ambienceTenso": "vila-tenso.ogg",
+      "settings": [
+        {
+          "when": {
+            "visited": "cap1_varanda"
+          },
+          "location": "Casa Abandonada",
+          "image": "varanda-maria-foco.webp",
+          "imageTenso": "varanda-maria-foco-tenso.webp",
+          "ambience": "varanda-maria.ogg",
+          "ambienceTenso": "varanda-maria.ogg"
+        }
+      ],
+      "baseDescription": "Fim do Capítulo 1.\n\nO Capítulo 2 ainda está sendo escrito. O que você fez até aqui ficou guardado e vai pesar quando a vila acordar.",
+      "variants": [
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "Vocês três continuam juntos.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "muro"
+          },
+          "text": "O Muro continua com você.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==1",
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica continua com você.",
           "mode": "append"
         },
         {
           "when": {
             "partySize": "==0"
           },
-          "text": "Você chegou à vila sem ninguém ao lado.",
+          "text": "Não há ninguém ao seu lado.",
           "mode": "append"
         },
         {
           "when": {
             "lacksItem": "Carta da Tia Maria"
           },
-          "text": "A carta não está mais com você. A tia vai perguntar por ela.",
+          "text": "A carta não está mais com você.",
           "mode": "append"
         },
         {
@@ -6416,6 +6541,11 @@
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "options": [
+        {
+          "id": "R",
+          "text": "Ver o resumo do capítulo.",
+          "nextId": "__resumo__"
+        },
         {
           "id": "A",
           "text": "Voltar ao menu.",
@@ -7400,21 +7530,21 @@
               "viu_a_casa_acesa"
             ]
           },
-          "result": "Entre uma tábua e outra cabe um olho.\n\nDeste lado começa a vila de verdade: uma rua só, casas dos dois lados, todas apagadas. Nenhum cachorro. Nenhuma roupa no varal.\n\nNo fim da rua, uma única casa tem luz. Na porta dela, uma cadeira de balanço vai e volta, devagar, com alguém sentado e alguma coisa quadrada no colo.\n\nDe tão longe não dá para ver o rosto. Dá para ver que está virado para cá."
+          "result": "Entre uma tábua e outra cabe um olho. Uma rua só, todas as casas apagadas. A única luz é a desta. Nenhum cachorro. Nenhuma roupa no varal.\n\nVocê ainda está olhando quando ouve, atrás de você: madeira rangendo. Vai e volta, devagar."
         },
         {
           "id": "Z",
-          "text": "Sair pelos fundos, para a rua da vila. (Fim do Capítulo 1)",
+          "text": "Seguir o rangido até os fundos.",
           "requires": {
             "flag": "viu_a_casa_acesa"
           },
           "lockedHint": "Antes, olhe o que há do outro lado daquela janela.",
-          "nextId": "cap2_start",
-          "result": "Quando a linha de luz debaixo da porta começa a afinar, os fundos da casa já estão abertos. Não estavam antes."
+          "nextId": "cap1_varanda",
+          "result": "Nos fundos há uma porta aberta. Não estava aberta antes."
         }
       ],
       "allowFourthOption": true,
-      "fourthOptionConstraints": "O perigo passou por enquanto: nada ataca nem entra aqui. Inquietação baixa, sem susto. A porta da esquerda é um armário NORMAL. Pela janela se vê a rua apagada e, no fim, uma única casa com luz e alguém numa cadeira de balanço: NÃO revele quem é nem o que tem no colo, e NÃO narre ninguém indo até lá. Sair é só pela opção da cena. Quem morreu ou ficou na névoa não volta.",
+      "fourthOptionConstraints": "O perigo passou por enquanto: nada ataca nem entra aqui. Inquietação baixa, sem susto. A porta da esquerda é um armário NORMAL. Pela janela se vê a rua toda apagada; a única luz é a desta casa. Depois que o jogador olha, ouve-se um rangido de madeira vindo dos fundos, indo e voltando: NÃO revele quem é nem o que faz o som, e NÃO narre ninguém indo até lá. Sair é só pela opção da cena. Quem morreu ou ficou na névoa não volta.",
       "freeActionContext": {
         "hiddenItems": [],
         "possibleActions": [

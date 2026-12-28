@@ -183,6 +183,8 @@ export type StoryNode = {
   explore?: string;
   /** Chegar aqui é sair de casa: antes, o jogador escolhe o que cabe na mochila. */
   packBefore?: boolean;
+  /** Sem botões de conversa nem campo para digitar, mesmo com companheiros por perto. */
+  noTalk?: boolean;
   /** Cena de fuga: o Nada vem atrás (ver engine/chase.ts). `start` = distância ao começar a fuga. */
   chase?: { start?: number };
   /** Imprevisto da fuga, sorteado entre as cenas dela (ver engine/chase-events.ts). `after` é narrado ao sair dele. */
