@@ -2,6 +2,7 @@ const express = require('express');
 const { GoogleGenAI } = require('@google/genai');
 
 const { memoryText } = require('../memoryPrompt');
+const { callGroq, hasGroq } = require('../groq');
 
 const router = express.Router();
 
@@ -193,6 +194,16 @@ async function callGemini(userPrompt, customKey, systemInstruction = SYSTEM_PROM
     }
   }
   
+  if (hasGroq()) {
+    try {
+      console.log('[groq] Gemini indisponível, usando a reserva');
+      return await callGroq(userPrompt, systemInstruction, temperature, MODEL_TIMEOUT_MS);
+    } catch (err) {
+      console.log(`[groq] failed: ${err.message}`);
+      errors.push({ model: 'groq', error: err.message });
+    }
+  }
+
   throw new Error(`All models failed: ${errors.map(e => e.model).join(', ')}`);
 }
 
