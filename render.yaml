@@ -18,3 +18,5 @@ services:
         value: https://onde-nada-nasce.vercel.app
       - key: GEMINI_API_KEY
         sync: false # o Render pede o valor ao criar o Blueprint; nunca vai para o git
+      - key: GROQ_API_KEY
+        sync: false # IA reserva; o valor é colado no painel do Render
