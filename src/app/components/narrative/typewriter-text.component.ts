@@ -1,6 +1,7 @@
 import { Component, input, output, OnInit, OnDestroy, signal, effect, inject } from '@angular/core';
 import { cuesIn } from '../../engine/sound-cues';
 import { SfxService } from '../../services/sfx.service';
+import { GameService } from '../../services/game.service';
 
 @Component({
   selector: 'app-typewriter-text',
@@ -22,6 +23,7 @@ export class TypewriterTextComponent implements OnInit, OnDestroy {
   private listenerTimeout: ReturnType<typeof setTimeout> | null = null;
   private shouldAnimate = false;
   private readonly sfx = inject(SfxService);
+  private readonly game = inject(GameService);
   /** Sons desta linha que ainda não tocaram. */
   private cues: ReturnType<typeof cuesIn> = [];
 
@@ -35,7 +37,7 @@ export class TypewriterTextComponent implements OnInit, OnDestroy {
 
     this.displayedText.set('');
     this.currentIndex = 0;
-    this.cues = cuesIn(this.text());
+    this.cues = cuesIn(this.text(), this.game.world().flags);
     this.sfx.preload(this.cues.map(c => c.sfx));
     this.setupSkipListeners();
     this.tick();
@@ -63,7 +65,9 @@ export class TypewriterTextComponent implements OnInit, OnDestroy {
   private skipAnimation = (): void => {
     this.displayedText.set(this.text());
     this.currentIndex = this.text().length;
-    this.playCues(); // quem pula o texto não perde o som
+    // quem pula o texto não perde o som, mas não ouve todos de uma vez
+    if (this.cues.length) this.sfx.play(this.cues[0].sfx);
+    this.cues = [];
     if (this.timeoutId) clearTimeout(this.timeoutId);
     this.complete.emit();
     this.removeSkipListeners();

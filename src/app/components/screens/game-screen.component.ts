@@ -19,7 +19,7 @@ import { ExplorePoint, OptionCheck, StoryNode, StoryOption } from '../../types/g
 import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
 import { COMPANIONS } from '../../data/companions';
-import { MENU_NODE_ID, SUMMARY_NODE_ID, getNode, getPlace } from '../../data/story';
+import { CONCLUDE_NODE_ID, MENU_NODE_ID, SUMMARY_NODE_ID, getNode, getPlace } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
 import { AutosaveService } from '../../services/autosave.service';
@@ -29,17 +29,23 @@ import { DiceService, logLine } from '../../services/dice.service';
 import { imageFocus } from '../../data/image-focus';
 import { ExploreHotspotsComponent } from '../explore/explore-hotspots.component';
 import { CompanionDialogComponent } from '../companion/companion-dialog.component';
+import { BetaGateDialogComponent } from './beta-gate-dialog.component';
+import { needsBetaPassword } from '../../engine/beta-gate';
 import { PackDialogComponent } from '../inventory/pack-dialog.component';
 import { RadioDialogComponent } from '../minigames/radio-dialog.component';
 import { ArmWrestlingDialogComponent } from '../minigames/arm-wrestling-dialog.component';
 import { TrucoDialogComponent } from '../minigames/truco-dialog.component';
 import { LaughDialogComponent } from '../minigames/laugh-dialog.component';
+import { BafoDialogComponent } from '../minigames/bafo-dialog.component';
+import { StopDialogComponent } from '../minigames/stop-dialog.component';
+import { CruzadaDialogComponent } from '../minigames/cruzada-dialog.component';
+import { TapeDialogComponent } from '../minigames/tape-dialog.component';
 import { needsPacking } from '../../engine/backpack';
 import type { MinigameResult } from '../../types/world';
 import { DiceOverlayComponent } from '../dice/dice-overlay.component';
 import { STAT_LABELS, riskLabel } from '../../engine/dice';
 import { buildRoll, rollForOption } from '../../engine/option-check';
-import { SfxService } from '../../services/sfx.service';
+import { SfxName, SfxService } from '../../services/sfx.service';
 import { AMBIENCE_LAYERS, AMBIENCE_LAYER_GAIN } from '../../data/ambience-layers';
 import { OpeningLine, greetingOf, pendingBreak, pendingOpening } from '../../engine/npc-initiative';
 import { CHASE_MAX_DISTANCE, isDying } from '../../engine/chase';
@@ -117,13 +123,14 @@ const SCROLL_END_PX = 8;
     DiceOverlayComponent,
     ExploreHotspotsComponent,
     PackDialogComponent,
+    BetaGateDialogComponent,
     CompanionDialogComponent,
     NotebookDialogComponent,
     ChapterSummaryDialogComponent,
     RadioDialogComponent,
     ArmWrestlingDialogComponent,
     TrucoDialogComponent,
-    LaughDialogComponent,
+    LaughDialogComponent, BafoDialogComponent, StopDialogComponent, CruzadaDialogComponent, TapeDialogComponent,
   ],
   template: `
     <!-- Abaixo de 1024 px tudo empilha: botões, barras, cena e texto -->
@@ -378,7 +385,7 @@ const SCROLL_END_PX = 8;
         @if (isChapterOver()) {
           <app-chapter-summary-dialog (closed)="isNotebookOpen.set(false)" />
         } @else {
-          <app-notebook-dialog (closed)="isNotebookOpen.set(false)" />
+          <app-notebook-dialog [concluding]="isConcluding()" (closed)="isNotebookOpen.set(false); isConcluding.set(false)" />
         }
       }
 
@@ -387,14 +394,23 @@ const SCROLL_END_PX = 8;
         <app-companion-dialog [npcId]="id" (closed)="companionSheet.set(null)" />
       }
 
+      <!-- Senha de beta tester para abrir o capítulo 2 -->
+      @if (betaGate(); as pending) {
+        <app-beta-gate-dialog (unlocked)="unlockBeta(pending)" (closed)="betaGate.set(null)" />
+      }
+
       <!-- Arrumar a mochila antes de sair de casa -->
       @if (packingFor()) {
         <app-pack-dialog (done)="finishPacking($event)" />
       }
 
-      <!-- Mini games: o rádio da Mecânica, a queda de braço e o truco com o Muro -->
+      <!-- Mini games: o rádio da Mecânica, a queda de braço, o truco com o Muro e o bafo na padaria -->
       @if (minigameFor(); as option) {
         @switch (option.minigame?.id) {
+          @case ('bafo') { <app-bafo-dialog [agility]="game.engineState().stats.agility" [sanity]="game.engineState().stats.sanity" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('stop') { <app-stop-dialog [option]="option.id" [npcs]="game.world().party" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('cruzada') { <app-cruzada-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
+          @case ('fita') { <app-tape-dialog [option]="option.id" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
           @case ('radio') { <app-radio-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
           @case ('braco') { <app-arm-wrestling-dialog (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
           @case ('truco') { <app-truco-dialog [npcs]="friendsHere()" (finished)="finishMinigame(option, $event)" (closed)="minigameFor.set(null)" /> }
@@ -442,6 +458,8 @@ export class GameScreenComponent {
   readonly isSettingsOpen = signal(false);
   readonly isInventoryOpen = signal(false);
   readonly isNotebookOpen = signal(false);
+  /** O mural foi aberto pela história, para fechar a conclusão do capítulo. */
+  readonly isConcluding = signal(false);
   /** No fim do capítulo o caderno vira o resumo do que foi vivido; só abre quando o jogador pede. */
   readonly isChapterOver = computed(() => this.game.currentNodeId() === CHAPTER_END_NODE_ID);
   private readonly autosave = inject(AutosaveService);
@@ -456,8 +474,11 @@ export class GameScreenComponent {
   readonly voidDisturbed = signal(false);
   /** Cena que espera a mochila ser fechada (null = mochila já arrumada). */
   readonly packingFor = signal<string | null>(null);
-  /** Ponto que abriu o mini game (null = fechado). */
-  readonly minigameFor = signal<ExplorePoint | null>(null);
+  /** Ponto examinado ou opção de cena que abriu o mini game (null = fechado). */
+  readonly minigameFor = signal<StoryOption | null>(null);
+  /** Escolha que espera a senha do capítulo 2 (null = nada pendente). */
+  readonly betaGate = signal<{ node: OptionSource; option: StoryOption } | null>(null);
+  private betaUnlocked = false;
   /** Com o rádio ligado, a trilha da cena dá lugar a ele. */
   readonly musicLevel = computed(() => {
     const game = this.minigameFor()?.minigame?.id;
@@ -700,7 +721,7 @@ export class GameScreenComponent {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     if (this.chatWith() || this.letter() || this.dice.current() || this.companionSheet() || this.isSettingsOpen()) return;
     if (event.key === 'c' || event.key === 'C') {
-      if (this.isNotebookOpen()) this.isNotebookOpen.set(false);
+      if (this.isNotebookOpen()) { this.isNotebookOpen.set(false); this.isConcluding.set(false); }
       else this.openNotebook();
       return;
     }
@@ -919,7 +940,7 @@ export class GameScreenComponent {
 
   /** Mochila ou mini game na tela: a cena por trás espera. */
   private hasTaskOpen(): boolean {
-    return !!this.packingFor() || !!this.minigameFor();
+    return !!this.packingFor() || !!this.minigameFor() || !!this.betaGate();
   }
 
   handleOptionClick(optionId: string) {
@@ -940,6 +961,12 @@ export class GameScreenComponent {
       return;
     }
 
+    if (option.nextId === CONCLUDE_NODE_ID) {
+      this.isConcluding.set(true);
+      this.openNotebook();
+      return;
+    }
+
     // O botão da próxima cena pode reaproveitar este: com o foco nele, o Espaço que pula o texto escolheria por engano
     (document.activeElement as HTMLElement | null)?.blur();
     this.game.appendLog('> ' + option.text);
@@ -955,6 +982,10 @@ export class GameScreenComponent {
 
   /** Aplica a escolha (vinda de um botão ou de uma ação livre reconhecida) e segue para a próxima cena. */
   private async runOption(node: StoryNode, option: StoryOption) {
+    if (option.minigame) {
+      this.minigameFor.set(option);
+      return;
+    }
     const roll = option.check
       ? await this.dice.roll(option.text, rollForOption(option.check, this.game.engineState()))
       : null;
@@ -965,10 +996,21 @@ export class GameScreenComponent {
     this.applyChoice(node, option, roll?.tier);
   }
 
+  unlockBeta({ node, option }: { node: OptionSource; option: StoryOption }) {
+    this.betaUnlocked = true;
+    this.betaGate.set(null);
+    this.applyChoice(node, option);
+  }
+
   /** Aplica o resultado de uma opção (de cena ou de um ponto examinado), narra e segue para onde ela leva. */
   private applyChoice(node: OptionSource, option: StoryOption, verdict?: Verdict) {
+    if (!this.betaUnlocked && needsBetaPassword(this.game.currentNodeId(), option.nextId)) {
+      this.betaGate.set({ node, option });
+      return;
+    }
     const before = this.game.engineState();
     const choice = this.game.choose(node, option, verdict);
+    if (option.sfx) this.sfx.play(option.sfx as SfxName);
     this.game.narrate(...choice.log, ...this.describeChanges(before, choice.state));
 
     if (choice.nextId === MENU_NODE_ID) {
@@ -1015,12 +1057,19 @@ export class GameScreenComponent {
     this.applyChoice(place, point);
   }
 
-  finishMinigame(point: ExplorePoint, result: MinigameResult) {
-    const place = this.place();
+  finishMinigame(option: StoryOption, result: MinigameResult) {
     this.minigameFor.set(null);
+    // Opção da própria cena (o bafo): a escolha já foi narrada ao clicar
+    const node = this.currentNode();
+    if (node?.options.includes(option)) {
+      if (result === 'apagado') this.triggerVoidDisturbance();
+      this.applyChoice(node, option, result);
+      return;
+    }
+    const place = this.place();
     if (!place) return;
-    this.game.appendLog('> ' + point.text);
-    this.applyChoice(place, point, result);
+    this.game.appendLog('> ' + option.text);
+    this.applyChoice(place, option, result);
   }
 
   /** Usa um item pela mochila, em si (null) ou num companheiro. */
@@ -1133,6 +1182,7 @@ export class GameScreenComponent {
     this.freeActionAttemptsRemaining.update(v => v - 1);
     this.game.appendLog('> ' + action);
     this.isProcessingFreeAction.set(true);
+    let answered = false;
 
     try {
       const apiKey = this.auth.customGeminiKey();
@@ -1152,6 +1202,7 @@ export class GameScreenComponent {
       if (apiKey) reqBody['customKey'] = apiKey;
 
       const proposal = await this.auth.postApi('/free-action', reqBody);
+      answered = true;
       // A tela fechou ou a cena mudou enquanto o Mestre respondia: a resposta não vale mais
       if (this.destroyed || this.game.currentNodeId() !== node.id) return;
       this.isProcessingFreeAction.set(false); // o Mestre já respondeu; agora é com o dado
@@ -1164,7 +1215,11 @@ export class GameScreenComponent {
       if (arrived.length + refused.length > 0) this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
       this.game.appendLog(...arrived.map(id => '[ ' + npcName(id) + ' está aqui. ]'), ...left.map(id => '[ ' + npcName(id) + ' saiu. ]'));
     } catch (e) {
-      this.game.appendLog('[- O universo não respondeu à sua ação. (Erro de API)]');
+      // Sem resposta do Mestre, a tentativa não foi usada
+      if (!answered) this.freeActionAttemptsRemaining.update(v => Math.min(this.maxFreeActions(), v + 1));
+      this.game.appendLog(answered
+        ? '[- O universo não respondeu à sua ação. (Erro de API)]'
+        : '[ O Mestre não respondeu. Sua tentativa não foi gasta: tente de novo. ]');
     } finally {
       this.isProcessingFreeAction.set(false);
     }

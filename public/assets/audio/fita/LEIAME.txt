@@ -1,0 +1,9 @@
+Coloque aqui as suas três músicas, em MP3, com exatamente estes nomes:
+
+  homem-na-estrada.mp3   (Racionais)
+  jackie-tequila.mp3     (Skank)
+  meu-vaqueiro.mp3       (Mastruz com Leite)
+
+O jogo toca no máximo os primeiros 40 segundos. Sem o arquivo, toca o som original do jogo.
+Esses MP3 não entram no git. Publicar o jogo com eles precisa de licença.
+Depois de colocar os arquivos, feche o teste e abra de novo (jogar-cap2.cmd).

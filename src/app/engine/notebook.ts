@@ -5,7 +5,7 @@ import { EngineState, checkCondition } from './story-engine';
 /** O Caçula herda as cenas visitadas pelo irmão: para ele só contam as de depois da delegacia. */
 function ownRoad(state: EngineState): EngineState {
   const { visited } = state.world;
-  const start = visited.lastIndexOf('cap1_delegacia');
+  const start = Math.max(visited.lastIndexOf('cap1_delegacia'), visited.lastIndexOf('cap2_irmao'));
   const own = start < 0 ? visited : visited.slice(start);
   return { ...state, world: { ...state.world, visited: own } };
 }

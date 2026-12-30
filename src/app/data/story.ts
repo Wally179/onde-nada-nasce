@@ -24,5 +24,8 @@ export const MENU_NODE_ID = '__menu__';
 /** Cena especial: a opção que aponta para cá abre o resumo do capítulo, sem sair da cena. */
 export const SUMMARY_NODE_ID = '__resumo__';
 
+/** Cena especial: a opção que aponta para cá abre o mural para fechar a conclusão, sem sair da cena. */
+export const CONCLUDE_NODE_ID = '__conclusao__';
+
 /** Bônus de vida máxima que cada companheiro dá enquanto está no grupo. */
 export const PARTY_HP_BONUS: Record<string, number> = { muro: 10, mecanica: 5 };

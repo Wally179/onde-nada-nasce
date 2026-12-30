@@ -9,6 +9,7 @@ const freeActionRoutes = require('./routes/freeAction');
 const dialogueRoutes = require('./routes/dialogue');
 const sceneReviewRoutes = require('./routes/sceneReview');
 const memoriesRoutes = require('./routes/memories');
+const stopJudgeRoutes = require('./routes/stopJudge');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -29,6 +30,7 @@ app.use('/api/free-action', freeActionRoutes);
 app.use('/api/dialogue', dialogueRoutes);
 app.use('/api/scene-review', sceneReviewRoutes);
 app.use('/api/memories', memoriesRoutes);
+app.use('/api/stop-judge', stopJudgeRoutes);
 
 // Health check endpoint for Render
 app.get('/health', (req, res) => {

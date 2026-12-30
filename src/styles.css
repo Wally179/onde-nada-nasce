@@ -369,7 +369,14 @@ body.no-crt .crt { opacity: 0; }
   position: absolute; left: var(--foco, 50%); top: 50%; transform: translate(calc(-1 * var(--foco, 50%)), -50%);
   width: max(100cqw, calc(100cqh * 256 / 140)); height: max(100cqh, calc(100cqw * 140 / 256));
 }
-.explore-spot { position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); }
+.explore-spot {
+  position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%);
+  /* o recorte da imagem (celular deitado) não pode esconder um ponto: ele encosta na borda do que aparece */
+  --sobra-x: calc((max(100cqw, 100cqh * 256 / 140) - 100cqw) * var(--foco-n, 0.5));
+  --sobra-y: calc((max(100cqh, 100cqw * 140 / 256) - 100cqh) / 2);
+  left: clamp(var(--sobra-x) + 20px, var(--x), var(--sobra-x) + 100cqw - 20px);
+  top: clamp(var(--sobra-y) + 20px, var(--y), var(--sobra-y) + 100cqh - 20px);
+}
 .explore-spot::before {
   content: ''; position: absolute; inset: 14px; border: 2px solid #f3e3b0; background: rgba(243, 227, 176, 0.35);
   transform: rotate(45deg); animation: exploreSpot 2.4s ease-in-out infinite;
@@ -412,3 +419,16 @@ body.no-crt .crt { opacity: 0; }
 @media (min-width: 1024px) and (pointer: coarse) {
   html .area-jogo { bottom: 3vh; }
 }
+
+/* Mural: peças em pixel art (tools/pixelart/minigames/mural.py) */
+.mural-quadro {
+  border: 16px solid transparent; border-image: url('/assets/minigames/mural-cortica.webp') 16 round;
+  background: url('/assets/minigames/mural-cortica-tile.webp') padding-box; background-size: 128px 128px;
+  image-rendering: pixelated;
+}
+.mural-fita { background: url('/assets/minigames/mural-fita.webp') center / 100% 100% no-repeat; image-rendering: pixelated; }
+.mural-carta { background: url('/assets/minigames/mural-cartao.webp') center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 #2d1a16); }
+.mural-carta-ativa { background-image: url('/assets/minigames/mural-cartao-ativo.webp'); filter: drop-shadow(0 0 2px #f3e3b0) drop-shadow(5px 7px 0 #12111c); }
+.mural-alfinete { position: absolute; left: 50%; top: -12px; margin-left: -10px; width: 20px; height: 24px; background: url('/assets/minigames/mural-alfinetes.webp') 0 0 no-repeat; image-rendering: pixelated; }
+.mural-alfinete-ligado { background-position-x: -20px; }
+.mural-alfinete-ativo { background-position-x: -40px; }

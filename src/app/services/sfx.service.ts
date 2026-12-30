@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { OWN_SONGS, SONG_MS } from '../engine/fita';
 import { SettingsService } from './settings.service';
 
 /** Efeitos curtos gerados por tools/pixelart/audio/efeitos.py e minigames.py */
@@ -12,6 +13,8 @@ export type SfxName =
   | 'carta-mesa-1' | 'carta-mesa-2' | 'carta-mesa-3' | 'carta-desliza' | 'baralho' | 'feijao' | 'cavaco-vitoria' | 'cavaco-derrota'
   | 'radio-dial' | 'radio-pega'
   | 'casa-rangido'
+  | 'caixa-toque' | 'caixa-estalo' | 'orelhao-ocupado' | 'orelhao-cai' | 'passos-cima'
+  | 'fita-lenta' | 'fita-barulho' | 'fita-forro'
   | 'dado-sucesso' | 'dado-vinte' | 'dado-preco' | 'dado-falha' | 'dado-apagado';
 
 const SFX_DIR = '/assets/audio/sfx/';
@@ -27,9 +30,28 @@ export class SfxService {
 
   play(name: SfxName, volume = 1): void {
     if (typeof Audio === 'undefined') return;
-    const a = this.load(name).cloneNode(true) as HTMLAudioElement;
-    a.volume = Math.min(1, Math.max(0, this.settings.sfxVolume() * volume));
-    a.play().catch(() => {}); // antes do primeiro clique o navegador pode recusar; tudo bem
+    const level = Math.min(1, Math.max(0, this.settings.sfxVolume() * volume));
+    const own = OWN_SONGS[name];
+    if (own) this.playOwn(own, name, level);
+    else this.start(this.load(name).cloneNode(true) as HTMLAudioElement, level);
+  }
+
+  private song: HTMLAudioElement | null = null;
+
+  /** A música do jogador, se o arquivo estiver lá; se não, o efeito original. Uma de cada vez. */
+  private playOwn(src: string, fallback: SfxName, level: number): void {
+    // a mesma música ainda tocando segue dali, sem voltar ao começo
+    if (this.song && !this.song.paused && this.song.src.endsWith(src)) return;
+    this.song?.pause();
+    const song = (this.song = new Audio(src));
+    song.onerror = () => this.start(this.load(fallback).cloneNode(true) as HTMLAudioElement, level);
+    this.start(song, level);
+    setTimeout(() => song.pause(), SONG_MS);
+  }
+
+  private start(audio: HTMLAudioElement, level: number): void {
+    audio.volume = level;
+    audio.play().catch(() => {}); // antes do primeiro clique o navegador pode recusar; tudo bem
   }
 
   /** Carrega antes de precisar: a batida do dado não pode chegar atrasada em relação à imagem. */

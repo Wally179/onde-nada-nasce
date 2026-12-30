@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { GameState } from '../types/game';
 import { AuthService } from './auth.service';
+import { isGameOver } from '../engine/takeover';
 
 const PROGRESS_KEY = 'andamento:';
 const OTHER_GAME_KEY = 'outraPartida:';
@@ -20,7 +21,7 @@ export class AutosaveService {
   }
 
   store(state: GameState): void {
-    if (state.stats.hp <= 0) this.clear();
+    if (state.stats.hp <= 0 || isGameOver(state.currentNodeId)) this.clear();
     else this.write(PROGRESS_KEY, JSON.stringify(state));
   }
 

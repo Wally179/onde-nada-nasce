@@ -33,3 +33,11 @@ test('toda anotação e todo objetivo apontam para fatos e cenas que existem', (
     if (typeof when.visited === 'string') assert.ok(nodes[when.visited], when.visited);
   }
 });
+
+test('o capítulo 2 tem objetivo próprio, e o do Caçula é saber do irmão', () => {
+  const road = ['cap1_casa_da_tocha', 'cap2_start'];
+  assert.match(currentGoal(stateWith(road)), /tia Maria/);
+  assert.match(currentGoal(stateWith([...road, 'cap2_onibus'])), /atrás da caixa/);
+  assert.match(currentGoal(stateWith([...road, 'cap2_onibus', 'cap2_rio'])), /sem ser visto/);
+  assert.match(currentGoal(stateWith([...road, 'cap2_onibus', 'cap2_rio', 'cap2_irmao'])), /meu irmão/);
+});

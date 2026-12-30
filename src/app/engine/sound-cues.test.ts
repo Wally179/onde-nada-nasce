@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SOUND_CUES } from '../data/sound-cues';
 import { cuesIn } from './sound-cues';
@@ -18,9 +18,20 @@ test('cada deixa aponta para uma única fala da história', () => {
   }
 });
 
-test('só o rangido tem deixa, uma vez dentro da casa; a tosse fica apenas no texto', () => {
-  const played = story.flatMap(t => cuesIn(t).map(c => c.sfx));
-  assert.deepEqual(played, ['casa-rangido']);
+test('toda deixa e todo som de opção têm arquivo; a tosse continua só no texto', () => {
+  const data = JSON.parse(readFileSync(join(process.cwd(), 'src/app/data/storyData.json'), 'utf-8'));
+  const names = [
+    ...SOUND_CUES.flatMap(c => ('sfx' in c ? [c.sfx] : Object.values(c.byFlag))),
+    ...Object.values(data.nodes as Record<string, { options: { sfx?: string }[] }>).flatMap(n => n.options.flatMap(o => o.sfx ?? [])),
+  ];
+  for (const name of names) assert.ok(existsSync(join(process.cwd(), 'public/assets/audio/sfx', name + '.ogg')), name);
+  assert.ok(!names.some(n => n.includes('tosse')));
+});
+
+test('o irmão ouve a fita que foi escolhida', () => {
+  const text = 'Você ouve a primeira música até o fim e entende o que ele nunca disse.';
+  assert.deepEqual(cuesIn(text, { cap2_fita_forro: true }).map(c => c.sfx), ['fita-forro']);
+  assert.deepEqual(cuesIn(text), []);
 });
 
 test('o som toca quando a escrita chega ao fim da frase da deixa, e não antes', () => {

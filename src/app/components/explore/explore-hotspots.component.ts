@@ -7,13 +7,13 @@ import { ExplorePoint } from '../../types/game';
   standalone: true,
   host: { class: 'explore-hotspots' },
   template: `
-    <div class="explore-layer" [style.--foco]="focus() + '%'">
+    <div class="explore-layer" [style.--foco]="focus() + '%'" [style.--foco-n]="focus() / 100">
       @for (p of placed(); track p.id) {
         <button
           type="button"
           class="explore-spot"
-          [style.left.%]="p.x"
-          [style.top.%]="p.y"
+          [style.--x]="p.x + '%'"
+          [style.--y]="p.y + '%'"
           [attr.aria-label]="p.text"
           (click)="examine.emit(p.id)"
         >
