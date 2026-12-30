@@ -37,8 +37,17 @@ for e in longe meio porta; do
   python3 -I $T/scenes/fuga.py $A/vila.png $TMP/fuga-$e --etapa $e
   cp $TMP/fuga-$e.webp $LOC/
 done
-# o caminho até a vila e a casa da tocha por dentro
-for c in onibus parada carroca casa-dentro; do
+# o caminho até a vila, a casa da tocha por dentro e a varanda da Tia Maria
+for c in onibus parada carroca casa-dentro varanda-maria; do
+  python3 -I $T/scenes/${c//-/_}.py $A/$c.png $TMP/$c
+  python3 -I $T/scenes/${c//-/_}.py $A/$c.png $TMP/$c-tenso --clima tenso
+  cp $TMP/$c.webp $TMP/$c-tenso.webp $LOC/
+done
+python3 -I $T/scenes/varanda_maria.py $A/varanda-maria.png $TMP/varanda-maria-foco --enquadramento foco
+python3 -I $T/scenes/varanda_maria.py $A/varanda-maria.png $TMP/varanda-maria-foco-tenso --enquadramento foco --clima tenso
+cp $TMP/varanda-maria-foco.webp $TMP/varanda-maria-foco-tenso.webp $LOC/
+# capítulo 2: primeiro toque na caixa, São Paulo (arquivo e padaria) e Rio (pensão, quintal, Central, orelhão, porão e bar)
+for c in caixa-maos arquivo-jornal padaria-calcada pensao-rio pensao-quintal central-guarda-volumes orelhao-rio sede-porao bar-tv-rio; do
   python3 -I $T/scenes/${c//-/_}.py $A/$c.png $TMP/$c
   python3 -I $T/scenes/${c//-/_}.py $A/$c.png $TMP/$c-tenso --clima tenso
   cp $TMP/$c.webp $TMP/$c-tenso.webp $LOC/
@@ -88,6 +97,10 @@ python3 -I $T/audio/efeitos.py public/assets/audio/sfx
 # mini game de segurar o riso: a batida e as risadas
 python3 $T/audio/pagode.py $AMB/riso
 python3 $T/audio/pagode.py --risos public/assets/audio/sfx
+# mini game do bafo (figurinhas da Copa de 1994), tela de homenagem e peças em pixel art do mural
+python3 -I $T/minigames/bafo.py
+python3 -I $T/homenagem.py
+python3 -I $T/minigames/mural.py
 # ---- personagens (fichas em src/data/characters/)
 python3 -I $T/personagens/construir.py --todos
 echo "pronto"

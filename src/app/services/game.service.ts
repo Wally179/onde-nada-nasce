@@ -7,7 +7,7 @@ import {
 } from '../engine/story-engine';
 import { randomSeed, rollFromSeed, type RollTier } from '../engine/dice';
 import { PLAYER_ATTRIBUTES, withCurrentAttributes } from '../engine/attributes';
-import { forgetRoad, handOverChaseFlags } from '../engine/chase';
+import { BROTHER_CHAPTER_TWO_NODE, brotherSheet, extraLifeTarget } from '../engine/takeover';
 import { nextScene } from '../engine/chase-events';
 import { markOpened } from '../engine/npc-initiative';
 import { SceneReview, applyReview } from '../engine/scene-review';
@@ -74,7 +74,7 @@ export class GameService {
   readonly playerProfile = signal<PlayerProfile | null>(initialState.playerProfile);
 
   readonly freeActionsLeft = signal(FREE_ACTION_ATTEMPTS);
-  private readonly diceSeed = signal(randomSeed());
+  readonly diceSeed = signal(randomSeed());
 
   // --- Computed ---
   readonly party = computed(() => this.world().party);
@@ -108,6 +108,11 @@ export class GameService {
         hp: next.stats.hp <= 0 ? 0 : Math.min(next.stats.hp + gained, maxHp),
       };
     });
+  }
+
+  /** Grava uma mudança no mural (ligar, desligar, confirmar). */
+  changeMural(change: (state: EngineState) => EngineState): void {
+    this.world.set(change(this.engineState()).world);
   }
 
   /** O próximo d20 desta partida. */
@@ -157,6 +162,7 @@ export class GameService {
   }
 
   goToNode(target: string): void {
+    if (target === BROTHER_CHAPTER_TWO_NODE && this.activeCharacter() !== 'Cacula') this.becomeBrother();
     // na fuga, um imprevisto sorteado pode entrar na frente
     const { state, nodeId } = nextScene(this.engineState(), target, storyNodes);
     this.currentNodeId.set(nodeId);
@@ -265,17 +271,25 @@ export class GameService {
     return name;
   }
 
+  /** O irmão pode assumir depois desta morte? No capítulo 2, só se recebeu a ligação. */
+  readonly canUseExtraLife = computed(() => extraLifeTarget(this.engineState(), this.currentNodeId(), this.activeCharacter()) !== null);
+
   /** O Caçula assume: mesmo mundo (o que o irmão contou continua valendo), grupo vazio. */
   activateExtraLife(): void {
-    if (this.activeCharacter() === 'Cacula') return;
-
-    this.activeCharacter.set('Cacula');
-    this.stats.set(withCurrentAttributes(initialStats, 'Cacula'));
-    this.world.update(w => ({ ...w, party: [], guests: [], stash: [], companionHarm: {}, sceneEdits: {}, usedOptions: forgetRoad(w.usedOptions), flags: handOverChaseFlags(w.flags) }));
-    const notes = this.world().flags['ligou_pro_irmao'] ? ['Anotações do Orelhão'] : [];
-    this.inventory.set(['Revólver .38 raspado (6 balas)', ...notes]);
+    const target = extraLifeTarget(this.engineState(), this.currentNodeId(), this.activeCharacter());
+    if (!target) return;
+    if (target === BROTHER_CHAPTER_TWO_NODE) return this.goToNode(target);
+    this.becomeBrother();
     this.appendLog('[ Três dias depois. Você é o irmão caçula. ]');
-    this.goToNode('cap1_delegacia');
+    this.goToNode(target);
+  }
+
+  private becomeBrother(): void {
+    const next = brotherSheet(this.engineState());
+    this.activeCharacter.set('Cacula');
+    this.stats.set({ ...initialStats, ...next.stats });
+    this.world.set(next.world);
+    this.inventory.set(next.inventory);
   }
 
   // --- Memória dos personagens ---

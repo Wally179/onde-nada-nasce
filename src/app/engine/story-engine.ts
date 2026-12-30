@@ -67,6 +67,7 @@ export function createWorld(): WorldState {
     companionHarm: {},
     sceneEdits: {},
     foundItems: {},
+    mural: { readings: {}, conclusion: null },
   };
 }
 
@@ -86,6 +87,7 @@ export function normalizeWorld(world: Partial<WorldState> | null | undefined, le
     companionHarm: { ...(world?.companionHarm ?? {}) },
     sceneEdits: { ...(world?.sceneEdits ?? {}) },
     foundItems: { ...(world?.foundItems ?? {}) },
+    mural: { readings: { ...(world?.mural?.readings ?? {}) }, conclusion: world?.mural?.conclusion ?? null },
   };
 }
 

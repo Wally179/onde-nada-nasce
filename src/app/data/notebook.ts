@@ -33,4 +33,8 @@ export const NOTEBOOK_GOALS: NotebookGoal[] = [
   { when: { visited: 'cap1_a_descida' }, text: 'Correr até a casa da tocha.' },
   { when: { visited: 'cap1_casa_da_tocha' }, text: 'Descobrir onde é que eu entrei.' },
   { when: { flag: 'viu_a_casa_acesa' }, text: 'Um rangido nos fundos da casa.' },
+  { when: { visited: 'cap2_start' }, text: 'Descobrir o que a tia Maria deixou.' },
+  { when: { visited: 'cap2_onibus' }, text: 'Descobrir quem está atrás da caixa.' },
+  { when: { visited: 'cap2_rio' }, text: 'Esconder a caixa e entrar na sede sem ser visto.' },
+  { when: { visited: 'cap2_irmao' }, text: 'Saber o que aconteceu com meu irmão.' },
 ];

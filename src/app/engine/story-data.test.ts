@@ -14,7 +14,7 @@ import { DC_DESPERATE, DC_HARD, DC_RISKY } from './dice';
 import { BACKPACK_SLOTS, spaceUsed } from './backpack';
 import { MAX_BUTTON_OPTIONS, EngineState, applyEffects, chooseOption, buttonOptions, createWorld, moveGuests, refuseCall, visibleOptions } from './story-engine';
 
-const SPECIAL_TARGETS = new Set(['__menu__', '__resumo__', 'death']);
+const SPECIAL_TARGETS = new Set(['__menu__', '__resumo__', '__conclusao__', 'death']);
 const KNOWN_NPCS = new Set(['muro', 'mecanica']);
 
 const TIERS = ['sucesso', 'preco', 'falha', 'apagado'] as const;
@@ -82,6 +82,10 @@ test('o id de cada cena bate com a chave', () => {
 
 test('toda flag lida é gravada em algum lugar', () => {
   const written = new Set(sources.flatMap(n => effectsOf(n).flatMap(e => e.set ?? [])));
+  // Estas o mural grava quando o jogador confirma a conclusão
+  for (const id of ['inimigo', 'entrar', 'esconder']) written.add(`mural_conclusao_${id}`);
+  // E estas a troca para o irmão grava (engine/takeover.ts)
+  written.add('cap2_muro_capturado').add('cap2_mecanica_capturada');
   const read = sources.flatMap(n => conditionsOf(n).flatMap(c => [...list(c.flag), ...list(c.notFlag)]));
   assert.deepEqual([...new Set(read)].filter(f => !written.has(f)), []);
 });
@@ -162,7 +166,7 @@ test('o lugar de cada cena existe, e cada ponto tem nome, texto e some depois de
 });
 
 test('todo mini game tem um desfecho garantido para cada jeito de terminar', () => {
-  const canLose = ['braco', 'truco', 'riso'];
+  const canLose = ['braco', 'truco', 'riso', 'bafo'];
   for (const place of Object.values(places)) {
     for (const p of place.options) {
       if (!p.minigame) continue;

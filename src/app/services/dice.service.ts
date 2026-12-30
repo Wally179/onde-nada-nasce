@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { GameService } from './game.service';
+import { AutosaveService } from './autosave.service';
 import type { CheckResult, CheckRoll } from '../engine/option-check';
 import { REROLL_STAMINA, RollResult, STAT_LABELS, TIER_LABELS, canReroll, judge } from '../engine/dice';
 import { Helper, betterResult, helpersFor } from '../engine/dice-help';
@@ -32,6 +33,9 @@ export class DiceService {
   private readonly game = inject(GameService);
   private resolve: ((result: CheckResult) => void) | null = null;
   private throws = 0;
+  private readonly autosave = inject(AutosaveService);
+  /** A semente que repete o dado que está valendo. */
+  private standingSeed = 0;
   readonly current = signal<DiceRoll | null>(null);
   /** O dado parou e o resultado está na tela. */
   readonly revealed = signal(false);
@@ -48,6 +52,7 @@ export class DiceService {
     if (this.current()) return Promise.reject(new Error('Já há um dado rolando.'));
     return new Promise(resolve => {
       this.resolve = resolve;
+      this.standingSeed = this.game.diceSeed();
       const result = judge(this.game.nextDie(), check);
       this.current.set({ title, check, result, thrown: result, unavailable, throwId: ++this.throws });
     });
@@ -70,8 +75,11 @@ export class DiceService {
     const helper = this.helpers().find(h => h.id === id && !h.tired);
     if (!roll || !helper) return;
     this.game.drainStamina(REROLL_STAMINA, id);
+    const seed = this.game.diceSeed();
     const thrown = judge(this.game.nextDie(), helper.check);
     this.current.set({ ...roll, thrown, result: betterResult(roll.result, thrown), unavailable: [...roll.unavailable, id], throwId: ++this.throws });
+    if (this.current()!.result === thrown) this.standingSeed = seed;
+    this.keep();
   }
 
   /** Insiste: quem está rolando gasta o próprio fôlego e arremessa outra vez. Vale o novo resultado. */
@@ -79,8 +87,15 @@ export class DiceService {
     const roll = this.current();
     if (!roll || !this.canReroll()) return;
     this.game.drainStamina(REROLL_STAMINA, roll.check.who);
+    this.standingSeed = this.game.diceSeed();
     const result = judge(this.game.nextDie(), roll.check);
     this.current.set({ ...roll, result, thrown: result, throwId: ++this.throws });
+    this.keep();
+  }
+
+  /** Guarda o fôlego gasto e o dado válido, para recarregar a página não desfazer. */
+  private keep(): void {
+    this.autosave.store({ ...this.game.getState(), diceSeed: this.standingSeed });
   }
 
   finish(): void {

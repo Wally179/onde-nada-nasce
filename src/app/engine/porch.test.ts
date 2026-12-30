@@ -121,6 +121,7 @@ test('o fim do capítulo continua na varanda, com o close na Maria e na caixa', 
 test('o resumo do capítulo só abre quando o jogador escolhe a opção', () => {
   assert.deepEqual(nodes['cap2_start'].options.map(o => [o.text, o.nextId]), [
     ['Ver o resumo do capítulo.', '__resumo__'],
+    ['Começar o Capítulo 2.', 'cap2_caixa'],
     ['Voltar ao menu.', '__menu__'],
   ]);
 });

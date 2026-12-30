@@ -99,7 +99,7 @@ test('em 600 partidas sorteadas, o capítulo nunca trava e passa pelas cenas do 
     }
   }
   assert.ok(finished > 300, `chegaram ao fim: ${finished}`);
-  const never = Object.keys(nodes).filter(id => !seen.has(id) && id !== 'cap1_delegacia');
+  const never = Object.keys(nodes).filter(id => !seen.has(id) && id !== 'cap1_delegacia' && !/^cap2_(?!start)/.test(id)); // o capítulo 2 tem o próprio teste (chapter-two)
   assert.deepEqual(never, [], 'cenas que ninguém alcança');
 });
 

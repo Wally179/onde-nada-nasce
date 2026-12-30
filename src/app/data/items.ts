@@ -82,6 +82,14 @@ export const ITEMS: ItemDef[] = [
     aliases: ['revólver', 'revolver', '.38', 'arma'],
   },
   {
+    name: 'Recado do Rio',
+    icon: '✎',
+    category: 'pista',
+    description: 'Letra corrida, a caneta falhando no fim: três nomes de São Paulo, o endereço de um sobrado no Rio e o lugar da caixa.',
+    examine: 'Letra corrida, a caneta falhando no fim: três nomes de São Paulo, o endereço de um sobrado no Rio e o lugar da caixa.',
+    aliases: ['recado'],
+  },
+  {
     name: 'Anotações do Orelhão',
     icon: '✎',
     category: 'pista',

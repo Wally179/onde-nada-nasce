@@ -274,23 +274,8 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
 
     const responseText = await callGemini(userPrompt, customKey);
 
-    // Parse JSON response
-    let result;
-    try {
-      result = JSON.parse(responseText);
-    } catch (parseErr) {
-      console.error('Failed to parse Gemini response:', responseText);
-      result = {
-        approved: false,
-        narrative: 'Algo estranho acontece. Sua mente falha ao processar a ação e você sente um arrepio na espinha. Melhor tentar outra coisa.',
-        sanityCost: 3,
-        staminaCost: 0,
-        itemFound: null,
-        itemLost: null,
-        hiddenPathFound: null,
-        vazioPerturba: false,
-      };
-    }
+    // Parse JSON response: resposta quebrada é falha do Mestre, tratada no catch
+    const result = JSON.parse(responseText);
 
     // Só cenas de perigo ferem o corpo; nas outras a IA não pode tirar vida
     const limits = {
@@ -335,16 +320,8 @@ Avalie esta ação e responda APENAS com o JSON especificado.`;
   } catch (err) {
     console.error('Free action error:', err);
     
-    res.json({
-      approved: false,
-      narrative: 'Um zumbido estático preenche seus ouvidos por um instante. Você balança a cabeça — deve ter sido impressão. Tente algo diferente.',
-      sanityCost: 2,
-      staminaCost: 0,
-      itemFound: null,
-      itemLost: null,
-      hiddenPathFound: null,
-      vazioPerturba: false,
-    });
+    // Falha nossa não é castigo do jogador: sem custo e sem narração; o jogo devolve a tentativa
+    res.status(503).json({ error: 'O Mestre não respondeu.' });
   }
 });
 

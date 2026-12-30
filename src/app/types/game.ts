@@ -110,6 +110,8 @@ export type StoryOption = {
   callsNpc?: string;
   /** O que muda no mundo ao escolher. */
   effects?: Effects;
+  /** Efeito que toca ao escolher (arquivo em assets/audio/sfx, sem extensão). */
+  sfx?: string;
   /** Texto narrado ao escolher (útil com stay). */
   result?: string;
   /** Resultados condicionais; o primeiro que bater soma seus efeitos e texto. */

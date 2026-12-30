@@ -62,7 +62,7 @@ export class DeathScreenComponent {
   });
 
   canUseExtraLife(): boolean {
-    return this.game.activeCharacter() === 'Protagonista';
+    return this.game.canUseExtraLife();
   }
 
   onUseExtraLife() {

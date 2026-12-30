@@ -62,6 +62,8 @@ export type WorldState = {
   sceneEdits: Record<string, SceneEdits>;
   /** Itens improvisados pela IA, por nome; continuam aqui depois de usados. */
   foundItems: Record<string, FoundItem>;
+  /** Mural de pistas: a leitura escolhida por ligação e a conclusão confirmada. */
+  mural: { readings: Record<string, string>; conclusion: string | null };
 };
 
 export type StatKey = 'hp' | 'sanity' | 'stamina' | 'strength' | 'agility' | 'intelligence' | 'charisma';
@@ -218,11 +220,12 @@ export type OptionCheck = {
 };
 
 /** Como um mini game terminou. Perder só rende piada, e nem todo mini game tem como perder. */
-export type MinigameResult = 'venceu' | 'perdeu' | 'pulou';
+/** 'preco' e 'apagado' só o bafo devolve: ele ocupa o lugar de uma rolagem de dado. */
+export type MinigameResult = 'venceu' | 'perdeu' | 'pulou' | 'preco' | 'apagado';
 
 /** Opção que abre um mini game antes de aplicar o resultado. */
 export type OptionMinigame = {
-  id: 'radio' | 'braco' | 'truco' | 'riso';
+  id: 'radio' | 'braco' | 'truco' | 'riso' | 'bafo' | 'stop' | 'cruzada' | 'fita';
   /** Um resultado por desfecho; numa lista, vale o primeiro cuja condição bater. */
-  results: Record<'venceu' | 'pulou', OptionOutcome | OptionOutcome[]> & { perdeu?: OptionOutcome | OptionOutcome[] };
+  results: Record<'venceu' | 'pulou', OptionOutcome | OptionOutcome[]> & Partial<Record<'perdeu' | 'preco' | 'apagado', OptionOutcome | OptionOutcome[]>>;
 };
