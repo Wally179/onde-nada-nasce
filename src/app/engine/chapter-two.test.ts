@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { StoryNode, StoryOption } from '../types/game';
-import { EngineState, Verdict, applyEffects, buttonOptions, chooseOption, createWorld, enterNode, resolveDescription, resolveSetting, visibleOptions } from './story-engine';
+import { MAX_BUTTON_OPTIONS, EngineState, Verdict, applyEffects, buttonOptions, chooseOption, createWorld, enterNode, resolveDescription, resolveSetting, visibleOptions } from './story-engine';
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), 'src/app/data/storyData.json'), 'utf-8'));
 const nodes = raw.nodes as Record<string, StoryNode>;
@@ -23,14 +23,15 @@ test('em 2000 partidas sorteadas, o capítulo 2 sempre termina e passa por todas
       world: createWorld(), inventory: [], tokens: 0,
       stats: { hp: 20, maxHp: 20, sanity: 100, stamina: 100, strength: 3, agility: 3, intelligence: 4, charisma: 3 },
     };
-    state = applyEffects(state, { party: pick([[], ['muro'], ['mecanica'], ['muro', 'mecanica']]) });
+    state = applyEffects(state, { party: pick([[], ['muro'], ['mecanica'], ['muro', 'mecanica']]), set: pick([[], ['muro_morreu'], ['mecanica_morreu'], ['muro_morreu', 'perdeu_mecanica']]) });
+    state = applyEffects(state, { leaveParty: ['muro', 'mecanica'].filter(id => state.world.flags[`${id}_morreu`] || state.world.flags[`perdeu_${id}`]), addItem: pick([[], ['Canivete suíço']]) });
     const brother = random() < 0.2;
     if (brother) state = enterNode(state, nodes['cap1_delegacia']);
     let id = 'cap2_caixa';
     state = enterNode(state, nodes[id]);
     const path = [id];
     for (let step = 0; id !== '__menu__'; step++) {
-      assert.ok(step < 100, path.join(' > '));
+      assert.ok(step < 200, path.join(' > '));
       const node = nodes[id];
       seen.add(id);
       assert.ok(resolveDescription(node, state).trim(), id);
@@ -42,9 +43,10 @@ test('em 2000 partidas sorteadas, o capítulo 2 sempre termina e passa por todas
           continue;
         }
       }
+      assert.ok(buttonOptions(node, state).length <= MAX_BUTTON_OPTIONS, `botões demais em ${id}`);
       assert.ok(buttonOptions(node, state).length, `beco sem saída em ${id}: ${path.join(' > ')}`);
       const option = pick(visibleOptions(node, state).filter(v => !v.locked)).option;
-      if (option.nextId === '__conclusao__') continue;
+      if (option.nextId === '__conclusao__' || option.nextId === '__resumo__') continue;
       const result = chooseOption(state, node, option, verdict(option));
       state = result.state;
       assert.notEqual(result.nextId, 'death', path.join(' > '));
@@ -121,6 +123,63 @@ test('sozinho no ônibus só há a cruzada, e largar no meio não diz que você 
   const quit = chooseOption(fresh(), bus, option, 'pulou');
   assert.doesNotMatch(quit.log.join(' '), /N, A, D, A/);
   assert.equal(quit.nextId, 'cap2_arquivo');
+});
+
+const find = (id: string, option: string) => nodes[id].options.find(o => o.id === option)!;
+
+test('ninguém fica sem o que a história precisa: bilhete, envelope e guardanapo chegam por qualquer caminho', () => {
+  const rush = chooseOption(fresh(), nodes['cap2_amanhecer'], find('cap2_amanhecer', 'A'));
+  assert.ok(rush.state.inventory.includes('Bilhete dos dois dias') && /caiu? um bilhete/.test(rush.log.join(' ')));
+  const calm = chooseOption(fresh(), nodes['cap2_amanhecer'], find('cap2_amanhecer', 'B')).state;
+  assert.doesNotMatch(chooseOption(calm, nodes['cap2_amanhecer'], find('cap2_amanhecer', 'A')).log.join(' '), /bilhete/);
+  const late = chooseOption(fresh(), nodes['cap2_arquivo'], find('cap2_arquivo', 'A'));
+  assert.ok(late.state.inventory.includes('Envelope da Aparecida'));
+  for (const o of nodes['cap2_conversa2'].options) {
+    assert.ok(chooseOption(fresh(), nodes['cap2_conversa2'], o).state.inventory.includes('Guardanapo com o endereço'), o.id);
+  }
+});
+
+test('querer abrir ou largar a caixa custa sanidade, e ela continua com você', () => {
+  for (const [id, option] of [['cap2_caixa', 'T'], ['cap2_carroca', 'L'], ['cap2_rio', 'T']]) {
+    const after = chooseOption(fresh(), nodes[id], find(id, option));
+    assert.ok(after.state.stats.sanity < 100, id);
+    assert.equal(after.nextId, null, id);
+  }
+});
+
+test('o que se descobre na calma muda a parte tensa', () => {
+  const lines = (id: string, flags: string[], party: string[] = []) => buttonOptions(nodes[id], applyEffects(fresh(party), { set: flags })).map(v => v.option.id);
+  assert.ok(!lines('cap2_conversa', []).includes('S') && lines('cap2_conversa', ['cap2_sabe_a_frase']).includes('S'));
+  assert.deepEqual(lines('cap2_entrada', ['cap2_confiam'], ['muro', 'mecanica']), ['T']);
+  assert.ok(!lines('cap2_luta', []).includes('C') && lines('cap2_luta', ['cap2_leu_as_fichas']).includes('C'));
+});
+
+test('a figurinha acalma o senhor, sai da mochila e volta na notícia', () => {
+  const place = nodes['cap2_invasao'];
+  const give = find('cap2_invasao', 'G');
+  assert.ok(!visibleOptions(place, fresh()).some(v => v.option === give));
+  const { state } = chooseOption(applyEffects(fresh(), { addItem: ['Figurinha do Romário'] }), place, give);
+  assert.ok(!state.inventory.includes('Figurinha do Romário'));
+  assert.match(resolveDescription(nodes['cap2_noticia'], state), /figurinha amassada/);
+  assert.doesNotMatch(resolveDescription(nodes['cap2_noticia'], fresh()), /figurinha/);
+});
+
+test('em casa, só vem quem ainda pode vir, um só por botão, e o Caçula não encontra ninguém', () => {
+  const home = nodes['cap2_republica'];
+  const ids = (s: EngineState) => buttonOptions(home, s).map(v => v.option.id);
+  assert.ok(ids(fresh()).includes('U') && ids(fresh()).includes('E'));
+  assert.deepEqual(ids(applyEffects(fresh(), { set: ['muro_morreu'] })).filter(i => i === 'U' || i === 'E'), ['E']);
+  const joined = chooseOption(fresh(), home, find('cap2_republica', 'U')).state;
+  assert.deepEqual(joined.world.party, ['muro']);
+  assert.ok(!ids(joined).includes('E'));
+  const brother = enterNode(fresh(), nodes['cap1_delegacia']);
+  assert.ok(!ids(brother).includes('U') && !ids(brother).includes('E'));
+  assert.doesNotMatch(resolveDescription(home, brother), /MURO|MECÂNICA/);
+  for (const flags of [[], ['muro_morreu'], ['perdeu_mecanica'], ['muro_morreu', 'mecanica_morreu']]) {
+    const text = resolveDescription(home, applyEffects(fresh(), { set: flags }));
+    assert.equal(/MURO:/.test(text), flags.includes('perdeu_mecanica'), flags.join());
+    assert.equal(/MECÂNICA:/.test(text), !flags.includes('perdeu_mecanica') && !flags.includes('mecanica_morreu'), flags.join());
+  }
 });
 
 test('o menino do bafo chama os nomes do álbum brasileiro', () => {

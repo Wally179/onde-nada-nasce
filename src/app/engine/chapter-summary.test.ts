@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CHAPTER_ONE_MOMENTS } from '../data/chapter-summary';
-import { chapterSummary } from './chapter-summary';
+import { CHAPTER_ONE_MOMENTS, CHAPTER_TWO_MOMENTS } from '../data/chapter-summary';
+import { chapterEndingAt, chapterSummary } from './chapter-summary';
 import { EngineState, OptionSource, applyEffects, buttonOptions, createWorld, resolveDescription, sceneActions, suggestedAction } from './story-engine';
 import { StoryNode } from '../types/game';
 
@@ -20,7 +20,7 @@ const ids = (id: string, s: EngineState) => buttonOptions(nodes[id], s).map(v =>
 
 test('todo momento do resumo depende de um fato que a história grava', () => {
   const written = new Set([...raw.matchAll(/"set": (\[[^\]]*\])/g)].flatMap(m => JSON.parse(m[1]) as string[]));
-  const flags = [...JSON.stringify(CHAPTER_ONE_MOMENTS).matchAll(/"flag":"([^"]+)"/g)].map(m => m[1]);
+  const flags = [...JSON.stringify([...CHAPTER_ONE_MOMENTS, ...CHAPTER_TWO_MOMENTS]).matchAll(/"flag":"([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(flags.filter(f => !written.has(f)), []);
 });
 
@@ -79,4 +79,15 @@ test('o resumo não conta nem insinua o que é segredo', () => {
   assert.equal(found.moments.total, without.moments.total + 1);
   assert.ok(without.hints.every(h => h && !/baseado|sofá/i.test(h)));
   assert.deepEqual(without.companions.map(c => c.id), ['muro']);
+});
+
+test('o resumo do capítulo 2 conta só o que é dele, e não insinua levar os dois', () => {
+  const s = stateWith(['muro'], ['cap2_jantou', 'abriu_a_porta', 'cap2_mecanica_capturada']);
+  const summary = chapterSummary({ ...s, world: { ...s.world, usedOptions: ['lugar_onibus:janela', 'lugar_arquivo:radio'] } }, places, 2);
+  assert.deepEqual(summary.lived, ['Fez um macarrão em casa.']);
+  assert.equal(summary.examined, 1);
+  assert.deepEqual(summary.companions, [{ id: 'muro', fate: 'Está com você.' }, { id: 'mecanica', fate: 'Não voltou do sobrado.' }]);
+  assert.equal(chapterEndingAt('cap2_start'), 1);
+  assert.equal(chapterEndingAt('cap2_noticia'), 2);
+  assert.equal(chapterEndingAt('cap2_casa'), null);
 });

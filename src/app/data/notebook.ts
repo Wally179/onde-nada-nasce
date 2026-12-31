@@ -20,6 +20,14 @@ export const NOTEBOOK_ENTRIES: NotebookEntry[] = [
   { when: { flag: 'carroceiro_falou_da_tia' }, who: 'O carroceiro', where: 'na carroça', text: 'Nada segura ela lá.' },
   { when: { flag: 'cavalo_tem_medo_de_nada' }, who: 'O carroceiro', where: 'sobre o cavalo', text: 'Tem medo de nada.' },
   { when: { flag: 'carroceiro_trouxe_nada' }, who: 'O carroceiro', where: 'na carroça', text: 'Trouxe nada. Pesou.' },
+  { when: { visited: 'cap2_enlouqueceu' }, who: 'Tia Maria', where: 'na varanda', text: 'Destrua sem abrir.' },
+  { when: { flag: 'mural_rachar' }, who: 'Tia Maria', where: 'num papel dela', text: 'Se rachar, abre.' },
+  { when: { hasItem: 'Bilhete dos dois dias' }, who: 'Tia Maria', where: 'num bilhete', text: 'Aguentei dois dias longe dela. Longe não resolve.' },
+  { when: { flag: 'cap2_carroceiro_buscava_nada' }, who: 'O carroceiro', where: 'na volta', text: 'Uns moços de São Paulo pagam adiantado.' },
+  { when: { flag: 'cap2_sabe_das_paginas' }, who: 'Tia Maria', where: 'no caderno queimado', text: 'As páginas que importavam caíram na sala deles.' },
+  { when: { flag: 'cap2_arquivista_contou' }, who: 'O arquivista', where: 'no porão do jornal', text: 'Paravam a frase no meio. Eu terminei uma, de besta.' },
+  { when: { flag: 'cap2_sabe_do_domingo' }, who: 'O novo amigo', where: 'na padaria', text: 'No domingo a casa fica vazia.' },
+  { when: { flag: 'cap2_leu_as_paginas' }, who: 'Tia Maria', where: 'nas páginas arrancadas', text: 'Se dormiu uma vez, dorme de novo.' },
 ];
 
 export const NOTEBOOK_GOALS: NotebookGoal[] = [
@@ -34,7 +42,13 @@ export const NOTEBOOK_GOALS: NotebookGoal[] = [
   { when: { visited: 'cap1_casa_da_tocha' }, text: 'Descobrir onde é que eu entrei.' },
   { when: { flag: 'viu_a_casa_acesa' }, text: 'Um rangido nos fundos da casa.' },
   { when: { visited: 'cap2_start' }, text: 'Descobrir o que a tia Maria deixou.' },
-  { when: { visited: 'cap2_onibus' }, text: 'Descobrir quem está atrás da caixa.' },
+  { when: { visited: 'cap2_amanhecer' }, text: 'Sair da vila com a caixa e chegar a São Paulo.' },
+  { when: { visited: 'cap2_onibus' }, text: 'Achar o jornal da tia Maria e descobrir quem está atrás da caixa.' },
+  { when: { visited: 'cap2_padaria' }, text: 'Abrir o envelope e escolher de quem chegar perto.' },
+  { when: { visited: 'cap2_tarde' }, text: 'Ganhar a confiança dessa pessoa sem falar da Maria nem da caixa.' },
   { when: { visited: 'cap2_rio' }, text: 'Esconder a caixa e entrar na sede sem ser visto.' },
+  { when: { visited: 'cap2_orelhao' }, text: 'Achar na sede as páginas da tia Maria e sair.' },
+  { when: { visited: 'cap2_depois' }, text: 'Buscar a caixa antes que acabem os dois dias.' },
+  { when: { visited: 'cap2_noticia', hasItem: 'Páginas arrancadas' }, text: 'Descobrir quem já fez a caixa dormir.' },
   { when: { visited: 'cap2_irmao' }, text: 'Saber o que aconteceu com meu irmão.' },
 ];

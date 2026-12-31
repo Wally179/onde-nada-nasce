@@ -7581,8 +7581,23 @@
         {
           "id": "A",
           "text": "Eles quem?",
-          "nextId": "cap2_enlouqueceu",
-          "result": "Ela abre a boca para dizer o nome. O nome não vem."
+          "stay": true,
+          "result": "Ela abre a boca para dizer o nome. O nome não vem.\n\nTIA MARIA: 'Está no jornal. Tudo o que não me deixaram imprimir está no jornal.'",
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_perguntou"
+              },
+              "nextId": "cap2_enlouqueceu"
+            },
+            {
+              "effects": {
+                "set": [
+                  "cap2_perguntou"
+                ]
+              }
+            }
+          ]
         },
         {
           "id": "B",
@@ -7627,6 +7642,18 @@
           ]
         },
         {
+          "id": "T",
+          "text": "Passar o dedo na fresta da tampa.",
+          "stay": true,
+          "effects": {
+            "sanity": -6,
+            "set": [
+              "cap2_quase_abriu"
+            ]
+          },
+          "result": "O seu dedo vai antes de você. Procura a fresta e não acha fresta.\n\nA mão dela desce em cima da sua, com uma força que não cabe naquele braço. TIA MARIA: 'É assim que ela pede. Nunca parece que foi ela.'"
+        },
+        {
           "id": "D",
           "text": "Perguntar onde ela guarda o dinheiro.",
           "secret": true,
@@ -7640,6 +7667,9 @@
               "effects": {
                 "set": [
                   "cap2_dinheiro"
+                ],
+                "addItem": [
+                  "Maços da Tia Maria"
                 ]
               },
               "nextId": "cap2_enlouqueceu"
@@ -7649,6 +7679,9 @@
                 "set": [
                   "cap2_perguntou",
                   "cap2_dinheiro"
+                ],
+                "addItem": [
+                  "Maços da Tia Maria"
                 ]
               }
             }
@@ -7671,16 +7704,33 @@
       "ambience": "varanda-maria.ogg",
       "imageTenso": "varanda-maria-foco-tenso.webp",
       "ambienceTenso": "varanda-maria.ogg",
-      "baseDescription": "Alguma coisa sai dos olhos dela. Não é a vida. É a última ponta de quem ela era.\n\nTIA MARIA: 'Do nada viemos, ao nada voltaremos.'\n\nA cadeira volta a balançar.\n\nTIA MARIA: 'Do nada viemos, ao nada voltaremos. Do nada viemos, ao nada voltaremos.'\n\nEla não tosse mais. Não para mais. Os cadernos continuam aos pés dela.",
+      "baseDescription": "Os dedos dela ainda fecham o ar por um tempo. Depois param. Era a caixa que a segurava acordada.\n\nAlguma coisa sai dos olhos dela. Não é a vida. É a última ponta de quem ela era.\n\nTIA MARIA: 'Do nada viemos, ao nada voltaremos.'\n\nA cadeira volta a balançar.\n\nTIA MARIA: 'Do nada viemos, ao nada voltaremos. Do nada viemos, ao nada voltaremos.'\n\nEla não tosse mais. Não para mais. Os cadernos continuam aos pés dela.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "noTalk": true,
       "options": [
         {
+          "id": "H",
+          "text": "Segurar a mão dela.",
+          "stay": true,
+          "effects": {
+            "sanity": 4,
+            "set": [
+              "cap2_segurou_a_mao"
+            ]
+          },
+          "result": "Está quente. Por um instante a mão aperta a sua, duas vezes, e a cadeira erra o ritmo. Os olhos vão até a porta da casa e voltam.\n\nDepois a cadeira acerta de novo."
+        },
+        {
           "id": "A",
           "text": "Entrar na casa e procurar o que ela deixou.",
           "nextId": "cap2_casa",
-          "result": "Você passa pela cadeira com a caixa debaixo do braço. Ela não vira o rosto."
+          "effects": {
+            "addItem": [
+              "Cadernos da Tia Maria"
+            ]
+          },
+          "result": "Você junta os cadernos do chão e passa pela cadeira com a caixa debaixo do braço. Ela não vira o rosto."
         }
       ],
       "allowFourthOption": false,
@@ -7715,11 +7765,67 @@
       "ambience": "casa-da-tocha.ogg",
       "imageTenso": "casa-dentro-tenso.webp",
       "ambienceTenso": "casa-da-tocha.ogg",
-      "baseDescription": "Lá dentro a voz dela ainda chega, sempre no mesmo passo.\n\nPapel em todo canto. Ela foi jornalista, e nunca parou de apurar.\n\nFalta pouco para clarear.",
+      "baseDescription": "Lá dentro a voz dela ainda chega, sempre no mesmo passo.\n\nPapel em todo canto. Ela foi jornalista, e nunca parou de apurar. Se deixou dito quem são eles e o que já tentou contra a caixa, está aqui.\n\nFalta pouco para clarear.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
+        {
+          "id": "C",
+          "text": "Passar um café com o que tem na cozinha.",
+          "stay": true,
+          "effects": {
+            "stamina": 15,
+            "sanity": 3
+          },
+          "result": "O pó está úmido e a água demora. Mesmo assim cheira a manhã de casa de alguém.",
+          "outcomes": [
+            {
+              "when": {
+                "partySize": "==2"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "afeto": 3
+                  },
+                  "mecanica": {
+                    "afeto": 3
+                  }
+                }
+              },
+              "result": "Três copos diferentes. Ninguém escolhe, cada um já pega o seu. A Mecânica leva um quarto copo até a varanda e volta sem ele. MECÂNICA: 'Vai que ela quer.'"
+            },
+            {
+              "when": {
+                "inParty": "muro"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "afeto": 4
+                  }
+                }
+              },
+              "result": "O Muro leva um copo até a varanda, deixa ao lado da cadeira e volta. Ele não comenta, e você também não."
+            },
+            {
+              "when": {
+                "inParty": "mecanica"
+              },
+              "effects": {
+                "rel": {
+                  "mecanica": {
+                    "afeto": 4
+                  }
+                }
+              },
+              "result": "A Mecânica leva um copo até a varanda e volta sem ele. MECÂNICA: 'Vai que ela quer.'"
+            },
+            {
+              "result": "Você leva um copo até a varanda e deixa ao lado da cadeira. Quando olha de novo, ele esfriou cheio."
+            }
+          ]
+        },
         {
           "id": "A",
           "text": "Esperar o dia clarear.",
@@ -7727,13 +7833,23 @@
           "result": "Você senta no chão, com a caixa no colo, e não dorme. A voz lá fora segue até o primeiro galo."
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. A Tia Maria não volta a falar. O que há para achar na casa já está nos pontos de examinar: não invente pista nova.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
+        "possibleActions": [
+          "ler os recortes",
+          "abrir as gavetas",
+          "olhar pela janela"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Casa simples de vila, antes de amanhecer. Recortes na parede, cadernos, bancada de ferramentas, um quarto com colchão duro. A Tia Maria está na varanda e só repete a mesma frase."
       },
       "explore": "casa_maria"
     },
@@ -7744,30 +7860,80 @@
       "ambience": "vila.ogg",
       "imageTenso": "vila-amanhecer-tenso.webp",
       "ambienceTenso": "vila.ogg",
-      "baseDescription": "O sol nasce e a vila acorda sorrindo.\n\nVocê lembra de tudo. Cada nome, cada porta, cada palavra dela. Quem cruza com você não lembra nem da noite.\n\nDe um caderno cai um bilhete, escrito sem pressa: 'Aguentei dois dias longe dela. No terceiro eu já pensava: e se acharem? Já estão com ela. Voltei para conferir. Longe não resolve.'\n\nVocê guarda o bilhete sem pensar muito. A caixa vai na mochila.",
+      "baseDescription": "O sol nasce e a vila acorda sorrindo. As portas que ontem não abriam se abrem todas, quase juntas.\n\nVocê lembra de tudo. Cada nome, cada porta, cada palavra dela. Quem cruza com você não lembra nem da noite.\n\nA caixa vai na mochila. Pesa menos do que devia.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
         {
-          "id": "A",
-          "text": "Pegar o ônibus para São Paulo.",
-          "nextId": "cap2_onibus",
+          "id": "B",
+          "text": "Folhear os cadernos antes de sair.",
+          "stay": true,
+          "requires": {
+            "notFlag": "cap2_leu_2dias"
+          },
           "effects": {
             "set": [
               "cap2_leu_2dias"
+            ],
+            "addItem": [
+              "Bilhete dos dois dias"
             ]
           },
-          "result": "Na varanda, a cadeira ainda balança. Você tenta se despedir e não sabe de quem."
+          "result": "De um deles cai um bilhete, escrito sem pressa: 'Aguentei dois dias longe dela. No terceiro eu já pensava: e se acharem? Já estão com ela. Voltei para conferir. Longe não resolve.'\n\nVocê guarda o bilhete no bolso, separado do resto."
+        },
+        {
+          "id": "P",
+          "text": "Perguntar a um morador pela Dona Maria.",
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_vila_esqueceu"
+            ]
+          },
+          "result": "'Dona Maria?' O homem procura o nome no céu, com boa vontade. 'Tem não. Nessa última casa não mora ninguém, não.'\n\nAtrás dele, na varanda, a cadeira balança.\n\n'Bonita a mochila', ele diz. 'Leva o quê?'"
+        },
+        {
+          "id": "A",
+          "text": "Procurar quem leve você até a estrada.",
+          "nextId": "cap2_carroca",
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_leu_2dias"
+              },
+              "result": "Na varanda, a cadeira ainda balança. Você tenta se despedir e não sabe de quem."
+            },
+            {
+              "effects": {
+                "set": [
+                  "cap2_leu_2dias"
+                ],
+                "addItem": [
+                  "Bilhete dos dois dias"
+                ]
+              },
+              "result": "Na varanda, a cadeira ainda balança. Você tenta se despedir e não sabe de quem.\n\nAo ajeitar os cadernos, cai um bilhete: 'Aguentei dois dias longe dela. No terceiro eu já pensava: e se acharem? Já estão com ela. Voltei para conferir. Longe não resolve.' Você guarda no bolso."
+            }
+          ]
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. Os moradores são gentis, sorridentes e não lembram de coisa alguma. Nenhum deles sabe da caixa nem do culto.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
+        "possibleActions": [
+          "conversar com um morador",
+          "entrar na igreja",
+          "olhar a casa de fora"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Vila pequena de manhã, ruas de pedra, igreja no fim da rua. Os moradores sorriem todos do mesmo jeito e não lembram da noite."
       },
       "variants": [
         {
@@ -7793,15 +7959,233 @@
               }
             ]
           },
-          "text": "O sol nasce e a vila acorda sorrindo.\n\nVocê lembra de tudo. Cada nome, cada porta, cada palavra dela. Quem cruza com você não lembra nem da noite, e agora você sabe reconhecer: é o mesmo sorriso de quem disse no caminho que lá não tinha nada.\n\nDe um caderno cai um bilhete, escrito sem pressa: 'Aguentei dois dias longe dela. No terceiro eu já pensava: e se acharem? Já estão com ela. Voltei para conferir. Longe não resolve.'\n\nVocê guarda o bilhete sem pensar muito. A caixa vai na mochila.",
+          "text": "O sol nasce e a vila acorda sorrindo. As portas que ontem não abriam se abrem todas, quase juntas.\n\nVocê lembra de tudo. Cada nome, cada porta, cada palavra dela. Quem cruza com você não lembra nem da noite, e agora você sabe reconhecer: é o mesmo sorriso de quem disse no caminho que lá não tinha nada.\n\nA caixa vai na mochila. Pesa menos do que devia.",
           "mode": "replace"
         },
         {
           "when": {
-            "flag": "cap2_dinheiro"
+            "hasItem": "Maços da Tia Maria"
           },
-          "text": "Os maços pesam no fundo da mochila. O vendedor da passagem avisa, rindo, que daqui a pouco o dinheiro muda de nome.",
+          "text": "Os maços fazem volume no fundo da mochila. Dinheiro de uma vida, para gastar antes que mude de nome.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "muro"
+          },
+          "text": "O Muro dá bom-dia para cada porta, por educação. MURO: 'Eles respondem tudo igual. Cê reparou?'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica anda do lado da mochila, entre ela e a rua.",
+          "mode": "append"
+        }
+      ],
+      "explore": "vila_manha"
+    },
+    "cap2_carroca": {
+      "id": "cap2_carroca",
+      "location": "Estrada de Terra, de manhã",
+      "baseDescription": "O carroceiro está parado onde deixou você, do lado de fora do limite. Ele olha, conta quem voltou e conta de novo.\n\nCARROCEIRO: 'Uai. Nunca levei ninguém de volta.'\n\nO cavalo sente a mochila e firma as quatro patas. Com você em cima, a carroça não sai do lugar.",
+      "orelhaoVisivel": false,
+      "npcsPresentes": [
+        "carroceiro"
+      ],
+      "options": [
+        {
+          "id": "D",
+          "text": "Acalmar o cavalo.",
+          "check": {
+            "stat": "charisma",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "flag": "cavalo_tem_medo_de_nada"
+                },
+                "dc": -4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_onibus",
+                "effects": {
+                  "sanity": 5
+                },
+                "result": "Você põe a mochila no chão, encosta a testa na dele e espera. O Domingo solta o ar pelo nariz e anda.\n\nCARROCEIRO: 'Olha.' Ele fica um tempo sem palavra. 'Ele nunca fez isso.'"
+              },
+              "preco": {
+                "nextId": "cap2_onibus",
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "Ele anda, desde que a mochila não encoste na madeira. Você faz a viagem inteira com ela no alto, nos dois braços."
+              },
+              "falha": {
+                "nextId": "cap2_onibus",
+                "effects": {
+                  "stamina": -20
+                },
+                "result": "O cavalo recua até a carroça gemer. CARROCEIRO: 'Vai andando na frente, então. Ele segue.' E ele segue, vinte passos atrás de você, até o asfalto."
+              },
+              "apagado": {
+                "nextId": "cap2_onibus",
+                "effects": {
+                  "sanity": -5,
+                  "stamina": -10
+                },
+                "result": "Você vai chamar o cavalo pelo nome e o nome não está lá. Era um dia da semana. Você anda até o asfalto dizendo os dias, um por um, e só acha seis."
+              }
+            }
+          }
+        },
+        {
+          "id": "E",
+          "text": "Ir a pé, longe do cavalo.",
+          "nextId": "cap2_onibus",
+          "effects": {
+            "stamina": -15
+          },
+          "result": "Você caminha na beira do mato, com a carroça atrás. O sol sobe. Aos poucos os passarinhos voltam, depois os bois."
+        },
+        {
+          "id": "L",
+          "text": "Deixar a caixa aqui, na beira da estrada.",
+          "stay": true,
+          "effects": {
+            "sanity": -8,
+            "set": [
+              "cap2_quase_largou"
+            ]
+          },
+          "result": "Você põe a caixa no capim e dá dez passos. No quinto, as mãos já estão fechadas em volta de uma coisa que não está mais ali. No oitavo, você tem certeza de que alguém a pegou.",
+          "outcomes": [
+            {
+              "when": {
+                "inParty": "muro"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "confianca": 4
+                  }
+                }
+              },
+              "result": "Quando você volta correndo, o Muro está com ela debaixo do braço. MURO: 'Cê deixou cair.' Ele sabe que não caiu."
+            },
+            {
+              "when": {
+                "inParty": "mecanica"
+              },
+              "effects": {
+                "rel": {
+                  "mecanica": {
+                    "confianca": 4
+                  }
+                }
+              },
+              "result": "Quando você volta correndo, a Mecânica está parada ao lado dela, sem encostar. MECÂNICA: 'Dez passos. Eu contei. Não faz isso de novo.'"
+            },
+            {
+              "result": "Você volta correndo. Ela está onde ficou. Ninguém quis. É pior."
+            }
+          ]
+        },
+        {
+          "id": "perguntar_o_que_veio_buscar",
+          "text": "Perguntar ao carroceiro o que ele veio buscar.",
+          "hidden": true,
+          "stay": true,
+          "requires": {
+            "notFlag": "cap2_carroceiro_buscava_nada"
+          },
+          "effects": {
+            "set": [
+              "cap2_carroceiro_buscava_nada"
+            ]
+          },
+          "result": "CARROCEIRO: 'Nada.' Ele ajeita o chapéu, sem jeito. 'Toda semana eu levo gente e volto com nada. É o combinado.'\n\nVOCÊ: 'Combinado com quem?'\n\nCARROCEIRO: 'Uns moços de São Paulo. Educados. Pagam adiantado, desde que o meu pai era vivo.' Ele olha a mochila e, depressa, olha o cavalo. 'Hoje eu vou dizer que a carroça voltou vazia. Vocês não me viram.'"
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma com um incômodo: o cavalo tem medo da mochila. A carroça só anda pelas opções da cena. A caixa não abre e não pode ser abandonada: quem tenta volta para buscar.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "falar com o cavalo",
+          "conversar com o carroceiro"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Estrada de terra no limite da vila, de manhã. Uma carroça, o carroceiro Sebastião e o cavalo Domingo, que tem medo da mochila."
+      },
+      "image": "carroca.webp",
+      "ambience": "carroca.ogg",
+      "imageTenso": "carroca-tenso.webp",
+      "ambienceTenso": "carroca-tenso.ogg",
+      "opener": {
+        "npcId": "carroceiro",
+        "waits": true,
+        "lines": [
+          {
+            "when": {
+              "partySize": "==0"
+            },
+            "text": "Senta aí. Quer dizer, espera. Ele não tá querendo."
+          },
+          {
+            "text": "Senta aí, gente. Quer dizer, espera. Ele não tá querendo."
+          }
+        ]
+      },
+      "variants": [
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "MURO: 'É a mochila.' MECÂNICA: 'É um cavalo, Renan.' Os dois olham para a mochila.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "muro",
+            "notInParty": "mecanica"
+          },
+          "text": "O Muro passa a mão no pescoço do bicho. MURO: 'Ele tá tremendo.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica",
+            "notInParty": "muro"
+          },
+          "text": "MECÂNICA: 'Cavalo não tem opinião sobre bagagem.' Ela dá um passo para longe da mochila mesmo assim.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notFlag": "cap2_carroceiro_buscava_nada"
+          },
+          "text": "Converse com o carroceiro: ele vem toda semana e sempre volta vazio.",
+          "mode": "append"
+        }
+      ],
+      "breaks": [
+        {
+          "npcId": "carroceiro",
+          "optionId": "perguntar_o_que_veio_buscar",
+          "flag": "cap2_carroceiro_buscava_nada",
+          "trigger": "perguntar o que ele veio buscar, por que volta sempre vazio, quem paga a viagem, ou por que nunca levou ninguém de volta",
+          "before": "Manso, espantado de ver alguém voltar da vila. Fala mais com o cavalo do que com gente. Não pergunta o que há na mochila, mas olha.",
+          "after": "Já contou que uns moços educados de São Paulo pagam adiantado para ele levar gente e voltar vazio, desde o tempo do pai dele, e que hoje vai dizer que não viu ninguém. Repete só isso e quer ir embora."
         }
       ]
     },
@@ -7815,7 +8199,6 @@
       "baseDescription": "Horas de estrada. A mochila no colo, os dois braços em volta.\n\nMURO: 'Stop. Agora. Senão eu fico olhando pra essa mochila até São Paulo.'\n\nAs folhas saem de um caderno. Três rodadas, e a do N fica por último. Nome, animal, lugar, coisa.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
         {
           "id": "A",
@@ -7828,29 +8211,29 @@
             ],
             "sanity": 8
           },
-          "result": "Alguém contesta, alguém rouba na soma. Por uma hora a viagem é só uma viagem.",
+          "result": "Tem contestação, tem roubo na soma. Por uma hora a viagem é só uma viagem.",
           "hideWhen": {
             "partySize": "==0"
           },
-          "outcomes": [
-            {
-              "when": {
-                "inParty": "muro"
-              },
-              "result": "Na última rodada, o Muro escreve 'nada' em lugar, sem perceber. Ninguém ri."
-            },
-            {
-              "when": {
-                "partySize": ">=1"
-              },
-              "result": "Na última rodada, alguém responde 'nada' em lugar, sem perceber. Ninguém ri."
-            }
-          ],
           "minigame": {
             "id": "stop",
             "results": {
-              "venceu": {},
-              "pulou": {}
+              "venceu": [
+                {
+                  "when": {
+                    "inParty": "muro"
+                  },
+                  "result": "Na última rodada, o Muro escreve 'nada' em lugar, sem perceber. Ninguém ri."
+                },
+                {
+                  "result": "Na última rodada, a Mecânica escreve 'nada' em lugar, sem perceber. Ninguém ri."
+                }
+              ],
+              "pulou": [
+                {
+                  "result": "A última rodada, a do N, fica para outro dia. Ninguém pede para terminar."
+                }
+              ]
             }
           }
         },
@@ -7869,25 +8252,25 @@
           "hideWhen": {
             "partySize": "==0"
           },
-          "outcomes": [
-            {
-              "when": {
-                "inParty": "muro"
-              },
-              "result": "Na última rodada, o Muro escreve 'nada' em lugar, sem perceber. Ninguém ri."
-            },
-            {
-              "when": {
-                "partySize": ">=1"
-              },
-              "result": "Na última rodada, alguém responde 'nada' em lugar, sem perceber. Ninguém ri."
-            }
-          ],
           "minigame": {
             "id": "stop",
             "results": {
-              "venceu": {},
-              "pulou": {}
+              "venceu": [
+                {
+                  "when": {
+                    "inParty": "muro"
+                  },
+                  "result": "Na última rodada, o Muro escreve 'nada' em lugar, sem perceber. Ninguém ri."
+                },
+                {
+                  "result": "Na última rodada, a Mecânica escreve 'nada' em lugar, sem perceber. Ninguém ri."
+                }
+              ],
+              "pulou": [
+                {
+                  "result": "A última rodada, a do N, fica para outro dia. Ninguém pede para terminar."
+                }
+              ]
             }
           }
         },
@@ -7926,15 +8309,30 @@
           }
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
+        "possibleActions": [
+          "cochilar",
+          "olhar a estrada",
+          "conversar"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Ônibus de linha para São Paulo, de tarde, meio vazio. A mochila com a caixa no colo do jogador."
       },
       "variants": [
+        {
+          "when": {},
+          "text": "O asfalto leva até a rodoviária de Botucatu, e a rodoviária leva ao ônibus da tarde. O endereço do jornal da tia Maria está carimbado em metade dos papéis dela. É por lá que se começa.",
+          "mode": "prepend"
+        },
         {
           "when": {
             "inParty": "muro",
@@ -7958,7 +8356,8 @@
           "text": "Horas de estrada. A mochila no colo, os dois braços em volta.\n\nAlguém esqueceu uma revista de palavras cruzadas no banco, pela metade. As que faltam parecem começar todas com N.",
           "mode": "replace"
         }
-      ]
+      ],
+      "explore": "onibus_volta"
     },
     "cap2_arquivo": {
       "id": "cap2_arquivo",
@@ -7967,11 +8366,67 @@
       "ambience": "arquivo-jornal.ogg",
       "imageTenso": "arquivo-jornal-tenso.webp",
       "ambienceTenso": "arquivo-jornal.ogg",
-      "baseDescription": "O antigo jornal dela ainda guarda tudo num porão: edições amarradas, pastas, cheiro de mofo. Um arquivista velho deixa você descer por causa do sobrenome.\n\nOs livros que o culto cita são os livros da sua faculdade, com as frases cortadas no meio. Onde o autor manda criar, eles mandam desistir.\n\nNuma pasta, a conta de Maria: quanto mais desespero numa cidade, mais forte a coisa fica.\n\nNo rádio do porão, o locutor repete: o pai do Romário foi sequestrado. Ao lado da notícia de hoje, você põe um recorte dela com o mesmo anel. O sequestro é deles. Um país inteiro sem esperança é o que eles querem.",
+      "baseDescription": "O antigo jornal dela guarda tudo num porão: edições amarradas, pastas, cheiro de mofo.\n\nARQUIVISTA: 'Aparecida?' O velho procura o rosto dela no seu, e acha. 'Desce. Fecha às seis. Faz muito ano que ninguém pede essa pasta.'\n\nUma mesa, um rádio baixinho e uma vida inteira de papel. Em algum lugar aqui está quem são eles.",
       "orelhaoVisivel": false,
-      "npcsPresentes": [],
-      "noTalk": true,
+      "npcsPresentes": [
+        "arquivista"
+      ],
       "options": [
+        {
+          "id": "N",
+          "text": "Procurar na pasta da Aparecida quem são eles.",
+          "stay": true,
+          "requires": {
+            "notFlag": "cap2_tem_os_nomes"
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "flag": "cap2_sabe_pasta"
+                },
+                "dc": -4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "set": [
+                    "cap2_tem_os_nomes",
+                    "cap2_sabe_a_frase"
+                  ],
+                  "addItem": [
+                    "Envelope da Aparecida"
+                  ]
+                },
+                "result": "No fundo da pasta, um envelope: três nomes de São Paulo e um endereço no Rio.\n\nNa aba, a letra dela: 'Param a frase no meio e esperam. Quem termina é de fora. Quem deixa no ar é de casa.'"
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "cap2_tem_os_nomes"
+                  ],
+                  "addItem": [
+                    "Envelope da Aparecida"
+                  ],
+                  "sanity": -5
+                },
+                "result": "Você acha o envelope: três nomes de São Paulo e um endereço no Rio. Mas para chegar nele leu quarenta anos de gente que parou de sentir falta. Alguma coisa disso fica."
+              },
+              "falha": {
+                "result": "Recibos, lauda, foto sem legenda. A pasta é funda e a sua cabeça ainda está naquela varanda. O que você procura deve estar aqui, só não na sua mão."
+              },
+              "apagado": {
+                "effects": {
+                  "sanity": -5
+                },
+                "result": "Você lê a mesma linha quatro vezes. Na quinta, ela não está mais na página. Na sexta, você não lembra se havia linha."
+              }
+            }
+          }
+        },
         {
           "id": "M",
           "text": "Montar o mural e fechar uma conclusão.",
@@ -8020,31 +8475,132 @@
         },
         {
           "id": "A",
-          "text": "Sair para comer alguma coisa.",
+          "text": "Subir antes que o porão feche.",
           "nextId": "cap2_padaria",
-          "result": "O porão fecha às seis. Você sobe com a cabeça cheia e o estômago vazio."
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_tem_os_nomes"
+              },
+              "result": "O porão fecha às seis. Você sobe com a cabeça cheia, o estômago vazio e um envelope para abrir com calma."
+            },
+            {
+              "effects": {
+                "set": [
+                  "cap2_tem_os_nomes"
+                ],
+                "addItem": [
+                  "Envelope da Aparecida"
+                ]
+              },
+              "result": "O porão fecha às seis. No último degrau, o arquivista alcança você.\n\nARQUIVISTA: 'Isto chegou pelo correio no mês passado. É a letra dela.' Um envelope, lacrado com esparadrapo. 'Eu ia pôr na pasta. Acho que era para você.'"
+            }
+          ]
+        },
+        {
+          "id": "perguntar_quem_veio_atras",
+          "text": "Perguntar ao arquivista quem mais veio atrás da pasta.",
+          "hidden": true,
+          "stay": true,
+          "requires": {
+            "notFlag": "cap2_arquivista_contou"
+          },
+          "effects": {
+            "set": [
+              "cap2_arquivista_contou",
+              "cap2_sabe_a_frase"
+            ]
+          },
+          "result": "O arquivista abaixa o rádio.\n\nARQUIVISTA: 'Três. Educados. Um começava a frase e parava no meio, e os outros sorriam.' Ele alinha uma pilha que já estava alinhada. 'Um dia eu terminei uma, de besta. Nunca mais me deram bom-dia.'\n\nARQUIVISTA: 'Eu disse que a pasta tinha queimado. A Aparecida me ensinou a mentir direito.'"
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. O que há para achar já está nas opções e nos pontos de examinar: não invente nomes, endereços nem um jeito de destruir a caixa.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
+        "possibleActions": [
+          "ler jornais antigos",
+          "conversar com o arquivista",
+          "ouvir o rádio"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Porão do arquivo de um jornal em São Paulo, maio de 1994, fim de tarde. Estantes de caixas, mesa vermelha, rádio pequeno. O arquivista Anselmo está por perto."
       },
       "variants": [
         {
-          "when": {
-            "visited": "cap1_delegacia"
-          },
-          "text": "O antigo jornal dela ainda guarda tudo num porão: edições amarradas, pastas, cheiro de mofo. Um arquivista velho deixa você descer por causa do sobrenome.\n\nOs livros que o culto cita são os da faculdade do seu irmão, que você viu espalhados em casa, com as frases cortadas no meio. Onde o autor manda criar, eles mandam desistir.\n\nNuma pasta, a conta de Maria: quanto mais desespero numa cidade, mais forte a coisa fica.\n\nNo rádio do porão, o locutor repete: o pai do Romário foi sequestrado. Ao lado da notícia de hoje, você põe um recorte dela com o mesmo anel. O sequestro é deles. Um país inteiro sem esperança é o que eles querem.",
-          "mode": "replace"
+          "when": {},
+          "text": "São Paulo chega com garoa. Da rodoviária você vai direto ao endereço que aparece em metade dos recortes dela.",
+          "mode": "prepend"
         },
         {
-          "when": {},
-          "mode": "prepend",
-          "text": "São Paulo chega com garoa. Da rodoviária você vai direto ao endereço que aparece em metade dos recortes dela."
+          "when": {
+            "flag": "cap2_sabe_pasta"
+          },
+          "text": "Você já sabe pelo que pedir: a pasta que o Anselmo guarda.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "A Mecânica pega a estante da esquerda e o Muro a da direita. MURO: 'O que eu tô procurando?' MECÂNICA: 'Gente ruim.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "muro",
+            "notInParty": "mecanica"
+          },
+          "text": "MURO: 'Eu carrego, você lê.' Ele já está com três caixas.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica",
+            "notInParty": "muro"
+          },
+          "text": "A Mecânica tira o pó de uma luminária e faz ela acender com um tapa. MECÂNICA: 'De nada.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_tem_os_nomes"
+          },
+          "text": "O envelope com os três nomes está na sua mão.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notFlag": "cap2_arquivista_contou"
+          },
+          "text": "Converse com o arquivista: ele guardou essa pasta por anos, e talvez saiba quem mais veio atrás dela.",
+          "mode": "append"
+        }
+      ],
+      "explore": "arquivo",
+      "opener": {
+        "npcId": "arquivista",
+        "waits": true,
+        "lines": [
+          {
+            "text": "Cuidado com o degrau. Você tem o queixo dela. Ela também entrava sem bater."
+          }
+        ]
+      },
+      "breaks": [
+        {
+          "npcId": "arquivista",
+          "optionId": "perguntar_quem_veio_atras",
+          "flag": "cap2_arquivista_contou",
+          "trigger": "perguntar quem mais procurou a pasta ou veio atrás da Aparecida, falar do culto, das pessoas educadas demais, ou dizer que alguém está atrás do que ela deixou",
+          "before": "Velho, seco e carinhoso com papel. Trabalhou com a Aparecida quando os dois eram novos e tem saudade dela. Fala de prazo, de mofo, do jornal de antigamente. Se perguntarem dela, conta que entrava sem bater e que um dia não veio mais.",
+          "after": "Já contou que três pessoas educadas procuraram a pasta, que param a frase no meio e esperam, que quem termina é de fora, e que ele mentiu que a pasta queimou. Repete só esses fatos, não inventa nomes e pede para o jogador tomar cuidado."
         }
       ]
     },
@@ -8058,12 +8614,10 @@
       "baseDescription": "Na calçada, um menino de uns nove anos alinha figurinhas no degrau e faz a chamada, sem pular ninguém.\n\n'Taffarel. Zetti. Jorginho. Cafu. Ricardo Rocha. Ricardo Gomes. Márcio Santos. Branco. Dunga. Mauro Silva. Raí. Zinho. Palhinha. Müller. Evair. Bebeto.'\n\nNa do Romário ele para. 'Tão com o pai dele.' Põe no monte assim mesmo. 'Virou no bafo, é sua.'",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
         {
           "id": "A",
           "text": "Bater no monte.",
-          "nextId": "cap2_cultistas",
           "minigame": {
             "id": "bafo",
             "results": {
@@ -8072,7 +8626,10 @@
                   "set": [
                     "cap2_figurinha"
                   ],
-                  "sanity": 8
+                  "sanity": 8,
+                  "addItem": [
+                    "Figurinha do Romário"
+                  ]
                 },
                 "result": "Todas viram. O menino refaz a chamada, conferindo o que perdeu, e entrega o monte. A do Romário vai por cima."
               },
@@ -8081,7 +8638,10 @@
                   "set": [
                     "cap2_figurinha"
                   ],
-                  "sanity": 8
+                  "sanity": 8,
+                  "addItem": [
+                    "Figurinha do Romário"
+                  ]
                 },
                 "result": "Viram algumas, não todas. O menino guarda as dele, olha a do Romário um tempo e deixa com você."
               },
@@ -8090,7 +8650,10 @@
                   "set": [
                     "cap2_figurinha"
                   ],
-                  "sanity": 8
+                  "sanity": 8,
+                  "addItem": [
+                    "Figurinha do Romário"
+                  ]
                 },
                 "result": "Nada vira. O menino leva uma por uma e, no fim, te dá a do Romário. 'Fica', ele diz. 'Pra dar sorte.'"
               },
@@ -8099,7 +8662,10 @@
                   "set": [
                     "cap2_figurinha"
                   ],
-                  "sanity": 8
+                  "sanity": 8,
+                  "addItem": [
+                    "Figurinha do Romário"
+                  ]
                 },
                 "result": "A sua mão para no ar. Você esqueceu para que ela estava ali. O menino espera, põe a figurinha do Romário no seu bolso e vai embora."
               },
@@ -8108,27 +8674,91 @@
                   "set": [
                     "cap2_figurinha"
                   ],
-                  "sanity": 8
+                  "sanity": 8,
+                  "addItem": [
+                    "Figurinha do Romário"
+                  ]
                 },
                 "result": "Nada vira. O menino leva uma por uma e, no fim, te dá a do Romário. 'Fica', ele diz. 'Pra dar sorte.'"
               }
             }
-          }
+          },
+          "stay": true
         },
         {
           "id": "B",
-          "text": "Dizer que hoje não e entrar na padaria.",
-          "nextId": "cap2_cultistas"
+          "text": "Entrar na padaria e abrir o envelope.",
+          "nextId": "cap2_cultistas",
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_figurinha"
+              },
+              "result": "Você escolhe a mesa do fundo, de costas para a parede. A mochila fica na cadeira ao lado, como se fosse alguém."
+            },
+            {
+              "result": "'Hoje não', você diz. O menino dá de ombros e recomeça a chamada, do Taffarel."
+            }
+          ]
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. O menino é só um menino que gosta de futebol, e nada de ruim acontece com ele.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
-      }
+        "possibleActions": [
+          "comer um pão",
+          "falar com o menino",
+          "olhar a rua"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Calçada de uma padaria de esquina em São Paulo, fim de tarde. Um menino de uns nove anos joga bafo no degrau."
+      },
+      "explore": "padaria",
+      "variants": [
+        {
+          "when": {
+            "flag": "cap2_figurinha"
+          },
+          "text": "O degrau ficou vazio. O menino já vai longe, refazendo a chamada em voz alta, e a do Romário está no seu bolso.",
+          "mode": "replace"
+        },
+        {
+          "when": {},
+          "text": "A garoa parou. Perto do jornal há uma padaria de esquina, com luz boa e cheiro de pão das seis.",
+          "mode": "prepend"
+        },
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "A Mecânica já está contando moeda. MURO: 'Eu quero dois.' MECÂNICA: 'Você sempre quer dois.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "muro",
+            "notInParty": "mecanica",
+            "notFlag": "cap2_figurinha"
+          },
+          "text": "O Muro se agacha para ver as figurinhas. MURO: 'Eu tinha a de 82 inteira.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica",
+            "notInParty": "muro"
+          },
+          "text": "A Mecânica olha a sua mochila, olha a rua, e só então o cardápio.",
+          "mode": "append"
+        }
+      ]
     },
     "cap2_cultistas": {
       "id": "cap2_cultistas",
@@ -8137,15 +8767,25 @@
       "ambience": "parada.ogg",
       "imageTenso": "padaria-calcada-tenso.webp",
       "ambienceTenso": "parada.ogg",
-      "baseDescription": "O recorte mais novo dá um endereço no Rio e três pessoas de São Paulo que vivem indo para lá. Gente comum. Calma. Educada demais.\n\nPara chegar perto, você precisa de um motivo.",
+      "baseDescription": "Dentro do envelope da Aparecida há um endereço no Rio, três nomes de São Paulo e um recorte do mês passado: o anel, de novo, na porta do mesmo sobrado.\n\nUm treinador. Uma técnica de rádio. Um aluno de História. Gente comum. Calma. Educada demais. Os três vão ao Rio todo fim de mês.\n\nPara chegar perto, você precisa de um motivo. E de alguns dias. A caixa vai junto, na mochila: longe dela é que a conta começa.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
+        {
+          "id": "F",
+          "text": "Ler o que ela anotou sobre cada um.",
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_leu_as_fichas"
+            ]
+          },
+          "result": "No verso, três linhas a lápis.\n\n'O treinador perdeu um aluno. Diz que não lembra do nome.'\n\n'A técnica tinha uma filha. Fala dela no passado, e a menina está viva.'\n\n'O rapaz não perdeu ninguém. É o que mais me assusta.'\n\nEmbaixo: 'Não nasceram assim. Alguém foi gentil com eles num dia ruim.'"
+        },
         {
           "id": "A",
           "text": "Treinar com o Muro na academia do treinador.",
-          "nextId": "cap2_conversa",
+          "nextId": "cap2_republica",
           "requires": {
             "inParty": "muro"
           },
@@ -8159,7 +8799,7 @@
         {
           "id": "B",
           "text": "Levar um rádio à oficina com a Mecânica.",
-          "nextId": "cap2_conversa",
+          "nextId": "cap2_republica",
           "requires": {
             "inParty": "mecanica"
           },
@@ -8173,7 +8813,7 @@
         {
           "id": "C",
           "text": "Pedir um livro emprestado a um colega de curso.",
-          "nextId": "cap2_conversa",
+          "nextId": "cap2_republica",
           "requires": {
             "partySize": "==0"
           },
@@ -8185,19 +8825,596 @@
           "result": "O colega empresta o livro antes de você terminar de pedir."
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. Os três do envelope não estão na padaria agora. Não invente mais nomes nem endereços.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
+        "possibleActions": [
+          "reler o envelope",
+          "pensar num plano"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Mesa do fundo de uma padaria em São Paulo, começo da noite. O envelope aberto entre os copos."
       },
       "variants": [
         {
           "when": {},
           "mode": "prepend",
           "text": "No balcão, com um pingado esfriando, você abre o que trouxe do porão."
+        }
+      ]
+    },
+    "cap2_republica": {
+      "id": "cap2_republica",
+      "location": "Sala da República",
+      "baseDescription": "Você volta para casa. A chave ainda gira do jeito errado, a TV ainda está ligada para ninguém, e o relógio da cozinha ainda erra por vinte minutos.\n\nPor um tempo ninguém fala do que está na mochila.",
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "U",
+          "text": "Contar tudo e pedir que o Muro venha.",
+          "stay": true,
+          "requires": {
+            "partySize": "==0",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "muro_morreu",
+              "perdeu_muro"
+            ]
+          },
+          "effects": {
+            "set": [
+              "cap2_chamou_em_casa"
+            ],
+            "joinParty": [
+              "muro"
+            ],
+            "rel": {
+              "muro": {
+                "confianca": 8
+              }
+            }
+          },
+          "result": "Você conta desde a carta. O Muro escuta de pé, sem interromper, com os braços cruzados.\n\nMURO: 'Da próxima vez cê me acorda.' Ele pega a mochila para sentir o peso e devolve depressa. 'Não vai ter próxima. Eu vou.'"
+        },
+        {
+          "id": "E",
+          "text": "Contar tudo e pedir que a Mecânica venha.",
+          "stay": true,
+          "requires": {
+            "partySize": "==0",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "mecanica_morreu",
+              "perdeu_mecanica"
+            ]
+          },
+          "effects": {
+            "set": [
+              "cap2_chamou_em_casa"
+            ],
+            "joinParty": [
+              "mecanica"
+            ],
+            "rel": {
+              "mecanica": {
+                "confianca": 8
+              }
+            }
+          },
+          "result": "Você conta desde a carta. A Mecânica escuta procurando o furo na história. Não acha.\n\nMECÂNICA: 'É a coisa mais idiota que eu já ouvi.' Ela já está separando ferramenta. 'Que horas a gente começa?'"
+        },
+        {
+          "id": "J",
+          "text": "Fazer um macarrão com o que tem.",
+          "stay": true,
+          "requires": {
+            "partySize": ">=1"
+          },
+          "effects": {
+            "stamina": 15,
+            "sanity": 5,
+            "set": [
+              "cap2_jantou"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "partySize": "==2"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "afeto": 4
+                  },
+                  "mecanica": {
+                    "afeto": 4
+                  }
+                }
+              },
+              "result": "Meio pacote de espaguete, uma lata sem rótulo e fé. A Mecânica prova da panela, o Muro prova do prato dela. Vocês comem no chão, encostados uns nos outros, e a conversa é sobre de quem é a vez de lavar.\n\nMURO: 'Quando acabar, a gente faz de novo. Igualzinho.'"
+            },
+            {
+              "when": {
+                "inParty": "muro"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "afeto": 5
+                  }
+                }
+              },
+              "result": "Meio pacote de espaguete, uma lata sem rótulo e fé. O Muro repete três vezes e lava a louça sem ninguém pedir.\n\nMURO: 'Quando acabar, a gente faz de novo. Igualzinho.'"
+            },
+            {
+              "result": "Meio pacote de espaguete, uma lata sem rótulo e fé. A Mecânica critica o sal, o ponto e o garfo, e raspa a panela.\n\nMECÂNICA: 'Quando acabar, você faz de novo. Igualzinho.'",
+              "effects": {
+                "rel": {
+                  "mecanica": {
+                    "afeto": 5
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "M",
+          "text": "Montar o mural e fechar uma conclusão.",
+          "nextId": "__conclusao__",
+          "hideWhen": {
+            "any": [
+              {
+                "flag": "mural_conclusao_inimigo"
+              },
+              {
+                "flag": "mural_conclusao_entrar"
+              },
+              {
+                "flag": "mural_conclusao_esconder"
+              }
+            ]
+          },
+          "requires": {
+            "any": [
+              {
+                "flag": "mural_fogo"
+              },
+              {
+                "flag": "mural_rachar"
+              },
+              {
+                "flag": "mural_despertar"
+              },
+              {
+                "flag": "mural_recorte"
+              },
+              {
+                "flag": "mural_medo"
+              },
+              {
+                "flag": "mural_fechada"
+              },
+              {
+                "flag": "mural_lisa"
+              },
+              {
+                "flag": "mural_respeitou"
+              }
+            ]
+          }
+        },
+        {
+          "id": "A",
+          "text": "Dormir. Amanhã começa a conversa.",
+          "nextId": "cap2_tarde",
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_quase_abriu"
+              },
+              "result": "A mochila fica entre a cama e a parede. De madrugada você acorda com a mão no zíper. É a segunda vez que o seu dedo vai antes de você."
+            },
+            {
+              "result": "A mochila fica entre a cama e a parede. De madrugada você acorda com a mão no zíper, sem lembrar de ter esticado o braço."
+            }
+          ]
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. Quem viajou com o jogador está aqui. Ninguém abre a mochila.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "deitar no sofá",
+          "mudar de canal",
+          "tomar banho",
+          "conversar"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Sala da república no Butantã, à noite: sofá, TV, halteres, mesinha de centro, cozinha ao lado."
+      },
+      "image": "sala.webp",
+      "ambience": "sala.ogg",
+      "imageTenso": "sala-tenso.webp",
+      "ambienceTenso": "sala-tenso.ogg",
+      "explore": "sala_volta",
+      "variants": [
+        {
+          "when": {
+            "visited": "cap1_delegacia"
+          },
+          "text": "A chave da república está onde o seu irmão disse que ficava, em cima do batente. Ninguém responde quando você chama.\n\nO tênis dele está no meio da sala, um pé longe do outro, como em casa. Você põe a mochila no chão e não senta no lugar dele.",
+          "mode": "replace"
+        },
+        {
+          "when": {
+            "partySize": "==0"
+          },
+          "text": "Você volta para casa. A chave ainda gira do jeito errado, a TV ainda está ligada, e o relógio da cozinha ainda erra por vinte minutos.",
+          "mode": "replace"
+        },
+        {
+          "when": {
+            "partySize": "==2"
+          },
+          "text": "A Mecânica cai no sofá de bota e tudo. O Muro tira as botas dela, uma de cada vez, sem parar de assistir à TV.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notInParty": "muro",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "muro_morreu",
+              "perdeu_muro",
+              "mecanica_morreu",
+              "perdeu_mecanica"
+            ],
+            "partySize": "==0"
+          },
+          "text": "O Muro levanta do sofá. A Mecânica não. MECÂNICA: 'Um bilhete seria legal.' Ela olha a mochila, e a bronca que vinha pronta não sai.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "muro_morreu",
+              "perdeu_muro"
+            ],
+            "any": [
+              {
+                "flag": "mecanica_morreu"
+              },
+              {
+                "flag": "perdeu_mecanica"
+              }
+            ]
+          },
+          "text": "O Muro está sozinho no sofá. Ele olha para você e depois para a porta, esperando mais alguém entrar. MURO: 'Cadê a Débora?'\n\nVocê não consegue dizer. Ele entende antes. Fica muito tempo com a mão no seu ombro, e é a mão que treme.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "mecanica_morreu",
+              "perdeu_mecanica"
+            ],
+            "any": [
+              {
+                "flag": "muro_morreu"
+              },
+              {
+                "flag": "perdeu_muro"
+              }
+            ]
+          },
+          "text": "A Mecânica está sozinha no sofá. Ela olha para você e depois para a porta, esperando mais alguém entrar. MECÂNICA: 'Cadê o Renan?'\n\nVocê não consegue dizer. Ela entende antes. Levanta, desliga a TV e encosta a testa na sua, sem fazer barulho.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0",
+            "notVisited": "cap1_delegacia",
+            "any": [
+              {
+                "flag": "muro_morreu"
+              },
+              {
+                "flag": "perdeu_muro"
+              }
+            ],
+            "flag": "mecanica_morreu"
+          },
+          "text": "Dois pares de chinelo na porta. Você tira os sapatos e deixa ao lado, na ordem de sempre.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "partySize": "==0",
+            "notVisited": "cap1_delegacia",
+            "any": [
+              {
+                "flag": "muro_morreu"
+              },
+              {
+                "flag": "perdeu_muro"
+              }
+            ],
+            "flag": "perdeu_mecanica"
+          },
+          "text": "Dois pares de chinelo na porta. Você tira os sapatos e deixa ao lado, na ordem de sempre.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notInParty": "mecanica",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "mecanica_morreu",
+              "perdeu_mecanica"
+            ],
+            "inParty": "muro",
+            "flag": "cap2_chamou_em_casa"
+          },
+          "text": "A Mecânica fica. MECÂNICA: 'Alguém tem que atender o telefone.' Ela diz isso olhando para a mochila, e deixa a porta do quarto aberta.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notInParty": "muro",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "muro_morreu",
+              "perdeu_muro"
+            ],
+            "inParty": "mecanica",
+            "flag": "cap2_chamou_em_casa"
+          },
+          "text": "O Muro fica. MURO: 'Alguém tem que tá aqui quando cês voltarem.' Ele diz quando, não diz se.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notInParty": "mecanica",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "mecanica_morreu",
+              "perdeu_mecanica",
+              "cap2_chamou_em_casa"
+            ],
+            "inParty": "muro"
+          },
+          "text": "Há luz por baixo da porta da Mecânica. O Muro põe o dedo na boca. Vocês combinam, sem falar, que ela não precisa saber da caixa.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "notInParty": "muro",
+            "notVisited": "cap1_delegacia",
+            "notFlag": [
+              "muro_morreu",
+              "perdeu_muro",
+              "cap2_chamou_em_casa"
+            ],
+            "inParty": "mecanica"
+          },
+          "text": "O Muro dorme no sofá, com o controle no peito. A Mecânica cobre os pés dele. MECÂNICA: 'Ele ia querer carregar isso pra você. Deixa ele dormir.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_jantou"
+          },
+          "text": "A panela está de molho na pia. A casa cheira a alho.",
+          "mode": "append"
+        }
+      ]
+    },
+    "cap2_tarde": {
+      "id": "cap2_tarde",
+      "location": "Padaria perto do jornal, dois dias depois",
+      "baseDescription": "O colega marca na padaria, no segundo dia. Lembra o seu nome, o seu horário e a matéria que você detesta. 'Você tem cara de quem lê até o fim', ele diz. 'Não precisa.' É bom ser lembrado.\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa descobrir como se entra naquela casa do Rio, e não pode perguntar.",
+      "orelhaoVisivel": false,
+      "npcsPresentes": [
+        "novo_amigo"
+      ],
+      "options": [
+        {
+          "id": "O",
+          "text": "Reparar nas mãos.",
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_viu_o_anel_do_amigo"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_viu_o_anel"
+              },
+              "result": "O anel dos recortes está ali, a um palmo do seu café. Gasto do lado de dentro. É de quem tira para entrar num lugar e põe de volta para sair."
+            },
+            {
+              "result": "Um anel grosso, igual ao dos recortes da Maria. Gasto do lado de dentro. É de quem tira para entrar num lugar e põe de volta para sair."
+            }
+          ]
+        },
+        {
+          "id": "L",
+          "text": "Contar uma coisa pequena e verdadeira.",
+          "stay": true,
+          "effects": {
+            "sanity": 3,
+            "set": [
+              "cap2_contou_da_laje"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "partySize": ">=1"
+              },
+              "result": "Você conta do churrasco na laje, do carvão que era do vizinho, da foto que ninguém lembra quem tirou. Não conta quem estava do seu lado.\n\nDo outro lado da mesa, os olhos ficam molhados por um segundo. 'Guarda isso', a pessoa diz. Parece que escapou."
+            },
+            {
+              "when": {
+                "visited": "cap1_delegacia"
+              },
+              "result": "Você conta que o seu irmão deixava você ganhar no videogame e jurava que não. Não diz que ele sumiu.\n\nDo outro lado da mesa, os olhos ficam molhados por um segundo. 'Guarda isso', a pessoa diz. Parece que escapou."
+            },
+            {
+              "result": "Você conta do churrasco na laje e do carvão que era do vizinho. Não conta que hoje a laje está vazia.\n\nDo outro lado da mesa, os olhos ficam molhados por um segundo. 'Guarda isso', a pessoa diz. Parece que escapou."
+            }
+          ]
+        },
+        {
+          "id": "R",
+          "text": "Dizer que anda precisando sair de São Paulo.",
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_sabe_do_domingo"
+            ]
+          },
+          "result": "'Conheço uma casa no Rio.' A resposta vem sem pressa. 'A gente se junta lá na segunda. No domingo ela fica vazia, só com quem cuida. Eu gosto mais no domingo.'\n\nVocê mexe o café, que já estava mexido."
+        },
+        {
+          "id": "A",
+          "text": "Marcar de se ver amanhã.",
+          "nextId": "cap2_conversa",
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_suspeita"
+              },
+              "result": "'Amanhã.' O sorriso chega um pouco antes da palavra."
+            },
+            {
+              "result": "'Amanhã', a pessoa diz, e paga a sua conta. Na rua, você percebe que passou uma hora sem pensar na caixa. Volta a pensar de uma vez só."
+            }
+          ]
+        },
+        {
+          "id": "deixar_escapar",
+          "text": "Deixar escapar a Maria ou a caixa.",
+          "secret": true,
+          "stay": true,
+          "requires": {
+            "notFlag": "cap2_suspeita"
+          },
+          "effects": {
+            "set": [
+              "cap2_suspeita"
+            ]
+          },
+          "result": "'Maria.' O nome é repetido devagar. 'Que nome bonito.' A conversa muda para o tempo, e fica no tempo."
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Conversa vigiada, sem ameaça. A pessoa nunca confessa o culto. Só marque a ação de deixar escapar quando o jogador realmente citar a Maria ou a caixa, e não avise que isso é perigoso. Não custe sanidade, vida nem fôlego.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "falar de amenidades",
+          "ouvir"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Mesa de padaria em São Paulo, fim de tarde. O jogador conversa com a pessoa do envelope que escolheu procurar."
+      },
+      "image": "padaria-calcada.webp",
+      "ambience": "parada.ogg",
+      "imageTenso": "padaria-calcada-tenso.webp",
+      "ambienceTenso": "parada.ogg",
+      "opener": {
+        "npcId": "novo_amigo",
+        "waits": true,
+        "lines": [
+          {
+            "text": "Senta. Não precisa falar. Tem gente que só de sentar já descansa."
+          }
+        ]
+      },
+      "variants": [
+        {
+          "when": {
+            "flag": "cap2_amigo_treinador"
+          },
+          "text": "O treinador aparece na padaria depois do treino. Na mesa mesmo, enfaixa a sua mão com cuidado de pai. 'Tem dormido?', ele pergunta. 'Quem carrega peso demais bate torto.'\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa descobrir como se entra naquela casa do Rio, e não pode perguntar.",
+          "mode": "replace"
+        },
+        {
+          "when": {
+            "flag": "cap2_amigo_tecnica"
+          },
+          "text": "A técnica de rádio traz o seu rádio até a padaria. Não cobra o conserto, e pede um café para você sem perguntar se você quer. 'Gosto quando o rádio fica mudo', ela diz. 'Ninguém cobrando nada da gente.'\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa descobrir como se entra naquela casa do Rio, e não pode perguntar.",
+          "mode": "replace"
+        },
+        {
+          "when": {
+            "inParty": "muro",
+            "flag": "cap2_amigo_treinador"
+          },
+          "text": "O Muro ri de uma piada do treinador. Depois fica olhando para o copo, como quem confere se devia.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica",
+            "flag": "cap2_amigo_tecnica"
+          },
+          "text": "A Mecânica experimenta o rádio, gira o botão de um lado a outro. MECÂNICA: 'Ficou bom.' Ela parece chateada com isso.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_leu_as_fichas"
+          },
+          "text": "Você lembra do que a Maria escreveu a lápis: alguém foi gentil com eles num dia ruim.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_suspeita"
+          },
+          "text": "O café esfria. Alguma coisa na mesa mudou de lugar, e não foi o açucareiro.",
+          "mode": "append"
+        }
+      ],
+      "breaks": [
+        {
+          "npcId": "novo_amigo",
+          "optionId": "deixar_escapar",
+          "flag": "cap2_suspeita",
+          "trigger": "citar a Maria, a Aparecida, a tia ou a casa dela, falar da caixa, ou dizer que herdou alguma coisa que não abre",
+          "before": "Gentil, calmo, atento. Pergunta pouco e escuta muito. Fala de descanso, de não cobrar nada de si. Nunca ameaça, nunca explica a casa do Rio além de dizer que é um lugar de descanso, e às vezes para a frase no meio e espera.",
+          "after": "Percebeu que o jogador sabe da Maria ou da caixa. Continua gentil, com respostas mais curtas, e muda de assunto para o tempo. Nunca diz que percebeu."
         }
       ]
     },
@@ -8237,7 +9454,72 @@
           "id": "C",
           "text": "Sorrir e não completar.",
           "nextId": "cap2_conversa2",
-          "result": "O silêncio dura demais. Passa por timidez. Por enquanto."
+          "result": "O silêncio dura demais. Passa por timidez. Por enquanto.",
+          "hideWhen": {
+            "flag": "cap2_sabe_a_frase"
+          }
+        },
+        {
+          "id": "S",
+          "text": "Deixar a frase no ar, como eles fazem.",
+          "requires": {
+            "flag": "cap2_sabe_a_frase"
+          },
+          "check": {
+            "stat": "charisma",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "flag": "mural_conclusao_entrar"
+                },
+                "dc": -4
+              },
+              {
+                "when": {
+                  "flag": "cap2_suspeita"
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_conversa2",
+                "effects": {
+                  "set": [
+                    "cap2_confiam"
+                  ]
+                },
+                "result": "Você olha para a janela e deixa o silêncio terminar por você. Do outro lado, os ombros descem. 'Eu sabia', a pessoa diz, baixinho. 'Eu disse a eles que você era de casa.'"
+              },
+              "preco": {
+                "nextId": "cap2_conversa2",
+                "effects": {
+                  "set": [
+                    "cap2_confiam"
+                  ],
+                  "sanity": -5
+                },
+                "result": "O silêncio vem fácil. Fácil demais: por um momento você não lembra mesmo de como a frase acaba. 'Eu sabia', a pessoa diz, baixinho. 'Você é de casa.'"
+              },
+              "falha": {
+                "nextId": "cap2_conversa2",
+                "effects": {
+                  "set": [
+                    "cap2_deslize"
+                  ]
+                },
+                "result": "Você espera um segundo a mais do que devia. Do outro lado, a cabeça se inclina. 'Quem te ensinou isso?' O tom é de brincadeira."
+              },
+              "apagado": {
+                "nextId": "cap2_conversa2",
+                "effects": {
+                  "sanity": -8
+                },
+                "result": "Você deixa a frase no ar e ela não volta. Quando percebe, o café está frio e a pessoa sorri, muito satisfeita, com a mão em cima da sua."
+              }
+            }
+          }
         }
       ],
       "allowFourthOption": false,
@@ -8251,23 +9533,16 @@
       "variants": [
         {
           "when": {
-            "flag": "cap2_amigo_treinador"
+            "flag": "cap2_leu_a_frase_inteira"
           },
-          "text": "O treinador aparece na padaria depois do treino. Na mesa mesmo, enfaixa a sua mão com cuidado de pai. 'Tem dormido?', ele pergunta. 'Quem carrega peso demais bate torto.'",
+          "text": "Você conhece essa frase. Leu o resto dela em casa, na estante.",
           "mode": "append"
         },
         {
           "when": {
-            "flag": "cap2_amigo_tecnica"
+            "flag": "cap2_sabe_a_frase"
           },
-          "text": "A técnica de rádio traz o seu rádio até a padaria. Não cobra o conserto, e pede um café para você sem perguntar se você quer. 'Gosto quando o rádio fica mudo', ela diz. 'Ninguém cobrando nada da gente.'",
-          "mode": "append"
-        },
-        {
-          "when": {
-            "flag": "cap2_amigo_colega"
-          },
-          "text": "O colega lembra o seu nome, o seu horário e a matéria que você detesta. 'Você tem cara de quem lê até o fim', ele diz. 'Não precisa.' É bom ser lembrado.",
+          "text": "Param a frase no meio e esperam. Quem termina é de fora.",
           "mode": "append"
         }
       ]
@@ -8289,9 +9564,18 @@
           "text": "Dizer: tudo. Nada ia fazer diferença.",
           "nextId": "cap2_rio",
           "effects": {
-            "sanity": -5
+            "sanity": -5,
+            "addItem": [
+              "Guardanapo com o endereço"
+            ]
           },
           "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_confiam"
+              },
+              "result": "O endereço da sede vem anotado num guardanapo, como quem convida para um aniversário. Embaixo, um recado: 'A porta dos fundos fica no trinco.'"
+            },
             {
               "result": "O endereço da sede vem anotado num guardanapo, como quem convida para um aniversário."
             }
@@ -8314,9 +9598,20 @@
               "result": "O livro se fecha devagar. O tom não muda. O endereço da sede vem anotado: 'Então apareça.' Era o que você queria. Do outro lado também."
             },
             {
+              "when": {
+                "flag": "cap2_confiam"
+              },
+              "result": "'Bonito.' A palavra fica guardada para depois. O endereço vem num guardanapo. Embaixo, um recado: 'A porta dos fundos fica no trinco.'"
+            },
+            {
               "result": "'Bonito.' A palavra fica guardada para depois. O endereço vem num guardanapo."
             }
-          ]
+          ],
+          "effects": {
+            "addItem": [
+              "Guardanapo com o endereço"
+            ]
+          }
         },
         {
           "id": "C",
@@ -8324,9 +9619,20 @@
           "nextId": "cap2_rio",
           "outcomes": [
             {
+              "when": {
+                "flag": "cap2_confiam"
+              },
+              "result": "O endereço da sede vem anotado num guardanapo, como quem convida para um aniversário. Embaixo, um recado: 'A porta dos fundos fica no trinco.'"
+            },
+            {
               "result": "O endereço da sede vem anotado num guardanapo, como quem convida para um aniversário."
             }
-          ]
+          ],
+          "effects": {
+            "addItem": [
+              "Guardanapo com o endereço"
+            ]
+          }
         },
         {
           "id": "D",
@@ -8342,7 +9648,15 @@
               "result": "'Maria.' O nome é repetido devagar. 'Que nome bonito.' O endereço vem num guardanapo."
             }
           ],
-          "secret": true
+          "secret": true,
+          "hideWhen": {
+            "flag": "cap2_suspeita"
+          },
+          "effects": {
+            "addItem": [
+              "Guardanapo com o endereço"
+            ]
+          }
         },
         {
           "id": "E",
@@ -8358,7 +9672,15 @@
               "result": "A colher para no meio do café. 'Não abre?' A conversa muda para o tempo. O endereço vem num guardanapo, já escrito."
             }
           ],
-          "secret": true
+          "secret": true,
+          "hideWhen": {
+            "flag": "cap2_suspeita"
+          },
+          "effects": {
+            "addItem": [
+              "Guardanapo com o endereço"
+            ]
+          }
         }
       ],
       "allowFourthOption": true,
@@ -8370,7 +9692,17 @@
         ],
         "forbiddenActions": [],
         "environmentDetails": ""
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "flag": "cap2_contou_da_laje",
+            "notVisited": "cap1_delegacia"
+          },
+          "text": "O amigo não esqueceu a história da laje. Pergunta pelo carvão, rindo. Você ri também, e demora para lembrar que não devia.",
+          "mode": "prepend"
+        }
+      ]
     },
     "cap2_rio": {
       "id": "cap2_rio",
@@ -8379,10 +9711,9 @@
       "ambience": "pensao-rio.ogg",
       "imageTenso": "pensao-rio-tenso.webp",
       "ambienceTenso": "pensao-rio.ogg",
-      "baseDescription": "Ônibus noturno, pensão barata, ventilador de teto. A invasão é amanhã.\n\nA Mecânica monta um gravador com peças de dois. MECÂNICA: 'Uma fita. Três músicas. Você escolhe a primeira.'",
+      "baseDescription": "Pensão barata, ventilador de teto. A invasão é amanhã.\n\nA Mecânica monta um gravador com peças de dois. MECÂNICA: 'Uma fita. Três músicas. Você escolhe a primeira.'",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
         {
           "id": "A",
@@ -8393,7 +9724,10 @@
               "cap2_fita",
               "cap2_fita_lenta"
             ],
-            "sanity": 8
+            "sanity": 8,
+            "addItem": [
+              "Fita da pensão"
+            ]
           },
           "sfx": "fita-lenta",
           "result": "A fita grava chiando. Você pega no sono antes de a música acabar.",
@@ -8414,7 +9748,10 @@
               "cap2_fita",
               "cap2_fita_barulho"
             ],
-            "sanity": 8
+            "sanity": 8,
+            "addItem": [
+              "Fita da pensão"
+            ]
           },
           "sfx": "fita-barulho",
           "result": "Batem na parede no segundo refrão. Você grava assim mesmo, com a batida junto.",
@@ -8435,7 +9772,10 @@
               "cap2_fita",
               "cap2_fita_forro"
             ],
-            "sanity": 8
+            "sanity": 8,
+            "addItem": [
+              "Fita da pensão"
+            ]
           },
           "sfx": "fita-forro",
           "result": "O forró sai com chiado de estrada. Por três minutos ninguém pensa na mochila.",
@@ -8446,23 +9786,95 @@
               "pulou": {}
             }
           }
+        },
+        {
+          "id": "T",
+          "text": "Conferir a caixa. Só conferir.",
+          "stay": true,
+          "effects": {
+            "sanity": -6,
+            "set": [
+              "cap2_quase_abriu"
+            ]
+          },
+          "result": "Ela está onde você deixou. Você passa a mão na tampa para ter certeza de que está fechada. Passa de novo. A tampa é lisa, não tem por onde pegar, e a sua unha procura assim mesmo.",
+          "outcomes": [
+            {
+              "when": {
+                "inParty": "muro"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "confianca": 3
+                  }
+                }
+              },
+              "result": "MURO: 'Dá aqui.' Ele fecha o zíper e deita com a mochila do lado dele, de costas para ela."
+            },
+            {
+              "when": {
+                "inParty": "mecanica"
+              },
+              "effects": {
+                "rel": {
+                  "mecanica": {
+                    "confianca": 3
+                  }
+                }
+              },
+              "result": "A Mecânica segura o seu pulso sem apertar. MECÂNICA: 'Conferiu. Pronto. Agora larga.'"
+            },
+            {
+              "result": "Quando você solta, o ventilador voltou a fazer barulho. Você não tinha notado que ele parou."
+            }
+          ]
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. A invasão da sede é só amanhã e não pode começar aqui.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
+        "possibleActions": [
+          "descansar",
+          "olhar pela janela",
+          "conversar sobre amanhã"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Quarto de pensão no Rio, à noite: cama de ferro, mesa com um gravador, ventilador de teto, janela para a rua."
       },
       "variants": [
+        {
+          "when": {},
+          "text": "O guardanapo convida para segunda, às oito. Você vem no domingo, quando a casa fica vazia.",
+          "mode": "prepend"
+        },
+        {
+          "when": {
+            "flag": "cap2_sabe_das_paginas"
+          },
+          "text": "As páginas que a Maria perdeu na sala deles são a única coisa escrita sobre fechar a caixa. Se ainda existem, estão lá dentro. Você quer entrar, achar e sair antes que alguém abra a porta.",
+          "mode": "prepend"
+        },
+        {
+          "when": {
+            "notFlag": "cap2_sabe_das_paginas"
+          },
+          "text": "A Maria entrou naquela casa uma vez e deixou lá o que tinha escrito sobre a caixa. Se ainda existe, está lá dentro. Você quer entrar, achar e sair antes que alguém abra a porta.",
+          "mode": "prepend"
+        },
         {
           "when": {
             "visited": "cap1_delegacia",
             "partySize": "==0"
           },
-          "text": "Ônibus noturno, pensão barata, ventilador de teto. A invasão é amanhã.\n\nVocê aluga o gravador do dono da pensão para gravar uma fita para quem você veio procurar. Três músicas. Qual vai primeiro?",
+          "text": "Pensão barata, ventilador de teto. A invasão é amanhã.\n\nVocê aluga o gravador do dono da pensão para gravar uma fita para quem você veio procurar. Três músicas. Qual vai primeiro?",
           "mode": "replace"
         },
         {
@@ -8470,34 +9882,30 @@
             "inParty": "muro",
             "notInParty": "mecanica"
           },
-          "text": "Ônibus noturno, pensão barata, ventilador de teto. A invasão é amanhã.\n\nO Muro pede o gravador do dono da pensão. MURO: 'Uma fita. Três músicas. A primeira é sua, e não me venha com coisa triste.'",
+          "text": "Pensão barata, ventilador de teto. A invasão é amanhã.\n\nO Muro pede o gravador do dono da pensão. MURO: 'Uma fita. Três músicas. A primeira é sua, e não me venha com coisa triste.'",
           "mode": "replace"
         },
         {
           "when": {
             "partySize": "==0"
           },
-          "text": "Ônibus noturno, pensão barata, ventilador de teto. A invasão é amanhã.\n\nVocê aluga o gravador do dono da pensão e escreve na etiqueta o nome do seu irmão. Três músicas. Qual vai primeiro?",
+          "text": "Pensão barata, ventilador de teto. A invasão é amanhã.\n\nVocê aluga o gravador do dono da pensão e escreve na etiqueta o nome do seu irmão. Três músicas. Qual vai primeiro?",
           "mode": "replace"
         },
         {
           "when": {
             "partySize": "==2"
           },
-          "text": "Ônibus noturno, pensão barata, ventilador de teto. A invasão é amanhã.\n\nA Mecânica monta um gravador com peças de dois. MECÂNICA: 'Uma fita. Três músicas. Você escolhe a primeira.'\n\nMURO: 'E não me venha com coisa triste.'",
+          "text": "Pensão barata, ventilador de teto. A invasão é amanhã.\n\nA Mecânica monta um gravador com peças de dois. MECÂNICA: 'Uma fita. Três músicas. Você escolhe a primeira.'\n\nMURO: 'E não me venha com coisa triste.'",
           "mode": "replace"
         },
         {
           "when": {},
           "text": "O rádio da pensão dá a notícia da noite: o Romário disse que, sem o pai, não vai à Copa.",
           "mode": "append"
-        },
-        {
-          "when": {},
-          "mode": "prepend",
-          "text": "O guardanapo vai dobrado no bolso da camisa. Na estrada, você lê o endereço até decorar."
         }
-      ]
+      ],
+      "explore": "pensao"
     },
     "cap2_esconder": {
       "id": "cap2_esconder",
@@ -8509,7 +9917,6 @@
       "baseDescription": "A caixa não pode entrar na sede com você.\n\nO bilhete volta à sua cabeça: ela aguentou dois dias na primeira vez. Então você tem quarenta e oito horas.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
         {
           "id": "A",
@@ -8522,7 +9929,19 @@
             ],
             "sanity": -10
           },
-          "result": "Armário 37. A chave vai no cadarço, por dentro da camisa. 'É só até amanhã.'"
+          "result": "Armário 37. A chave vai no cadarço, por dentro da camisa. 'É só até amanhã.'",
+          "outcomes": [
+            {
+              "when": {
+                "flag": "mural_conclusao_esconder"
+              },
+              "effects": {
+                "sanity": 5
+              },
+              "result": "Foi o que você decidiu no mural, e ter decidido ajuda."
+            },
+            {}
+          ]
         },
         {
           "id": "B",
@@ -8535,16 +9954,52 @@
             ],
             "sanity": -10
           },
-          "result": "Debaixo do tanque, onde a terra é mole. Você alisa o chão duas vezes, e depois uma terceira. 'É só até amanhã.'"
+          "result": "Debaixo do tanque, onde a terra é mole. Você alisa o chão duas vezes, e depois uma terceira. 'É só até amanhã.'",
+          "outcomes": [
+            {
+              "when": {
+                "flag": "mural_conclusao_esconder"
+              },
+              "effects": {
+                "sanity": 5
+              },
+              "result": "Foi o que você decidiu no mural, e ter decidido ajuda."
+            },
+            {}
+          ]
+        },
+        {
+          "id": "R",
+          "text": "Reler o bilhete dela.",
+          "stay": true,
+          "requires": {
+            "hasItem": "Bilhete dos dois dias"
+          },
+          "effects": {
+            "sanity": 3,
+            "set": [
+              "cap2_releu_o_bilhete"
+            ]
+          },
+          "result": "'Já estão com ela. Voltei para conferir.' Ela escreveu isso com a caixa no colo. Ninguém tinha pegado. O pensamento era da caixa, não dela.\n\nVocê decora essa parte. Vai precisar."
         }
       ],
-      "allowFourthOption": false,
-      "fourthOptionConstraints": "",
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Cena calma, de respiro: nada de ameaça nem perseguição. Não custe sanidade, vida nem fôlego. O protagonista, o Muro e a Mecânica são um casal a três de longa data: mostre pelo cotidiano, nunca rotule, e em público (1994) eles são discretos. A caixa não abre, e ninguém descobre aqui como destruí-la. Para seguir é preciso esconder a caixa, no armário ou no quintal da pensão, pelas opções da cena.",
       "freeActionContext": {
         "hiddenItems": [],
-        "possibleActions": [],
-        "forbiddenActions": [],
-        "environmentDetails": ""
+        "possibleActions": [
+          "olhar em volta",
+          "conversar"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Central do Brasil, manhã de domingo, pouca gente. Um paredão de armários de guarda-volumes, um relógio de parede."
       },
       "variants": [
         {
@@ -8572,25 +10027,38 @@
           "when": {},
           "mode": "prepend",
           "text": "De manhã, a mochila está encostada no travesseiro. Você lembra de ter deixado do outro lado do quarto."
+        },
+        {
+          "when": {
+            "inParty": "muro"
+          },
+          "text": "MURO: 'Se for no armário, eu fico na frente e cê guarda. Tapo tudo.' Ele tapa mesmo.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica examina as fechaduras do guarda-volumes. MECÂNICA: 'Eu abro qualquer uma dessas em um minuto. Só tô avisando.'",
+          "mode": "append"
         }
-      ]
+      ],
+      "explore": "central"
     },
     "cap2_orelhao": {
       "id": "cap2_orelhao",
-      "location": "Orelhão, Rio de Janeiro",
+      "location": "Esquina do sobrado, Rio de Janeiro",
       "image": "orelhao-rio.webp",
       "ambience": "posto-de-gasolina.ogg",
       "imageTenso": "orelhao-rio-tenso.webp",
       "ambienceTenso": "posto-de-gasolina.ogg",
-      "baseDescription": "Um orelhão laranja na esquina. Poucas fichas.\n\nEm São Paulo, o seu irmão caçula deve estar em casa a esta hora.",
+      "baseDescription": "Um orelhão laranja na esquina. Do outro lado da rua, o sobrado do guardanapo, com uma luz acesa em cima.\n\nEm São Paulo, o seu irmão caçula deve estar em casa a esta hora. Se alguma coisa der errado lá dentro, só vai saber quem você avisar agora.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
         {
           "id": "A",
           "text": "Ligar e contar tudo: os nomes, o endereço e onde está a caixa.",
-          "nextId": "cap2_invasao",
           "hideWhen": {
             "visited": "cap1_delegacia"
           },
@@ -8600,23 +10068,359 @@
             ],
             "tokens": -1
           },
-          "result": "'Sou eu. Não me interrompe, a ficha é pouca. Anota os nomes, o endereço e onde eu deixei a caixa.' Do outro lado, o barulho de uma caneta. A ficha cai antes do tchau."
+          "result": "'Sou eu. Não me interrompe, a ficha é pouca. Anota os nomes, o endereço e onde eu deixei a caixa.' Do outro lado, o barulho de uma caneta. A ficha cai antes do tchau.",
+          "stay": true
         },
         {
-          "id": "B",
-          "text": "Não envolver o seu irmão.",
-          "nextId": "cap2_invasao",
-          "hideWhen": {
-            "visited": "cap1_delegacia"
-          },
-          "result": "Você segura o fone até o sinal ficar ocupado. Ele fica de fora. Fica a salvo."
+          "id": "V",
+          "text": "Vigiar o sobrado até entender a rotina.",
+          "stay": true,
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "flag": "cap2_sabe_do_domingo"
+                },
+                "dc": -4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "set": [
+                    "cap2_sabe_a_ronda"
+                  ]
+                },
+                "result": "Uma pessoa só. A cada quinze minutos a luz muda de janela, sempre na mesma ordem. Depois da quarta vez, você sabe onde ela vai estar antes dela."
+              },
+              "preco": {
+                "effects": {
+                  "set": [
+                    "cap2_sabe_a_ronda"
+                  ],
+                  "stamina": -10
+                },
+                "result": "Leva quase três horas em pé, no frio, até a rotina fazer sentido. Uma pessoa só. A cada quinze minutos a luz muda de janela. As suas pernas também aprenderam."
+              },
+              "falha": {
+                "result": "A luz acende, apaga, acende. Um ônibus para na frente justo quando importa. Pode ser uma pessoa lá em cima. Podem ser quatro."
+              },
+              "apagado": {
+                "effects": {
+                  "sanity": -5
+                },
+                "result": "Você olha o sobrado até ele perder as janelas, uma de cada vez. Quando pisca, estão todas de volta. Não dá para saber quanto tempo passou."
+              }
+            }
+          }
         },
         {
           "id": "C",
-          "text": "Voltar para a pensão e se preparar.",
+          "text": "Dar a volta e entrar pelos fundos.",
+          "nextId": "cap2_entrada",
+          "outcomes": [
+            {
+              "when": {
+                "visited": "cap1_delegacia"
+              },
+              "result": "Você atravessa a rua antes de pensar melhor."
+            },
+            {
+              "when": {
+                "flag": "cap2_recado"
+              },
+              "result": "Você atravessa a rua antes de pensar melhor."
+            },
+            {
+              "result": "Você ainda segura o fone até o sinal ficar ocupado. O seu irmão fica de fora. Fica a salvo. Ninguém fica sabendo."
+            }
+          ]
+        }
+      ],
+      "allowFourthOption": true,
+      "fourthOptionConstraints": "Véspera de invasão: tensão baixa, ninguém ataca aqui. A sede só se alcança dando a volta pelos fundos, pela opção da cena. Não invente quem está lá dentro. Não custe vida.",
+      "freeActionContext": {
+        "hiddenItems": [],
+        "possibleActions": [
+          "esperar",
+          "observar a rua",
+          "combinar um sinal"
+        ],
+        "forbiddenActions": [
+          "usar magia",
+          "usar celular",
+          "abrir a caixa",
+          "destruir a caixa",
+          "desistir da caixa"
+        ],
+        "environmentDetails": "Esquina no Rio, começo da noite de domingo. Orelhão, lojas fechadas, o sobrado do outro lado da rua e um terreno ao lado dele."
+      },
+      "variants": [
+        {
+          "when": {
+            "visited": "cap1_delegacia"
+          },
+          "text": "Um orelhão laranja na esquina. Do outro lado da rua, o sobrado do guardanapo, com uma luz acesa em cima.\n\nVocê sabe o número de casa de cor. Não há ninguém lá para atender.",
+          "mode": "replace"
+        },
+        {
+          "when": {
+            "flag": "cap2_recado"
+          },
+          "text": "Um orelhão laranja na esquina. Do outro lado da rua, o sobrado do guardanapo, com uma luz acesa em cima.\n\nEm São Paulo, um papel com a letra do seu irmão tem três nomes, um endereço e o lugar da caixa. Agora alguém sabe.",
+          "mode": "replace"
+        },
+        {
+          "when": {},
+          "text": "Anoitece. No caminho até aqui, três pessoas sorriram para você na mesma calçada. As suas costas estranham a mochila leve.",
+          "mode": "prepend"
+        },
+        {
+          "when": {
+            "inParty": "muro"
+          },
+          "text": "O Muro estala os dedos, um por um. MURO: 'Entrou, achou, saiu. Né?'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "inParty": "mecanica"
+          },
+          "text": "A Mecânica conta as janelas do sobrado e guarda uma chave de fenda na manga.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_sabe_a_ronda"
+          },
+          "text": "Você já sabe o caminho da ronda: a cada quinze minutos a luz de cima muda de janela.",
+          "mode": "append"
+        }
+      ],
+      "explore": "esquina"
+    },
+    "cap2_entrada": {
+      "id": "cap2_entrada",
+      "location": "Terreno ao lado do sobrado",
+      "baseDescription": "Do terreno ainda dá para ver o orelhão da esquina, cada vez menor. No fim do mato, um portão encostado. Depois dele há um quintal cimentado, uma porta de madeira e uma janelinha baixa, rente ao chão, que deve ser do porão.\n\nLá em cima, alguém ouve rádio.",
+      "orelhaoVisivel": false,
+      "npcsPresentes": [],
+      "options": [
+        {
+          "id": "T",
+          "text": "Entrar pela porta que ficou no trinco.",
           "nextId": "cap2_invasao",
           "requires": {
-            "visited": "cap1_delegacia"
+            "flag": "cap2_confiam"
+          },
+          "result": "A porta abre sem barulho, com a dobradiça engraxada. Alguém cuida bem desta casa. Alguém achou que você era de casa."
+        },
+        {
+          "id": "J",
+          "text": "Passar pela janelinha do porão.",
+          "hideWhen": {
+            "flag": "cap2_confiam"
+          },
+          "check": {
+            "stat": "agility",
+            "dc": 12,
+            "mods": [
+              {
+                "when": {
+                  "flag": "cap2_sabe_a_ronda"
+                },
+                "dc": -4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_invasao",
+                "result": "Você solta o ar, passa um ombro, depois o outro, e desce sem encostar no vidro."
+              },
+              "preco": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "Você entala na metade e fica ali, contando até o rádio trocar de música. Depois cai em cima de um saco de cimento, que não reclama."
+              },
+              "falha": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ]
+                },
+                "result": "O trinco da janela cai no chão do porão. É pequeno. O barulho não é."
+              },
+              "apagado": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ],
+                  "sanity": -5
+                },
+                "result": "No meio da janela você esquece se estava entrando ou saindo. Escolhe um lado. O vidro bate atrás de você."
+              }
+            }
+          }
+        },
+        {
+          "id": "K",
+          "text": "Forçar a fechadura com o canivete.",
+          "requires": {
+            "hasItem": "Canivete suíço",
+            "partySize": "==0"
+          },
+          "hideWhen": {
+            "flag": "cap2_confiam"
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_invasao",
+                "result": "A lâmina meio cega acha a lingueta na segunda tentativa. A porta cede como se estivesse esperando."
+              },
+              "preco": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "stamina": -5
+                },
+                "result": "Demora, e a mão fica marcada pelo cabo. Mas a lingueta recua."
+              },
+              "falha": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ]
+                },
+                "result": "A fechadura abre com um estalo que o quintal inteiro repete."
+              },
+              "apagado": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ],
+                  "sanity": -5
+                },
+                "result": "Você olha o canivete aberto na sua mão e não sabe para que serve. Quando lembra, já empurrou a porta com força demais."
+              }
+            }
+          }
+        },
+        {
+          "id": "F",
+          "text": "Pedir para a Mecânica abrir a fechadura.",
+          "requires": {
+            "inParty": "mecanica"
+          },
+          "hideWhen": {
+            "flag": "cap2_confiam"
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "who": "mecanica",
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "rel": {
+                    "mecanica": {
+                      "confianca": 3
+                    }
+                  }
+                },
+                "result": "Quarenta segundos. MECÂNICA: 'Fechadura de brinquedo.' Ela guarda a chave de fenda na manga."
+              },
+              "preco": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "stamina": -5
+                },
+                "result": "Ela erra, xinga sem som, erra de novo e abre. MECÂNICA: 'Se perguntarem, foi de primeira.'"
+              },
+              "falha": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ]
+                },
+                "result": "O miolo da fechadura cai inteiro no cimento e sai rolando. A Mecânica fecha os olhos até ele parar."
+              },
+              "apagado": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ],
+                  "sanity": -4
+                },
+                "result": "Ela para com a chave de fenda no ar. O número de voltas sumiu da cabeça dela. A mão termina sozinha, sem delicadeza."
+              }
+            }
+          }
+        },
+        {
+          "id": "U",
+          "text": "Pedir para o Muro soltar a porta do batente.",
+          "requires": {
+            "inParty": "muro"
+          },
+          "hideWhen": {
+            "flag": "cap2_confiam"
+          },
+          "check": {
+            "stat": "strength",
+            "dc": 12,
+            "who": "muro",
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "rel": {
+                    "muro": {
+                      "confianca": 3
+                    }
+                  }
+                },
+                "result": "O Muro abraça a porta, levanta dois dedos e põe de lado, como quem tira alguém para dançar."
+              },
+              "preco": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "stamina": -10
+                },
+                "result": "A porta sai, e uma farpa grande entra. O Muro olha para a mão, olha para você e balança a cabeça: depois."
+              },
+              "falha": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ]
+                },
+                "result": "A dobradiça de cima solta antes da de baixo. O Muro segura a porta inteira no peito, mas ela já gemeu."
+              },
+              "apagado": {
+                "nextId": "cap2_invasao",
+                "effects": {
+                  "set": [
+                    "cap2_fez_barulho"
+                  ],
+                  "sanity": -4
+                },
+                "result": "O Muro esquece que era para ser em silêncio. A porta deita no chão do quintal com calma e com muito barulho."
+              }
+            }
           }
         }
       ],
@@ -8628,18 +10432,25 @@
         "forbiddenActions": [],
         "environmentDetails": ""
       },
+      "image": "orelhao-rio-tenso.webp",
+      "ambience": "posto-de-gasolina-tenso.ogg",
+      "imageTenso": "orelhao-rio-tenso.webp",
+      "ambienceTenso": "posto-de-gasolina-tenso.ogg",
+      "noTalk": true,
       "variants": [
         {
           "when": {
-            "visited": "cap1_delegacia"
+            "flag": "cap2_confiam"
           },
-          "text": "Um orelhão laranja na esquina. Você sabe o número de casa de cor. Não há ninguém lá para atender.",
-          "mode": "replace"
+          "text": "A porta dos fundos está no trinco, como dizia o guardanapo.",
+          "mode": "append"
         },
         {
-          "when": {},
-          "mode": "prepend",
-          "text": "No caminho de volta, três pessoas sorriem para você na mesma calçada."
+          "when": {
+            "flag": "cap2_sabe_a_ronda"
+          },
+          "text": "A luz acabou de passar para a janela da frente. Você tem quinze minutos.",
+          "mode": "append"
         }
       ]
     },
@@ -8650,11 +10461,86 @@
       "ambience": "casa-da-tocha.ogg",
       "imageTenso": "sede-porao-tenso.webp",
       "ambienceTenso": "casa-da-tocha.ogg",
-      "baseDescription": "Um sobrado comum, entre uma loja fechada e um terreno. Você entra pelos fundos.\n\nNo corredor escuro, o pensamento vem sem pedir: e se alguém achou a caixa?\n\nNo porão, um senhor está se soltando de uma corda, sozinho, com os pulsos em carne viva. Ele não sabe quem você é. Você não sabe quem ele é.\n\n'Me ajuda', ele pede. 'Pelo amor de Deus.'",
+      "baseDescription": "O corredor cheira a cera. O pensamento vem sem pedir: e se alguém achou a caixa?\n\nA escada desce para um porão com uma lâmpada, uma estante e uma cadeira. Um senhor está se soltando de uma corda, sozinho, com os pulsos em carne viva. Ele não sabe quem você é. Você não sabe quem ele é.\n\n'Me ajuda', ele pede. 'Pelo amor de Deus.'",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "noTalk": true,
       "options": [
+        {
+          "id": "G",
+          "text": "Dar a figurinha do Romário para ele segurar.",
+          "stay": true,
+          "requires": {
+            "hasItem": "Figurinha do Romário"
+          },
+          "effects": {
+            "sanity": 5,
+            "removeItem": [
+              "Figurinha do Romário"
+            ],
+            "set": [
+              "cap2_deu_figurinha"
+            ]
+          },
+          "result": "Ele para de puxar a corda. Segura a figurinha com as duas mãos, bem perto dos olhos.\n\n'Meu menino', ele diz. E a respiração dele volta para o lugar.\n\nEntão você entende quem é que o país inteiro está esperando."
+        },
+        {
+          "id": "P",
+          "text": "Procurar na estante as páginas da Maria.",
+          "stay": true,
+          "check": {
+            "stat": "intelligence",
+            "dc": 16,
+            "mods": [
+              {
+                "when": {
+                  "flag": "cap2_sabe_das_paginas"
+                },
+                "dc": -4
+              },
+              {
+                "when": {
+                  "flag": "mural_conclusao_inimigo"
+                },
+                "dc": -4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "effects": {
+                  "addItem": [
+                    "Páginas arrancadas"
+                  ],
+                  "set": [
+                    "cap2_achou_as_paginas"
+                  ]
+                },
+                "result": "Os livros estão em ordem de tamanho, menos um. Atrás dele, quatro folhas dobradas, a letra dela correndo. Alguém guardou isso como quem guarda uma relíquia. Ou um defeito."
+              },
+              "preco": {
+                "effects": {
+                  "addItem": [
+                    "Páginas arrancadas"
+                  ],
+                  "set": [
+                    "cap2_achou_as_paginas",
+                    "cap2_fez_barulho"
+                  ]
+                },
+                "result": "Você acha as folhas dentro do livro mais pesado da estante. O livro escorrega. O porão inteiro escuta."
+              },
+              "falha": {
+                "result": "Livro, livro, livro. Os mesmos da faculdade, com as mesmas frases cortadas a gilete. O senhor geme baixinho atrás de você, e o tempo é dele também."
+              },
+              "apagado": {
+                "effects": {
+                  "sanity": -8
+                },
+                "result": "Você abre um livro e as letras saem da página devagar, da direita para a esquerda. Fecha antes que cheguem na sua mão."
+              }
+            }
+          }
+        },
         {
           "id": "A",
           "text": "Ajudar o senhor a sair.",
@@ -8664,7 +10550,17 @@
               "cap2_soltou_senhor"
             ]
           },
-          "result": "Você termina o nó e aponta o portão dos fundos. Ele olha bem para você, agradece e some na rua."
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_deu_figurinha"
+              },
+              "result": "Você termina o nó e aponta o portão dos fundos. Ele olha bem para você, agradece e some na rua, com a mão fechada em volta da figurinha."
+            },
+            {
+              "result": "Você termina o nó e aponta o portão dos fundos. Ele olha bem para você, agradece e some na rua."
+            }
+          ]
         }
       ],
       "allowFourthOption": false,
@@ -8677,25 +10573,53 @@
       },
       "variants": [
         {
-          "when": {},
-          "mode": "prepend",
-          "text": "A noite chega antes da coragem. Mesmo assim, você vai."
+          "when": {
+            "flag": "cap2_deu_figurinha"
+          },
+          "text": "A corda já cedeu de um lado. O senhor respira devagar, com a figurinha na palma da mão, e espera você dizer a hora.",
+          "mode": "replace"
+        },
+        {
+          "when": {
+            "flag": "cap2_releu_o_bilhete"
+          },
+          "text": "O pensamento era da caixa, não dela. Você repete isso no escuro, e ele passa.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_fez_barulho"
+          },
+          "text": "Lá em cima, o rádio ficou mais baixo.",
+          "mode": "append"
         },
         {
           "when": {
             "inParty": "muro"
           },
-          "mode": "append",
-          "text": "O Muro segura a porta para não bater.\n\nMURO: 'Ninguém fica amarrado. Vai, que eu olho a escada.'"
+          "text": "O Muro segura a porta para não bater.\n\nMURO: 'Ninguém fica amarrado. Vai, que eu olho a escada.'",
+          "mode": "append"
         },
         {
           "when": {
-            "inParty": "mecanica"
+            "inParty": "mecanica",
+            "notFlag": "cap2_deu_figurinha"
           },
-          "mode": "append",
-          "text": "A Mecânica se abaixa e olha os pulsos do senhor.\n\nMECÂNICA: 'Não puxa. Corta aqui, no nó.'"
+          "text": "A Mecânica se abaixa e olha os pulsos do senhor.\n\nMECÂNICA: 'Não puxa. Corta aqui, no nó.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "hasItem": "Páginas arrancadas"
+          },
+          "text": "As páginas da Maria estão dobradas debaixo da sua camisa.",
+          "mode": "append"
         }
-      ]
+      ],
+      "explore": "porao",
+      "onEnter": {
+        "sanity": -8
+      }
     },
     "cap2_saida": {
       "id": "cap2_saida",
@@ -8719,6 +10643,13 @@
               {
                 "when": {
                   "flag": "cap2_desconfia"
+                },
+                "dc": 4
+              },
+              {
+                "when": {
+                  "flag": "cap2_fez_barulho",
+                  "notFlag": "cap2_sabe_a_ronda"
                 },
                 "dc": 4
               }
@@ -8756,6 +10687,60 @@
           "requires": {
             "flag": "cap2_suspeita"
           }
+        },
+        {
+          "id": "M",
+          "text": "Pedir para a Mecânica derrubar a luz da casa.",
+          "requires": {
+            "inParty": "mecanica"
+          },
+          "hideWhen": {
+            "flag": "cap2_suspeita"
+          },
+          "check": {
+            "stat": "intelligence",
+            "dc": 12,
+            "who": "mecanica",
+            "mods": [
+              {
+                "when": {
+                  "flag": "cap2_desconfia"
+                },
+                "dc": 4
+              },
+              {
+                "when": {
+                  "flag": "cap2_fez_barulho",
+                  "notFlag": "cap2_sabe_a_ronda"
+                },
+                "dc": 4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_depois",
+                "result": "Ela acha a caixa de luz pelo zumbido. O sobrado inteiro apaga. Lá em cima, alguém ri, sem raiva, e tateia a parede. Vocês já estão no quintal."
+              },
+              "preco": {
+                "nextId": "cap2_depois",
+                "effects": {
+                  "sanity": -10
+                },
+                "result": "O sobrado apaga, e no escuro vocês passam rente a alguém parado no corredor. A pessoa não se mexe. Cantarola até vocês saírem."
+              },
+              "falha": {
+                "nextId": "cap2_luta",
+                "result": "Um fio, uma faísca, e a luz fica mais forte. MECÂNICA: 'Merda.' A cantoria para."
+              },
+              "apagado": {
+                "nextId": "cap2_luta",
+                "effects": {
+                  "sanity": -4
+                },
+                "result": "A Mecânica olha os fios e todos são da mesma cor. Ela tem certeza de que não eram. A cantoria para."
+              }
+            }
+          }
         }
       ],
       "allowFourthOption": false,
@@ -8789,6 +10774,22 @@
           },
           "mode": "append",
           "text": "A Mecânica toca o seu braço e aponta a tábua solta. Nem respira."
+        },
+        {
+          "when": {
+            "flag": "cap2_fez_barulho",
+            "notFlag": "cap2_suspeita"
+          },
+          "text": "O rádio foi desligado. Os passos não têm pressa.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_sabe_a_ronda",
+            "notFlag": "cap2_suspeita"
+          },
+          "text": "Quinze minutos. Pela sua conta, faltam três.",
+          "mode": "append"
         }
       ]
     },
@@ -8960,6 +10961,384 @@
               ]
             }
           }
+        },
+        {
+          "id": "B",
+          "text": "Quebrar a lâmpada e correr para o quintal.",
+          "check": {
+            "stat": "agility",
+            "dc": 16,
+            "mods": [
+              {
+                "when": {
+                  "flag": "cap2_sabe_a_ronda"
+                },
+                "dc": -4
+              }
+            ],
+            "results": {
+              "sucesso": {
+                "nextId": "cap2_depois",
+                "result": "O vidro estoura e o porão some. Você passa por baixo de um braço, sobe quatro degraus sem contar e já está no mato. Atrás, no escuro, a voz não grita. 'Volta quando quiser.'"
+              },
+              "preco": {
+                "nextId": "cap2_depois",
+                "effects": {
+                  "stamina": -20,
+                  "sanity": -5
+                },
+                "result": "O vidro estoura e uma mão fecha no seu tornozelo. Você deixa pele e um pé de tênis na escada. 'Volta quando quiser', diz o escuro."
+              },
+              "falha": [
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "mecanica"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. O recado foi dado."
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve o Muro gritar o seu nome. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "mecanica"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Ninguém sabe que você veio."
+                }
+              ],
+              "apagado": [
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "mecanica"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. O recado foi dado."
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve o Muro gritar o seu nome. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "mecanica"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Ninguém sabe que você veio."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "C",
+          "text": "Lembrar em voz alta quem essa pessoa era.",
+          "requires": {
+            "any": [
+              {
+                "flag": "cap2_leu_as_fichas"
+              },
+              {
+                "flag": "cap2_contou_da_laje"
+              }
+            ]
+          },
+          "check": {
+            "stat": "charisma",
+            "dc": 16,
+            "mods": [
+              {
+                "when": {
+                  "flag": "cap2_leu_as_fichas"
+                },
+                "dc": -4
+              }
+            ],
+            "results": {
+              "sucesso": [
+                {
+                  "when": {
+                    "flag": "cap2_amigo_treinador"
+                  },
+                  "nextId": "cap2_depois",
+                  "effects": {
+                    "set": [
+                      "cap2_amigo_lembrou"
+                    ],
+                    "sanity": 8
+                  },
+                  "result": "'Você tinha um aluno', você diz. 'Ele tinha nome.'\n\nO treinador para no último degrau. A boca procura. 'Marcos', ele diz, e senta na escada como se tivessem cortado um fio. 'Marcos. Vai. Vai logo, antes que passe.'"
+                },
+                {
+                  "when": {
+                    "flag": "cap2_amigo_tecnica"
+                  },
+                  "nextId": "cap2_depois",
+                  "effects": {
+                    "set": [
+                      "cap2_amigo_lembrou"
+                    ],
+                    "sanity": 8
+                  },
+                  "result": "'Você tem uma filha', você diz. 'Tem. Não tinha.'\n\nA técnica para no último degrau. 'Ela tem medo de trovão', ela diz, devagar, como quem acha uma chave. Abre a porta que tinha fechado. 'Vai logo, antes que passe.'"
+                },
+                {
+                  "nextId": "cap2_depois",
+                  "effects": {
+                    "set": [
+                      "cap2_amigo_lembrou"
+                    ],
+                    "sanity": 8
+                  },
+                  "result": "'Você lê até o fim', você diz. 'Você decorou o meu horário. Isso não é de quem não se importa.'\n\nO colega para no último degrau. Alguma coisa atrás do sorriso pisca. 'Eu gostava da parte que vem depois', ele diz. Ele abre a porta. 'Vai logo, antes que passe.'"
+                }
+              ],
+              "preco": {
+                "nextId": "cap2_depois",
+                "effects": {
+                  "sanity": -8,
+                  "set": [
+                    "cap2_amigo_lembrou"
+                  ]
+                },
+                "result": "Funciona, e você preferia que não tivesse funcionado. A pessoa lembra de tudo de uma vez só. Você passa por ela na escada, e o choro vem atrás até a rua."
+              },
+              "falha": [
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "mecanica"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. A última coisa que você vê é a sola de um sapato. O recado foi dado."
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. Você ainda ouve o Muro gritar o seu nome. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "mecanica"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "'Não lembro', a pessoa diz, com carinho. O teto gira. Ninguém sabe que você veio."
+                }
+              ],
+              "apagado": [
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "muro"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve o Muro gritar o seu nome. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado",
+                    "inParty": "mecanica"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. O recado foi dado."
+                },
+                {
+                  "when": {
+                    "flag": "cap2_recado"
+                  },
+                  "nextId": "cap2_irmao",
+                  "result": "O teto gira. A última coisa que você vê é a sola de um sapato. O recado foi dado."
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve o Muro gritar o seu nome, e a Mecânica repetindo, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro",
+                    "any": [
+                      {
+                        "inParty": "mecanica"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve o Muro gritar o seu nome. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "muro"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Você ainda ouve a Mecânica repetindo o seu nome, para não esquecer. Do lado de fora, ninguém sabe que vocês vieram.",
+                  "when": {
+                    "inParty": "mecanica"
+                  }
+                },
+                {
+                  "nextId": "cap2_fim",
+                  "result": "O teto gira. Ninguém sabe que você veio."
+                }
+              ]
+            }
+          }
         }
       ],
       "allowFourthOption": false,
@@ -8998,8 +11377,24 @@
           },
           "mode": "append",
           "text": "A Mecânica pega um ferro no canto.\n\nMECÂNICA: 'Não escuta. Olha pra mim e não escuta.'"
+        },
+        {
+          "when": {
+            "flag": "cap2_jantou",
+            "inParty": "muro"
+          },
+          "text": "Você pensa em macarrão queimado e louça de molho. Vai ter de novo. Igualzinho.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_contou_da_laje"
+          },
+          "text": "'Você me contou da laje', diz a voz. 'Eu guardei para você. Pode largar agora.'",
+          "mode": "append"
         }
-      ]
+      ],
+      "combate": true
     },
     "cap2_depois": {
       "id": "cap2_depois",
@@ -9013,6 +11408,73 @@
       "npcsPresentes": [],
       "noTalk": true,
       "options": [
+        {
+          "id": "L",
+          "text": "Ler as páginas da Maria debaixo da luz.",
+          "stay": true,
+          "requires": {
+            "hasItem": "Páginas arrancadas"
+          },
+          "effects": {
+            "set": [
+              "cap2_leu_as_paginas"
+            ]
+          },
+          "result": "A letra corre, como de quem escreve andando.\n\n'Não foi feita para guardar. Foi feita para dormir. Alguém já a fez dormir uma vez, e não foi com força.'\n\nMais embaixo, sublinhado: 'Se dormiu uma vez, dorme de novo. Falta saber quem cantou.'"
+        },
+        {
+          "id": "S",
+          "text": "Sentar um minuto no chão, sem falar.",
+          "stay": true,
+          "requires": {
+            "partySize": ">=1"
+          },
+          "effects": {
+            "sanity": 4,
+            "stamina": 10
+          },
+          "outcomes": [
+            {
+              "when": {
+                "partySize": "==2"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "afeto": 4
+                  },
+                  "mecanica": {
+                    "afeto": 4
+                  }
+                }
+              },
+              "result": "O Muro senta de um lado e a Mecânica do outro. A caixa fica na frente, no meio dos seis pés. A essa hora a rua é de ninguém, e por um minuto a Mecânica deita a cabeça no seu ombro."
+            },
+            {
+              "when": {
+                "inParty": "muro"
+              },
+              "effects": {
+                "rel": {
+                  "muro": {
+                    "afeto": 5
+                  }
+                }
+              },
+              "result": "O Muro senta do seu lado. A caixa fica na frente, entre os quatro pés. A mão dele acha a sua, no escuro, e fica."
+            },
+            {
+              "result": "A Mecânica senta do seu lado. A caixa fica na frente, entre os quatro pés. A essa hora a rua é de ninguém, e ela deita a cabeça no seu ombro.",
+              "effects": {
+                "rel": {
+                  "mecanica": {
+                    "afeto": 5
+                  }
+                }
+              }
+            }
+          ]
+        },
         {
           "id": "A",
           "text": "Voltar para a pensão.",
@@ -9051,6 +11513,20 @@
           },
           "mode": "append",
           "text": "A Mecânica fica de costas para a caixa, vigiando a rua.\n\nMECÂNICA: 'Pega logo. Eu não quero nem olhar.'"
+        },
+        {
+          "when": {
+            "flag": "cap2_quase_largou"
+          },
+          "text": "Desta vez você nem pensa em deixá-la na beira da estrada. É isso que assusta.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_amigo_lembrou"
+          },
+          "text": "Em algum lugar atrás de você, uma pessoa está tentando não esquecer de novo.",
+          "mode": "append"
         }
       ]
     },
@@ -9064,8 +11540,18 @@
       "baseDescription": "[ Você é o irmão caçula. ]\n\nA ligação caiu antes do tchau, e não teve outra. Você pegou o primeiro ônibus com um papel na mão: nomes, um endereço, o lugar da caixa.\n\nEla está onde ele disse. Você encosta, e o Rio inteiro fica mudo.\n\nUma coisa antiga e dormindo. Ela não faz força para abrir. Aceitou você.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
-      "noTalk": true,
       "options": [
+        {
+          "id": "P",
+          "text": "Passar na frente do sobrado do endereço.",
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_irmao_viu_o_sobrado"
+            ]
+          },
+          "result": "O capacho ainda diz 'Bem-vindo', mas os vasos sumiram da janela. Na porta há um papel, em letra caprichada: ALUGA-SE. NÃO TEM NADA AQUI.\n\nVocê bate assim mesmo. Bate com o ritmo que ele usava para bater na porta do seu quarto. Ninguém responde."
+        },
         {
           "id": "A",
           "text": "Sentar e ligar a TV do bar.",
@@ -9270,6 +11756,11 @@
           "id": "A",
           "text": "Continuar.",
           "nextId": "cap2_homenagem"
+        },
+        {
+          "id": "R",
+          "text": "Ver o resumo do capítulo.",
+          "nextId": "__resumo__"
         }
       ],
       "allowFourthOption": false,
@@ -9281,6 +11772,36 @@
         "environmentDetails": ""
       },
       "variants": [
+        {
+          "when": {
+            "flag": "cap2_deu_figurinha"
+          },
+          "text": "Alguém pergunta o que ele tem na mão. Ele abre os dedos e olha, com curiosidade, uma figurinha amassada. 'Isso aqui? Estava comigo.' Ele não solta.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "hasItem": "Páginas arrancadas",
+            "notVisited": "cap2_irmao"
+          },
+          "text": "O bar inteiro canta. Debaixo da sua camisa há quatro folhas dobradas. Alguém já fez a caixa dormir uma vez. Agora você sabe o que procurar.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "lacksItem": "Páginas arrancadas",
+            "notVisited": "cap2_irmao"
+          },
+          "text": "O bar inteiro canta. Na mochila, a caixa pesa menos do que devia. O que a Maria escreveu sobre ela continua naquela casa, e agora eles sabem que alguém entrou.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "visited": "cap2_irmao"
+          },
+          "text": "O bar inteiro canta. Você procura o seu irmão atrás do repórter, na multidão, no reflexo da câmera. O que ele foi buscar naquela casa ninguém trouxe. Falta trazer ele também.",
+          "mode": "append"
+        },
         {
           "when": {
             "partySize": ">=0"
@@ -10409,10 +12930,11 @@
           "effects": {
             "set": [
               "mural_recorte",
-              "mural_medo"
+              "mural_medo",
+              "cap2_viu_carimbo"
             ]
           },
-          "result": "Festas de gente muito rica. O mesmo anel em mãos diferentes. Na margem, a letra dela: 'Cultuam uma coisa que não tem nome. Cresce nos bairros pobres. Quem chega perto esquece. Se eu digo NADA perto deles, tremem.'"
+          "result": "Festas de gente muito rica. O mesmo anel em mãos diferentes. Na margem, a letra dela: 'Cultuam uma coisa que não tem nome. Cresce nos bairros pobres. Quem chega perto esquece. Se eu digo NADA perto deles, tremem.'\n\nNo verso de todos, o mesmo carimbo: ARQUIVO, SUBSOLO."
         },
         {
           "id": "diario",
@@ -10424,10 +12946,11 @@
           "effects": {
             "set": [
               "mural_despertar",
-              "mural_respeitou"
+              "mural_respeitou",
+              "cap2_sabe_das_paginas"
             ]
           },
-          "result": "'Fui atrás da matéria onde não fui convidada. Me viram na sala. Corri para a caixa em vez da porta. Eles recuaram. Um disse: já começamos o despertar, você não sabe o que está fazendo. Ela empurrava para abrir. Eu fechei com as mãos. A caixa me respeitou.'"
+          "result": "'Fui atrás da matéria onde não fui convidada. Me viram na sala. Corri para a caixa em vez da porta. Eles recuaram. Um disse: já começamos o despertar, você não sabe o que está fazendo. Ela empurrava para abrir. Eu fechei com as mãos. A caixa me respeitou.'\n\nAs folhas do fim foram arrancadas. No canto que sobrou: 'As páginas que importavam caíram na sala deles.'"
         },
         {
           "id": "bancada",
@@ -10469,9 +12992,414 @@
           "effects": {
             "set": [
               "cap2_dinheiro"
+            ],
+            "addItem": [
+              "Maços da Tia Maria"
             ]
           },
           "result": "O colchão é duro demais. Na costura, maços de cruzeiros reais, amarrados com barbante. Dinheiro de uma vida, contado muitas vezes."
+        }
+      ]
+    },
+    "vila_manha": {
+      "id": "lugar_vila_manha",
+      "options": [
+        {
+          "id": "igreja",
+          "label": "Igreja",
+          "text": "Ir até a porta da igreja.",
+          "x": 50,
+          "y": 42,
+          "stay": true,
+          "result": "A porta está encostada. Lá dentro, os bancos olham todos para uma parede lisa. Há um prego nela, e em volta do prego um retângulo mais claro."
+        },
+        {
+          "id": "janela",
+          "label": "Janela aberta",
+          "text": "Espiar pela janela de uma casa.",
+          "x": 8,
+          "y": 52,
+          "stay": true,
+          "result": "Mesa posta para cinco. Uma mulher serve café em cinco xícaras, senta e toma a dela. Não parece que falta alguém. Parece que ela parou de contar."
+        },
+        {
+          "id": "poste",
+          "label": "Lampião",
+          "text": "Olhar o lampião da esquina.",
+          "x": 73,
+          "y": 27,
+          "stay": true,
+          "result": "Está frio, sem óleo e com teia de aranha no vidro. Faz anos que ninguém acende isso. Você lembra dele apagado ontem também."
+        }
+      ]
+    },
+    "onibus_volta": {
+      "id": "lugar_onibus_volta",
+      "options": [
+        {
+          "id": "cadernos",
+          "label": "Cadernos dela",
+          "text": "Ler os cadernos da tia Maria.",
+          "x": 30,
+          "y": 62,
+          "stay": true,
+          "requires": {
+            "hasItem": "Cadernos da Tia Maria"
+          },
+          "effects": {
+            "set": [
+              "cap2_sabe_pasta"
+            ]
+          },
+          "result": "Entre receitas e contas de luz, a mesma anotação, ano após ano: 'Mandei mais um recorte para a pasta. Anselmo guarda. Se alguém for buscar um dia, que peça pela Aparecida.'"
+        },
+        {
+          "id": "radio",
+          "label": "Rádio do motorista",
+          "text": "Prestar atenção no rádio do motorista.",
+          "x": 50,
+          "y": 40,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_ouviu_o_sequestro"
+            ]
+          },
+          "result": "'...e segue sem notícias o pai do atacante Romário, levado ontem à noite no Rio. O Brasil inteiro reza.' O motorista desliga. O ônibus fica quieto do jeito que uma sala de espera fica."
+        },
+        {
+          "id": "janela",
+          "label": "Janela",
+          "text": "Encostar a cabeça na janela.",
+          "x": 10,
+          "y": 38,
+          "stay": true,
+          "result": "Pasto, posto, pasto. No vidro, o seu reflexo segura a mochila com mais força do que você acha que está segurando."
+        }
+      ]
+    },
+    "arquivo": {
+      "id": "lugar_arquivo",
+      "options": [
+        {
+          "id": "livros",
+          "label": "Livros marcados",
+          "text": "Abrir os livros que ela separou.",
+          "x": 86,
+          "y": 55,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_viu_os_livros"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "visited": "cap1_delegacia"
+              },
+              "result": "São os da faculdade do seu irmão, os que você viu espalhados em casa. O culto cita todos, com as frases cortadas no meio. Onde o autor manda criar, eles mandam desistir."
+            },
+            {
+              "result": "São os livros da sua faculdade. O culto cita todos, com as frases cortadas no meio. Onde o autor manda criar, eles mandam desistir."
+            }
+          ]
+        },
+        {
+          "id": "conta",
+          "label": "Caixa das contas",
+          "text": "Abrir a caixa das contas da Maria.",
+          "x": 32,
+          "y": 62,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_viu_a_conta"
+            ]
+          },
+          "result": "Colunas a lápis: cidade, ano, gente sem emprego, gente sumida. Do lado, uma palavra só, que vai crescendo: 'dorme', 'dorme', 'mexeu'. Quanto mais desespero num lugar, mais forte a coisa fica."
+        },
+        {
+          "id": "radio",
+          "label": "Rádio",
+          "text": "Aumentar o rádio.",
+          "x": 42,
+          "y": 70,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_viu_o_anel"
+            ]
+          },
+          "outcomes": [
+            {
+              "when": {
+                "flag": "cap2_ouviu_o_sequestro"
+              },
+              "result": "Ainda o pai do Romário. No jornal de hoje, em cima da mesa, a foto de um homem de terno que promete ajudar nas buscas. Você põe ao lado um recorte dela. O mesmo anel, quarenta anos depois. O sequestro é deles. Um país inteiro sem esperança é o que eles querem."
+            },
+            {
+              "result": "O locutor repete: levaram o pai do Romário, ontem à noite, no Rio. No jornal de hoje, em cima da mesa, a foto de um homem de terno que promete ajudar nas buscas. Você põe ao lado um recorte dela. O mesmo anel, quarenta anos depois. O sequestro é deles. Um país inteiro sem esperança é o que eles querem."
+            }
+          ]
+        },
+        {
+          "id": "copias",
+          "label": "Cópias a carbono",
+          "text": "Ler as cópias que ela mandava para cá.",
+          "x": 60,
+          "y": 72,
+          "stay": true,
+          "requires": {
+            "any": [
+              {
+                "notFlag": "mural_fogo"
+              },
+              {
+                "notFlag": "mural_rachar"
+              },
+              {
+                "notFlag": "mural_recorte"
+              },
+              {
+                "notFlag": "mural_medo"
+              }
+            ]
+          },
+          "effects": {
+            "set": [
+              "mural_fogo",
+              "mural_rachar",
+              "mural_recorte",
+              "mural_medo"
+            ]
+          },
+          "result": "O que passou batido na casa está aqui, batido à máquina. Uma lista riscada: fogo, rio, machado. 'Se rachar, abre.' E sobre eles: 'Cultuam uma coisa que não tem nome. Se eu digo NADA perto deles, tremem.'"
+        }
+      ]
+    },
+    "padaria": {
+      "id": "lugar_padaria",
+      "options": [
+        {
+          "id": "balcao",
+          "label": "Balcão",
+          "text": "Olhar a estufa do balcão.",
+          "x": 56,
+          "y": 52,
+          "stay": true,
+          "result": "Pão na chapa, misto, sonho de creme. Na parede, a tabela de preços tem três camadas de esparadrapo, uma por aumento. Hoje de manhã já era mais barato."
+        },
+        {
+          "id": "misto",
+          "label": "Misto e pingado",
+          "text": "Pagar um lanche com o dinheiro da tia Maria.",
+          "x": 65,
+          "y": 62,
+          "stay": true,
+          "requires": {
+            "hasItem": "Maços da Tia Maria"
+          },
+          "effects": {
+            "stamina": 20,
+            "sanity": 3
+          },
+          "result": "O caixa conta as notas dela duas vezes, porque são muitas e valem pouco. O queijo queima a boca. Você come de olho fechado, e por um minuto só existe o queijo."
+        },
+        {
+          "id": "fichas",
+          "label": "Banca de jornal",
+          "text": "Comprar fichas de telefone na banca.",
+          "x": 92,
+          "y": 60,
+          "stay": true,
+          "requires": {
+            "hasItem": "Maços da Tia Maria"
+          },
+          "effects": {
+            "tokens": 2
+          },
+          "result": "Duas fichas, frias e pesadas. Atrás do jornaleiro, todas as capas são a mesma: o pai do Romário. 'Vendi tudo', ele diz. 'Nunca vi povo tão triste comprar tanto.'"
+        },
+        {
+          "id": "cartaz",
+          "label": "Cartaz no muro",
+          "text": "Ler o cartaz colado na porta de aço.",
+          "x": 24,
+          "y": 58,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_viu_o_cartaz"
+            ]
+          },
+          "result": "GRUPO DE CONVERSA. Quintas, sem compromisso. Embaixo, em letra pequena e caprichada: 'Você não tem nada a perder.'\n\nAlguém rasgou três tirinhas com o telefone."
+        }
+      ]
+    },
+    "sala_volta": {
+      "id": "lugar_sala_volta",
+      "options": [
+        {
+          "id": "tv",
+          "label": "TV",
+          "text": "Ver o plantão da TV.",
+          "x": 83,
+          "y": 47,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_ouviu_o_sequestro"
+            ]
+          },
+          "result": "Gente ajoelhada na frente de um portão, no Rio. Velas, bandeiras, criança no ombro. O apresentador não sabe o que dizer e diz isso. A rua inteira está com a mesma TV ligada, e ninguém está com a janela aberta."
+        },
+        {
+          "id": "livro",
+          "label": "Livro na estante",
+          "text": "Achar a frase no livro da estante.",
+          "x": 72,
+          "y": 20,
+          "stay": true,
+          "effects": {
+            "set": [
+              "cap2_leu_a_frase_inteira"
+            ]
+          },
+          "result": "'Deus está morto.' É a parte que todo mundo cita. A frase continua: 'E nós o matamos.' E o autor passa o resto do livro perguntando o que a gente vai pôr no lugar.\n\nEles devem parar antes disso."
+        },
+        {
+          "id": "mesinha",
+          "label": "Mesinha",
+          "text": "Olhar a bagunça da mesinha.",
+          "x": 48,
+          "y": 62,
+          "stay": true,
+          "outcomes": [
+            {
+              "when": {
+                "any": [
+                  {
+                    "flag": "ganhou_no_truco"
+                  },
+                  {
+                    "flag": "perdeu_no_truco"
+                  }
+                ]
+              },
+              "result": "O baralho daquela noite ainda está em cima da caixa de pizza, com o papelão no lugar do sete de copas. Ninguém guardou. Você também não guarda."
+            },
+            {
+              "result": "Copo, cinzeiro, conta de luz, um baralho com um papelão no lugar do sete de copas. Tudo exatamente onde estava antes de existir uma caixa."
+            }
+          ]
+        }
+      ]
+    },
+    "pensao": {
+      "id": "lugar_pensao",
+      "options": [
+        {
+          "id": "janela",
+          "label": "Janela",
+          "text": "Olhar a rua pela janela.",
+          "x": 83,
+          "y": 45,
+          "stay": true,
+          "result": "Barulho de bar, de moto, de gente. O Rio está triste e continua alto. Em frente, um homem parado sorri para o prédio, sem olhar para nenhuma janela em especial."
+        },
+        {
+          "id": "cama",
+          "label": "Cama",
+          "text": "Testar a cama.",
+          "x": 35,
+          "y": 72,
+          "stay": true,
+          "effects": {
+            "stamina": 10
+          },
+          "result": "A mola reclama em três notas. O lençol é fino e cheira a sol. Você deita cinco minutos, de tênis, e o corpo agradece como se fossem horas."
+        },
+        {
+          "id": "parede",
+          "label": "Recados na parede",
+          "text": "Ler o que os hóspedes escreveram na parede.",
+          "x": 25,
+          "y": 38,
+          "stay": true,
+          "effects": {
+            "sanity": 2
+          },
+          "result": "Nomes, datas, corações. 'Zé e Lurdes, lua de mel, 71.' 'Passei no concurso.' 'Não deixem o ventilador no três.' Tanta gente fez questão de dizer que esteve aqui."
+        }
+      ]
+    },
+    "central": {
+      "id": "lugar_central",
+      "options": [
+        {
+          "id": "relogio",
+          "label": "Relógio",
+          "text": "Olhar o relógio.",
+          "x": 83,
+          "y": 24,
+          "stay": true,
+          "result": "Nove e dez. Você faz a conta sem querer: nove e dez de terça-feira é o fim dos dois dias dela."
+        },
+        {
+          "id": "armario",
+          "label": "Armários",
+          "text": "Olhar os armários.",
+          "x": 47,
+          "y": 48,
+          "stay": true,
+          "result": "Metade está vazia, com a porta aberta. No fundo de um, alguém deixou um sapatinho de criança. Um só, limpo, com o cadarço amarrado."
+        }
+      ]
+    },
+    "esquina": {
+      "id": "lugar_esquina",
+      "options": [
+        {
+          "id": "sobrado",
+          "label": "Sobrado",
+          "text": "Olhar a fachada do sobrado.",
+          "x": 65,
+          "y": 38,
+          "stay": true,
+          "result": "Pintura nova, vasos na janela, capacho na porta. No capacho está escrito 'Bem-vindo'. É a casa mais bem cuidada da rua. Nenhum vizinho olha para ela."
+        },
+        {
+          "id": "terreno",
+          "label": "Terreno ao lado",
+          "text": "Ver o terreno ao lado.",
+          "x": 90,
+          "y": 62,
+          "stay": true,
+          "result": "Mato alto, um colchão velho, e uma trilha de gente que passa sempre pelo mesmo lugar. Ela termina no portão dos fundos."
+        }
+      ]
+    },
+    "porao": {
+      "id": "lugar_porao",
+      "options": [
+        {
+          "id": "parede",
+          "label": "Riscos na parede",
+          "text": "Olhar os riscos na parede.",
+          "x": 40,
+          "y": 48,
+          "stay": true,
+          "result": "Nomes, escritos a prego. Cada um foi riscado por outra mão, com capricho, até virar só um risco. Dá para passar o dedo e sentir que ali havia alguém."
+        },
+        {
+          "id": "prateleira",
+          "label": "Prateleira de baixo",
+          "text": "Olhar a prateleira de baixo.",
+          "x": 84,
+          "y": 82,
+          "stay": true,
+          "result": "Sapatos. Um pé de cada par, engraxados, alinhados pelo tamanho. O menor cabe na sua mão."
         }
       ]
     }
