@@ -134,6 +134,44 @@ export const npcProfiles: Record<string, NpcProfile> = {
       hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 2, agility: 2, intelligence: 3, charisma: 4
     }
   },
+  arquivista: {
+    id: 'arquivista',
+    nomeReal: 'Anselmo Prates',
+    codinome: 'Arquivista',
+    idade: 74,
+    aparencia: 'Guarda-pó cinza, óculos presos com barbante, dedos manchados de tinta velha.',
+    personalidade: 'Seco com gente e carinhoso com papel. Lembra de tudo o que foi impresso e de algumas coisas que não foram.',
+    passado: 'Começou no jornal como contínuo, no mesmo ano em que a Aparecida entrou como repórter. Guarda a pasta dela desde que ela sumiu.',
+    motivoCurso: 'N/A',
+    relacaoProtagonista: 'Reconhece no jogador o rosto da Aparecida, que é como ele chama a Tia Maria.',
+    porqueSeImporta: 'Prometeu a ela que a pasta não ia para o lixo.',
+    medos: 'Que o porão pegue fogo. Que ninguém mais venha.',
+    oQueSabe: 'O jornal antigo, a pasta da Aparecida, os recortes que ela mandava pelo correio. Que três pessoas educadas demais já procuraram essa pasta.',
+    oQueNuncaFaria: 'Ler a pasta. Dizer que leu.',
+    estiloDeFala: 'Paulistano antigo, frases curtas, implicante com carinho.',
+    atributos: {
+      hp: 10, maxHp: 10, sanity: 100, stamina: 100, strength: 1, agility: 1, intelligence: 5, charisma: 3
+    }
+  },
+  novo_amigo: {
+    id: 'novo_amigo',
+    nomeReal: 'não diz o sobrenome',
+    codinome: 'Novo amigo',
+    idade: 35,
+    aparencia: 'Roupa comum, limpa, um anel grosso. Um rosto fácil de esquecer e difícil de não gostar.',
+    personalidade: 'Calma, atenta, gentil de verdade. Conforme os fatos já acontecidos, é uma destas pessoas: o treinador de academia (cap2_amigo_treinador), a técnica de rádio (cap2_amigo_tecnica) ou o colega de História (cap2_amigo_colega). Fale sempre como essa pessoa.',
+    passado: 'Alguém foi gentil com ela num dia ruim, e ela ficou. O treinador perdeu um aluno e diz que não lembra do nome. A técnica tem uma filha e fala dela no passado. O colega não perdeu ninguém.',
+    motivoCurso: 'N/A',
+    relacaoProtagonista: 'Acha que encontrou alguém que também está cansado.',
+    porqueSeImporta: 'Acredita que está ajudando.',
+    medos: 'Lembrar.',
+    oQueSabe: 'Que existe uma casa no Rio onde as pessoas descansam de querer coisas. Não fala do culto, da caixa nem do que fazem lá.',
+    oQueNuncaFaria: 'Ameaçar, levantar a voz, explicar a casa do Rio.',
+    estiloDeFala: 'Baixo e sem pressa. Às vezes para a frase no meio e espera.',
+    atributos: {
+      hp: 15, maxHp: 15, sanity: 100, stamina: 100, strength: 3, agility: 2, intelligence: 4, charisma: 5
+    }
+  },
   tia_maria: {
     id: 'tia_maria',
     nomeReal: 'Maria Aparecida de Souza',

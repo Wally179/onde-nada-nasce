@@ -19,6 +19,7 @@ import { ExplorePoint, OptionCheck, StoryNode, StoryOption } from '../../types/g
 import { NPC_NAMES, canonicalNpcId, npcName } from '../../data/npcs';
 import { canonicalItemName } from '../../data/items';
 import { COMPANIONS } from '../../data/companions';
+import { chapterEndingAt } from '../../engine/chapter-summary';
 import { CONCLUDE_NODE_ID, MENU_NODE_ID, SUMMARY_NODE_ID, getNode, getPlace } from '../../data/story';
 import { HudMoodService } from '../../services/hud-mood.service';
 import { GameFeedbackService } from '../../services/game-feedback.service';
@@ -68,7 +69,6 @@ const RECENT_LOG_WINDOW = 8;
 
 // Na fuga não há tempo para insistir: uma ação livre por cena
 const CHASE_FREE_ACTION_ATTEMPTS = 1;
-const CHAPTER_END_NODE_ID = 'cap2_start';
 // Visão turva na fuga: desfoque da imagem (px) conforme a distância do Nada (0 a 3 passos)
 const CHASE_BLUR_PX = [2.4, 2.4, 1.2, 0.5];
 
@@ -461,7 +461,7 @@ export class GameScreenComponent {
   /** O mural foi aberto pela história, para fechar a conclusão do capítulo. */
   readonly isConcluding = signal(false);
   /** No fim do capítulo o caderno vira o resumo do que foi vivido; só abre quando o jogador pede. */
-  readonly isChapterOver = computed(() => this.game.currentNodeId() === CHAPTER_END_NODE_ID);
+  readonly isChapterOver = computed(() => chapterEndingAt(this.game.currentNodeId()) !== null);
   private readonly autosave = inject(AutosaveService);
   /** Companheiro cuja mochila e ficha estão na tela (null = nenhum). */
   readonly companionSheet = signal<string | null>(null);

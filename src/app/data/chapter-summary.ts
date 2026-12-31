@@ -12,6 +12,20 @@ export type Moment = {
   only?: 'primeiro' | 'cacula';
 };
 
+export const CHAPTER_TWO_MOMENTS: Moment[] = [
+  { when: { flag: 'cap2_segurou_a_mao' }, lived: 'Segurou a mão da tia Maria.', missed: 'A tia Maria ainda tinha uma mão para segurar.' },
+  { when: { flag: 'cap2_carroceiro_buscava_nada' }, lived: 'Soube quem paga o carroceiro.', missed: 'O carroceiro nunca volta sem motivo.' },
+  { when: { flag: 'cap2_arquivista_contou' }, lived: 'Ouviu o arquivista até o fim.', missed: 'Alguém já tinha pedido aquela pasta.' },
+  { when: { flag: 'cap2_figurinha' }, lived: 'Bateu bafo na calçada.', missed: 'Um menino fazia a chamada no degrau da padaria.' },
+  { when: { flag: 'cap2_leu_as_fichas' }, lived: 'Leu quem eles eram antes.', missed: 'No verso do envelope havia três linhas a lápis.' },
+  { when: { flag: 'cap2_jantou' }, lived: 'Fez um macarrão em casa.', missed: 'Havia meio pacote de espaguete na república.' },
+  { when: { flag: 'cap2_confiam' }, lived: 'Deixou a frase no ar.', missed: 'Existe um jeito certo de não terminar uma frase.' },
+  { when: { flag: 'cap2_sabe_a_ronda' }, lived: 'Aprendeu a rotina do sobrado.', missed: 'A luz do sobrado mudava de janela.' },
+  { when: { flag: 'cap2_deu_figurinha' }, lived: 'Devolveu a figurinha a quem precisava dela.', missed: 'Uma figurinha pode valer mais para outra pessoa.' },
+  { when: { flag: 'cap2_achou_as_paginas' }, lived: 'Trouxe as páginas da tia Maria.', missed: 'Na estante da sede havia um livro fora de ordem.' },
+  { when: { flag: 'cap2_amigo_lembrou' }, lived: 'Fez alguém lembrar.', missed: 'Quem esquece também já foi alguém.' },
+];
+
 export const CHAPTER_ONE_MOMENTS: Moment[] = [
   { only: 'primeiro', when: { any: [{ flag: 'ganhou_no_truco' }, { flag: 'perdeu_no_truco' }] }, lived: 'Jogou truco em cima da caixa de pizza.', missed: 'Há um baralho na sala, e alguém que não sabe blefar.' },
   { only: 'primeiro', when: { any: [{ flag: 'ganhou_do_muro_na_queda_de_braco' }, { flag: 'perdeu_do_muro_na_queda_de_braco' }] }, lived: 'Mediu forças com o Muro.', missed: 'O Muro nunca recusou uma queda de braço.' },
