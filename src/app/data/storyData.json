@@ -7573,7 +7573,7 @@
       "ambience": "caixa-presenca.ogg",
       "imageTenso": "caixa-maos-tenso.webp",
       "ambienceTenso": "caixa-presenca.ogg",
-      "baseDescription": "Ela não pergunta se você quer. Empurra a caixa para as suas mãos.\n\nTIA MARIA: 'Pega. Enquanto eu ainda sou eu.'\n\nSeus dedos encostam na madeira. O mundo fica do tamanho dela: os dedos, a tampa lisa, a poeira parada no ar.\n\nOs grilos param. A cadeira para. Você não escuta nem a própria respiração.\n\nDentro da caixa há um vazio que enche a varanda inteira de presença. Uma coisa antiga, ruim e dormindo. Como segurar o começo do universo.\n\nOu apenas uma caixa.\n\nTIA MARIA: 'Por algum motivo, ela me respeitou. Acho que vai respeitar você também.' A tosse. 'Destrua sem abrir. Se não conseguir, não deixe que encostem nela. Eles já me acharam. Só não tiveram coragem de chegar. Pegue o que é meu e corra para São Paulo.'",
+      "baseDescription": "Ela não pergunta se você quer. Empurra a caixa para as suas mãos.\n\nTIA MARIA: 'Pega. Enquanto eu ainda sou eu.'\n\nSeus dedos encostam na madeira. O mundo fica do tamanho dela: os dedos, a tampa lisa, a poeira parada no ar.\n\nOs grilos param. A cadeira para. Você não escuta nem a própria respiração.\n\nDentro da caixa há um vazio que enche a varanda inteira de presença. Uma coisa antiga, ruim e dormindo. Como segurar o começo do universo.\n\nOu apenas uma caixa.\n\nTIA MARIA: 'Por algum motivo, ela me respeitou. Acho que vai respeitar você também.' A tosse. 'Destrua sem abrir. O que eu descobri sobre ela, eu escrevi, e as páginas ficaram com eles. Ache as páginas. Até lá, não deixe que encostem nela. Eles já me acharam. Só não tiveram coragem de chegar. Pegue o que é meu e corra para São Paulo.'",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "noTalk": true,
@@ -7624,7 +7624,7 @@
           "id": "C",
           "text": "Como se destrói isso?",
           "stay": true,
-          "result": "TIA MARIA: 'Se eu soubesse, você não estaria segurando.' Os dedos dela ainda fazem a força de fechar, sem nada embaixo. 'Sem abrir.'",
+          "result": "TIA MARIA: 'Cheguei perto de saber. Está nas páginas.' Os dedos dela ainda fazem a força de fechar, sem nada embaixo. 'Sem abrir.'",
           "outcomes": [
             {
               "when": {
@@ -8211,7 +8211,7 @@
             ],
             "sanity": 8
           },
-          "result": "Tem contestação, tem roubo na soma. Por uma hora a viagem é só uma viagem.",
+          "result": "Tem contestação, tem roubo na soma. Por uma hora a viagem é só uma viagem. Quando você lembra da mochila, ela está leve.",
           "hideWhen": {
             "partySize": "==0"
           },
@@ -8248,7 +8248,7 @@
             ],
             "sanity": 12
           },
-          "result": "A briga para decidir se nhambu-de-óculos existe acorda duas fileiras. Ele vale dez pontos, por cansaço do júri.",
+          "result": "A briga para decidir se nhambu-de-óculos existe acorda duas fileiras. Ele vale dez pontos, por cansaço do júri. Quando você lembra da mochila, ela está leve.",
           "hideWhen": {
             "partySize": "==0"
           },
@@ -8278,7 +8278,7 @@
           "id": "C",
           "text": "Guardar o papel e ficar olhando a estrada.",
           "nextId": "cap2_arquivo",
-          "result": "A estrada passa. Ninguém insiste.",
+          "result": "A estrada passa. Ninguém insiste. Quando chega a hora de descer, você precisa dos dois braços para levantar a mochila.",
           "hideWhen": {
             "partySize": "==0"
           }
@@ -8300,7 +8300,7 @@
                   ],
                   "sanity": 8
                 },
-                "result": "Você caça palavra por palavra. Por uma hora a viagem é só uma viagem. A última resposta você preenche sem pensar: N, A, D, A. A caneta fica parada em cima."
+                "result": "Você caça palavra por palavra. Por uma hora a viagem é só uma viagem, e a mochila não pesa no colo. A última resposta você preenche sem pensar: N, A, D, A. A caneta fica parada em cima."
               },
               "pulou": {
                 "result": "A estrada passa. A revista fica no banco."
@@ -8330,7 +8330,7 @@
       "variants": [
         {
           "when": {},
-          "text": "O asfalto leva até a rodoviária de Botucatu, e a rodoviária leva ao ônibus da tarde. O endereço do jornal da tia Maria está carimbado em metade dos papéis dela. É por lá que se começa.",
+          "text": "O asfalto leva até a rodoviária de Botucatu, e a rodoviária leva ao ônibus da tarde. O endereço do jornal da tia Maria está carimbado em metade dos papéis dela. Se alguém sabe quem ficou com as páginas, está lá.\n\nNo rádio do motorista, uma notícia: levaram o pai do Romário, no Rio. As conversas param, banco por banco. No seu colo, a caixa fica mais pesada.",
           "mode": "prepend"
         },
         {
@@ -8366,7 +8366,7 @@
       "ambience": "arquivo-jornal.ogg",
       "imageTenso": "arquivo-jornal-tenso.webp",
       "ambienceTenso": "arquivo-jornal.ogg",
-      "baseDescription": "O antigo jornal dela guarda tudo num porão: edições amarradas, pastas, cheiro de mofo.\n\nARQUIVISTA: 'Aparecida?' O velho procura o rosto dela no seu, e acha. 'Desce. Fecha às seis. Faz muito ano que ninguém pede essa pasta.'\n\nUma mesa, um rádio baixinho e uma vida inteira de papel. Em algum lugar aqui está quem são eles.",
+      "baseDescription": "O antigo jornal dela guarda tudo num porão: edições amarradas, pastas, cheiro de mofo.\n\nARQUIVISTA: 'Aparecida?' O velho procura o rosto dela no seu, e acha. 'Desce. Fecha às seis. Faz muito ano que ninguém pede essa pasta.'\n\nUma mesa, um rádio baixinho e uma vida inteira de papel. Em algum lugar aqui está quem são eles, e onde guardaram as páginas dela.",
       "orelhaoVisivel": false,
       "npcsPresentes": [
         "arquivista"
@@ -8401,7 +8401,7 @@
                     "Envelope da Aparecida"
                   ]
                 },
-                "result": "No fundo da pasta, um envelope: três nomes de São Paulo e um endereço no Rio.\n\nNa aba, a letra dela: 'Param a frase no meio e esperam. Quem termina é de fora. Quem deixa no ar é de casa.'"
+                "result": "No fundo da pasta, um envelope: três nomes de São Paulo e a foto de um sobrado no Rio.\n\nNa aba, a letra dela: 'Param a frase no meio e esperam. Quem termina é de fora. Quem deixa no ar é de casa.'"
               },
               "preco": {
                 "effects": {
@@ -8413,7 +8413,7 @@
                   ],
                   "sanity": -5
                 },
-                "result": "Você acha o envelope: três nomes de São Paulo e um endereço no Rio. Mas para chegar nele leu quarenta anos de gente que parou de sentir falta. Alguma coisa disso fica."
+                "result": "Você acha o envelope: três nomes de São Paulo e a foto de um sobrado no Rio. Mas para chegar nele leu quarenta anos de gente que parou de sentir falta. Alguma coisa disso fica."
               },
               "falha": {
                 "result": "Recibos, lauda, foto sem legenda. A pasta é funda e a sua cabeça ainda está naquela varanda. O que você procura deve estar aqui, só não na sua mão."
@@ -8726,7 +8726,7 @@
           "when": {
             "flag": "cap2_figurinha"
           },
-          "text": "O degrau ficou vazio. O menino já vai longe, refazendo a chamada em voz alta, e a do Romário está no seu bolso.",
+          "text": "O degrau ficou vazio. O menino já vai longe, refazendo a chamada em voz alta, e a do Romário está no seu bolso. Você levanta a mochila com uma mão só. No arquivo, precisou das duas.",
           "mode": "replace"
         },
         {
@@ -8767,7 +8767,7 @@
       "ambience": "parada.ogg",
       "imageTenso": "padaria-calcada-tenso.webp",
       "ambienceTenso": "parada.ogg",
-      "baseDescription": "Dentro do envelope da Aparecida há um endereço no Rio, três nomes de São Paulo e um recorte do mês passado: o anel, de novo, na porta do mesmo sobrado.\n\nUm treinador. Uma técnica de rádio. Um aluno de História. Gente comum. Calma. Educada demais. Os três vão ao Rio todo fim de mês.\n\nPara chegar perto, você precisa de um motivo. E de alguns dias. A caixa vai junto, na mochila: longe dela é que a conta começa.",
+      "baseDescription": "Dentro do envelope da Aparecida há três nomes de São Paulo e a foto de um sobrado no Rio, com um homem de anel na porta. Atrás, a letra dela: 'Mudaram de casa depois que eu entrei. As páginas foram junto. Nunca descobri a rua.'\n\nHá também um bilhete, para quem viesse depois: 'Eles não acordam a caixa com as mãos. Acordam com gente sem esperança. Quanto mais gente, mais ela mexe.' No balcão, o rádio repete o nome do Romário. A padaria inteira para de mastigar.\n\nUm treinador. Uma técnica de rádio. Um aluno de História. Gente comum. Calma. Educada demais. Os três vão ao Rio todo fim de mês. Qualquer um deles sabe a rua.\n\nPara chegar perto, você precisa de um motivo. E de alguns dias. A caixa vai junto, na mochila: longe dela é que a conta começa.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "options": [
@@ -8847,6 +8847,32 @@
           "when": {},
           "mode": "prepend",
           "text": "No balcão, com um pingado esfriando, você abre o que trouxe do porão."
+        },
+        {
+          "when": {
+            "flag": [
+              "cap2_carroceiro_buscava_nada",
+              "cap2_arquivista_contou"
+            ]
+          },
+          "text": "'Uns moços de São Paulo. Educados', disse o carroceiro. 'Três. Educados', disse o arquivista. Agora eles têm nome.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_carroceiro_buscava_nada",
+            "notFlag": "cap2_arquivista_contou"
+          },
+          "text": "'Uns moços de São Paulo', disse o carroceiro. 'Educados.' Agora eles têm nome.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "flag": "cap2_arquivista_contou",
+            "notFlag": "cap2_carroceiro_buscava_nada"
+          },
+          "text": "'Três. Educados', disse o arquivista. Agora eles têm nome.",
+          "mode": "append"
         }
       ]
     },
@@ -9056,6 +9082,11 @@
       "explore": "sala_volta",
       "variants": [
         {
+          "when": {},
+          "text": "O encontro ficou para depois de amanhã. Até lá, só há um lugar para levar a caixa.",
+          "mode": "prepend"
+        },
+        {
           "when": {
             "visited": "cap1_delegacia"
           },
@@ -9233,7 +9264,7 @@
     "cap2_tarde": {
       "id": "cap2_tarde",
       "location": "Padaria perto do jornal, dois dias depois",
-      "baseDescription": "O colega marca na padaria, no segundo dia. Lembra o seu nome, o seu horário e a matéria que você detesta. 'Você tem cara de quem lê até o fim', ele diz. 'Não precisa.' É bom ser lembrado.\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa descobrir como se entra naquela casa do Rio, e não pode perguntar.",
+      "baseDescription": "O colega marca na padaria, no segundo dia. Lembra o seu nome, o seu horário e a matéria que você detesta. 'Você tem cara de quem lê até o fim', ele diz. 'Não precisa.' É bom ser lembrado.\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa da rua daquele sobrado, e não pode perguntar.",
       "orelhaoVisivel": false,
       "npcsPresentes": [
         "novo_amigo"
@@ -9297,7 +9328,7 @@
               "cap2_sabe_do_domingo"
             ]
           },
-          "result": "'Conheço uma casa no Rio.' A resposta vem sem pressa. 'A gente se junta lá na segunda. No domingo ela fica vazia, só com quem cuida. Eu gosto mais no domingo.'\n\nVocê mexe o café, que já estava mexido."
+          "result": "'Conheço uma casa no Rio.' A resposta vem sem pressa, e sem a rua. 'A gente se junta lá na segunda. No domingo ela fica vazia, só com quem cuida. Eu gosto mais no domingo.'\n\nVocê mexe o café, que já estava mexido."
         },
         {
           "id": "A",
@@ -9366,14 +9397,14 @@
           "when": {
             "flag": "cap2_amigo_treinador"
           },
-          "text": "O treinador aparece na padaria depois do treino. Na mesa mesmo, enfaixa a sua mão com cuidado de pai. 'Tem dormido?', ele pergunta. 'Quem carrega peso demais bate torto.'\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa descobrir como se entra naquela casa do Rio, e não pode perguntar.",
+          "text": "O treinador aparece na padaria depois do treino. Na mesa mesmo, enfaixa a sua mão com cuidado de pai. 'Tem dormido?', ele pergunta. 'Quem carrega peso demais bate torto.'\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa da rua daquele sobrado, e não pode perguntar.",
           "mode": "replace"
         },
         {
           "when": {
             "flag": "cap2_amigo_tecnica"
           },
-          "text": "A técnica de rádio traz o seu rádio até a padaria. Não cobra o conserto, e pede um café para você sem perguntar se você quer. 'Gosto quando o rádio fica mudo', ela diz. 'Ninguém cobrando nada da gente.'\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa descobrir como se entra naquela casa do Rio, e não pode perguntar.",
+          "text": "A técnica de rádio traz o seu rádio até a padaria. Não cobra o conserto, e pede um café para você sem perguntar se você quer. 'Gosto quando o rádio fica mudo', ela diz. 'Ninguém cobrando nada da gente.'\n\nNão há ninguém rondando, ninguém olhando feio. É só uma conversa. Você precisa da rua daquele sobrado, e não pode perguntar.",
           "mode": "replace"
         },
         {
@@ -9425,7 +9456,7 @@
       "ambience": "parada.ogg",
       "imageTenso": "padaria-calcada-tenso.webp",
       "ambienceTenso": "parada.ogg",
-      "baseDescription": "Dias de conversa. É fácil gostar dessa pessoa, e esse é o problema.\n\nHoje vem um sorriso por cima do livro que você carrega. 'Deus está morto. E nada ficou no lugar.' A frase para antes do ponto. O olhar espera.",
+      "baseDescription": "Sexta-feira. Na segunda eles vão ao Rio, e outra chance só no fim do mês que vem. São dias de conversa, e ninguém disse a rua. É fácil gostar dessa pessoa, e esse é o problema.\n\nHoje vem um sorriso por cima do livro que você carrega. 'Deus está morto. E nada ficou no lugar.' A frase para antes do ponto. O olhar espera.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "noTalk": true,
@@ -9543,6 +9574,32 @@
             "flag": "cap2_sabe_a_frase"
           },
           "text": "Param a frase no meio e esperam. Quem termina é de fora.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "any": [
+              {
+                "flag": "cambista_avisou"
+              },
+              {
+                "flag": "nair_euforica"
+              },
+              {
+                "flag": "motorista_confessou"
+              },
+              {
+                "flag": "vendedor_se_perdeu"
+              },
+              {
+                "flag": "cavalo_tem_medo_de_nada"
+              },
+              {
+                "flag": "carroceiro_trouxe_nada"
+              }
+            ]
+          },
+          "text": "Você já viu esse sorriso no caminho da vila. Era o de quem dizia que lá não tinha nada.",
           "mode": "append"
         }
       ]
@@ -9730,7 +9787,7 @@
             ]
           },
           "sfx": "fita-lenta",
-          "result": "A fita grava chiando. Você pega no sono antes de a música acabar.",
+          "result": "A fita grava chiando. Você pega no sono antes de a música acabar. A madeira não estala mais.",
           "minigame": {
             "id": "fita",
             "results": {
@@ -9754,7 +9811,7 @@
             ]
           },
           "sfx": "fita-barulho",
-          "result": "Batem na parede no segundo refrão. Você grava assim mesmo, com a batida junto.",
+          "result": "Batem na parede no segundo refrão. Você grava assim mesmo, com a batida junto. A madeira não estala mais.",
           "minigame": {
             "id": "fita",
             "results": {
@@ -9778,7 +9835,7 @@
             ]
           },
           "sfx": "fita-forro",
-          "result": "O forró sai com chiado de estrada. Por três minutos ninguém pensa na mochila.",
+          "result": "O forró sai com chiado de estrada. Por três minutos ninguém pensa na mochila, e a madeira não estala.",
           "minigame": {
             "id": "fita",
             "results": {
@@ -9852,21 +9909,28 @@
       "variants": [
         {
           "when": {},
-          "text": "O guardanapo convida para segunda, às oito. Você vem no domingo, quando a casa fica vazia.",
+          "text": "O guardanapo convida para segunda, às oito. Você chega no sábado, para encontrar a casa antes dos convidados.",
           "mode": "prepend"
+        },
+        {
+          "mode": "prepend",
+          "when": {
+            "flag": "cap2_sabe_do_domingo"
+          },
+          "text": "'No domingo ela fica vazia, só com quem cuida.' O amigo disse isso na padaria, sem ninguém perguntar."
         },
         {
           "when": {
             "flag": "cap2_sabe_das_paginas"
           },
-          "text": "As páginas que a Maria perdeu na sala deles são a única coisa escrita sobre fechar a caixa. Se ainda existem, estão lá dentro. Você quer entrar, achar e sair antes que alguém abra a porta.",
+          "text": "As páginas que a Maria perdeu na sala deles são a única coisa escrita sobre parar a caixa. Agora você sabe a rua. Você quer entrar, achar e sair antes que alguém abra a porta.",
           "mode": "prepend"
         },
         {
           "when": {
             "notFlag": "cap2_sabe_das_paginas"
           },
-          "text": "A Maria entrou naquela casa uma vez e deixou lá o que tinha escrito sobre a caixa. Se ainda existe, está lá dentro. Você quer entrar, achar e sair antes que alguém abra a porta.",
+          "text": "'Ache as páginas', ela pediu na varanda. Agora você sabe a rua. Você quer entrar, achar e sair antes que alguém abra a porta.",
           "mode": "prepend"
         },
         {
@@ -9901,7 +9965,7 @@
         },
         {
           "when": {},
-          "text": "O rádio da pensão dá a notícia da noite: o Romário disse que, sem o pai, não vai à Copa.",
+          "text": "O rádio da pensão dá a notícia da noite: o Romário disse que, sem o pai, não vai à Copa. No corredor, alguém desliga a TV. No canto do quarto, a madeira debaixo da mochila estala, como se ela tivesse engordado.",
           "mode": "append"
         }
       ],
@@ -9914,7 +9978,7 @@
       "ambience": "rodoviaria-tiete.ogg",
       "imageTenso": "central-guarda-volumes-tenso.webp",
       "ambienceTenso": "rodoviaria-tiete.ogg",
-      "baseDescription": "A caixa não pode entrar na sede com você.\n\nO bilhete volta à sua cabeça: ela aguentou dois dias na primeira vez. Então você tem quarenta e oito horas.",
+      "baseDescription": "A caixa não pode entrar na sede com você. Lá dentro, ela é a única coisa que falta.\n\nO bilhete volta à sua cabeça: ela aguentou dois dias na primeira vez. Então você tem quarenta e oito horas.",
       "orelhaoVisivel": false,
       "npcsPresentes": [],
       "options": [
@@ -10013,7 +10077,7 @@
           "when": {
             "flag": "mural_conclusao_entrar"
           },
-          "text": "No mural você escreveu que ia entrar no meio deles. É amanhã.",
+          "text": "No mural você escreveu que ia entrar no meio deles. É hoje à noite.",
           "mode": "append"
         },
         {
@@ -10069,7 +10133,18 @@
             "tokens": -1
           },
           "result": "'Sou eu. Não me interrompe, a ficha é pouca. Anota os nomes, o endereço e onde eu deixei a caixa.' Do outro lado, o barulho de uma caneta. A ficha cai antes do tchau.",
-          "stay": true
+          "stay": true,
+          "outcomes": [
+            {
+              "when": {
+                "flag": "ligou_pro_irmao"
+              },
+              "result": "Ele já tinha guardado um papel seu, com o nome de Botucatu. Agora tem dois."
+            },
+            {
+              "result": "Ele nem sabia que você tinha viajado. Anotou assim mesmo."
+            }
+          ]
         },
         {
           "id": "V",
@@ -11527,6 +11602,20 @@
           },
           "text": "Em algum lugar atrás de você, uma pessoa está tentando não esquecer de novo.",
           "mode": "append"
+        },
+        {
+          "when": {
+            "hasItem": "Páginas arrancadas"
+          },
+          "text": "As páginas da Maria estão debaixo da sua camisa. Foi por elas que você entrou.",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "lacksItem": "Páginas arrancadas"
+          },
+          "text": "Você entrou por umas páginas e saiu sem elas. Tirou um homem de lá. Repete isso até quase bastar.",
+          "mode": "append"
         }
       ]
     },
@@ -11782,9 +11871,19 @@
         {
           "when": {
             "hasItem": "Páginas arrancadas",
+            "flag": "cap2_leu_as_paginas",
             "notVisited": "cap2_irmao"
           },
-          "text": "O bar inteiro canta. Debaixo da sua camisa há quatro folhas dobradas. Alguém já fez a caixa dormir uma vez. Agora você sabe o que procurar.",
+          "text": "O bar inteiro canta. A rua canta. Na cadeira ao lado, a mochila não pesa quase nada.\n\nVocê tira as páginas da camisa e lê de novo a última linha da Maria: 'Falta saber quem cantou.'",
+          "mode": "append"
+        },
+        {
+          "when": {
+            "hasItem": "Páginas arrancadas",
+            "notFlag": "cap2_leu_as_paginas",
+            "notVisited": "cap2_irmao"
+          },
+          "text": "O bar inteiro canta. A rua canta. Na cadeira ao lado, a mochila não pesa quase nada.\n\nVocê abre, enfim, as páginas da Maria. A última linha diz: 'Se dormiu uma vez, dorme de novo. Falta saber quem cantou.'",
           "mode": "append"
         },
         {
@@ -11792,14 +11891,14 @@
             "lacksItem": "Páginas arrancadas",
             "notVisited": "cap2_irmao"
           },
-          "text": "O bar inteiro canta. Na mochila, a caixa pesa menos do que devia. O que a Maria escreveu sobre ela continua naquela casa, e agora eles sabem que alguém entrou.",
+          "text": "O bar inteiro canta. A rua canta. Na cadeira ao lado, a mochila não pesa quase nada, e você não sabe por quê.\n\nA resposta deve estar nas páginas da Maria. Elas continuam naquela casa, e agora eles sabem que alguém entrou.",
           "mode": "append"
         },
         {
           "when": {
             "visited": "cap2_irmao"
           },
-          "text": "O bar inteiro canta. Você procura o seu irmão atrás do repórter, na multidão, no reflexo da câmera. O que ele foi buscar naquela casa ninguém trouxe. Falta trazer ele também.",
+          "text": "O bar inteiro canta, e a mochila fica leve entre os seus pés. Você procura o seu irmão atrás do repórter, na multidão, no reflexo da câmera. O que ele foi buscar naquela casa ninguém trouxe. Falta trazer ele também.",
           "mode": "append"
         },
         {
@@ -13056,7 +13155,7 @@
         {
           "id": "radio",
           "label": "Rádio do motorista",
-          "text": "Prestar atenção no rádio do motorista.",
+          "text": "Ouvir o resto da notícia.",
           "x": 50,
           "y": 40,
           "stay": true,
@@ -13065,7 +13164,7 @@
               "cap2_ouviu_o_sequestro"
             ]
           },
-          "result": "'...e segue sem notícias o pai do atacante Romário, levado ontem à noite no Rio. O Brasil inteiro reza.' O motorista desliga. O ônibus fica quieto do jeito que uma sala de espera fica."
+          "result": "'...sem pista e sem pedido de resgate. Um empresário do Rio já ofereceu ajuda à família. O Brasil inteiro reza.' O motorista desliga. O ônibus fica quieto do jeito que uma sala de espera fica."
         },
         {
           "id": "janela",
@@ -13136,10 +13235,10 @@
               "when": {
                 "flag": "cap2_ouviu_o_sequestro"
               },
-              "result": "Ainda o pai do Romário. No jornal de hoje, em cima da mesa, a foto de um homem de terno que promete ajudar nas buscas. Você põe ao lado um recorte dela. O mesmo anel, quarenta anos depois. O sequestro é deles. Um país inteiro sem esperança é o que eles querem."
+              "result": "Ainda o pai do Romário. No jornal de hoje, em cima da mesa, a foto de um homem de terno que promete ajudar nas buscas. Você põe ao lado um recorte dela. O mesmo anel, quarenta anos depois. O sequestro é deles. Um país inteiro sem esperança é o que eles querem. Na cadeira ao lado, a mochila afunda o assento."
             },
             {
-              "result": "O locutor repete: levaram o pai do Romário, ontem à noite, no Rio. No jornal de hoje, em cima da mesa, a foto de um homem de terno que promete ajudar nas buscas. Você põe ao lado um recorte dela. O mesmo anel, quarenta anos depois. O sequestro é deles. Um país inteiro sem esperança é o que eles querem."
+              "result": "O locutor repete a notícia do ônibus: o pai do Romário, sem pista. No jornal de hoje, em cima da mesa, a foto de um homem de terno que promete ajudar nas buscas. Você põe ao lado um recorte dela. O mesmo anel, quarenta anos depois. O sequestro é deles. Um país inteiro sem esperança é o que eles querem. Na cadeira ao lado, a mochila afunda o assento."
             }
           ]
         },
