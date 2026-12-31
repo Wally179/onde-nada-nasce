@@ -139,6 +139,23 @@ test('ninguém fica sem o que a história precisa: bilhete, envelope e guardanap
   }
 });
 
+test('a rua do sobrado só aparece pela amizade, e as páginas são pedidas já na varanda', () => {
+  assert.match(nodes['cap2_caixa'].baseDescription, /Ache as páginas/);
+  for (const id of ['cap2_arquivo', 'cap2_cultistas', 'cap2_tarde']) {
+    assert.doesNotMatch(JSON.stringify(nodes[id]), /endereço (no|do|de um sobrado no) Rio/, id);
+  }
+  assert.match(nodes['cap2_cultistas'].baseDescription, /Nunca descobri a rua/);
+});
+
+test('o fim responde ao que o jogador trouxe do sobrado', () => {
+  const end = (s: EngineState) => resolveDescription(nodes['cap2_noticia'], s);
+  const withPages = applyEffects(fresh(), { addItem: ['Páginas arrancadas'] });
+  assert.match(end(withPages), /quem cantou/);
+  assert.match(end(applyEffects(withPages, { set: ['cap2_leu_as_paginas'] })), /quem cantou/);
+  assert.match(end(fresh()), /continuam naquela casa/);
+  assert.equal(end(withPages).match(/O bar inteiro canta/g)?.length, 1);
+});
+
 test('querer abrir ou largar a caixa custa sanidade, e ela continua com você', () => {
   for (const [id, option] of [['cap2_caixa', 'T'], ['cap2_carroca', 'L'], ['cap2_rio', 'T']]) {
     const after = chooseOption(fresh(), nodes[id], find(id, option));

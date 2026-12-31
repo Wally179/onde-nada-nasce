@@ -125,7 +125,7 @@ export const ITEMS: ItemDef[] = [
     name: 'Envelope da Aparecida',
     icon: '✉',
     category: 'pista',
-    description: 'Três nomes de São Paulo e o endereço de um sobrado no Rio.',
+    description: 'Três nomes de São Paulo e a foto de um sobrado no Rio, sem a rua.',
     examine: 'Um treinador, uma técnica de rádio, um aluno de História. No verso, três linhas a lápis, uma para cada um.',
     aliases: ['envelope da maria', 'envelope do arquivo'],
   },
